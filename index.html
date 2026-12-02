@@ -1,0 +1,557 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#03c75a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="운동캘린더">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon.svg">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<title>운동 캘린더</title>
+<style>
+  :root {
+    --green: #03c75a;
+    --green-soft: #e6f9ee;
+    --bg: #ffffff;
+    --bg2: #f5f6f8;
+    --text: #222;
+    --sub: #888;
+    --line: #ececec;
+    --sun: #f2453d;
+    --sat: #3b7cf5;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #17181a;
+      --bg2: #222427;
+      --text: #eee;
+      --sub: #999;
+      --line: #2e3034;
+      --green-soft: #133825;
+    }
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; background: var(--bg); color: var(--text); }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", sans-serif;
+    padding-bottom: calc(80px + env(safe-area-inset-bottom));
+    max-width: 640px; margin: 0 auto;
+  }
+  button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
+
+  /* 헤더 */
+  header {
+    position: sticky; top: 0; z-index: 5; background: var(--bg);
+    display: flex; align-items: center; justify-content: space-between;
+    padding: calc(10px + env(safe-area-inset-top)) 12px 8px;
+  }
+  .month-nav { display: flex; align-items: center; gap: 4px; }
+  .month-nav h1 { font-size: 20px; margin: 0 4px; font-weight: 700; }
+  .icon-btn { width: 36px; height: 36px; border-radius: 50%; font-size: 20px; display: grid; place-items: center; }
+  .icon-btn:active { background: var(--bg2); }
+  .today-btn { border: 1px solid var(--line); border-radius: 16px; padding: 5px 12px; font-size: 13px; }
+  .menu-btn { font-size: 13px; color: var(--sub); padding: 6px 8px; }
+
+  /* 달력 */
+  .weekdays, .grid { display: grid; grid-template-columns: repeat(7, 1fr); }
+  .weekdays div { text-align: center; font-size: 12px; color: var(--sub); padding: 6px 0; border-bottom: 1px solid var(--line); }
+  .weekdays div:first-child, .cell.sun .num { color: var(--sun); }
+  .weekdays div:last-child, .cell.sat .num { color: var(--sat); }
+  .grid { touch-action: pan-y; }
+  .cell {
+    min-height: 78px; border-bottom: 1px solid var(--line); padding: 3px 2px;
+    display: flex; flex-direction: column; gap: 2px; overflow: hidden; position: relative;
+  }
+  .cell.other { opacity: .35; }
+  .cell.selected { background: var(--green-soft); }
+  .num { font-size: 13px; width: 22px; height: 22px; line-height: 22px; text-align: center; border-radius: 50%; margin-left: 2px; }
+  .cell.today .num { background: var(--green); color: #fff !important; font-weight: 700; }
+  .chip {
+    font-size: 10px; line-height: 15px; border-radius: 3px; padding: 0 3px; color: #fff;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .more { font-size: 10px; color: var(--sub); padding-left: 3px; }
+  .wt { font-size: 10px; color: var(--sub); padding-left: 3px; white-space: nowrap; }
+  .meal-dots { position: absolute; top: 6px; right: 4px; display: flex; gap: 2px; }
+  .meal-dots i { width: 5px; height: 5px; border-radius: 50%; background: #f5a623; display: block; }
+
+  /* 선택한 날 상세 */
+  .detail { padding: 16px; border-top: 8px solid var(--bg2); }
+  .detail-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+  .detail-head h2 { font-size: 17px; margin: 0; }
+  .edit-btn { background: var(--green); color: #fff; border-radius: 18px; padding: 7px 16px; font-size: 14px; font-weight: 600; }
+  .row { display: flex; gap: 10px; padding: 9px 0; border-bottom: 1px solid var(--line); font-size: 14px; }
+  .row:last-child { border-bottom: 0; }
+  .row .label { width: 52px; flex: none; color: var(--sub); }
+  .row .val { flex: 1; white-space: pre-wrap; word-break: break-all; }
+  .empty { color: var(--sub); font-size: 14px; padding: 20px 0; text-align: center; }
+  .ex-line { display: flex; align-items: center; gap: 6px; margin-bottom: 3px; }
+  .ex-line .dot { width: 8px; height: 8px; border-radius: 50%; flex: none; }
+
+  /* 월간 요약 */
+  .summary { padding: 16px; border-top: 8px solid var(--bg2); }
+  .summary h3 { font-size: 15px; margin: 0 0 10px; }
+  .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .stat { background: var(--bg2); border-radius: 10px; padding: 10px; text-align: center; }
+  .stat b { display: block; font-size: 18px; margin-top: 2px; }
+  .stat span { font-size: 12px; color: var(--sub); }
+  .chart { margin-top: 12px; background: var(--bg2); border-radius: 10px; padding: 10px; }
+  .chart svg { width: 100%; height: 110px; display: block; }
+  .chart .cap { font-size: 12px; color: var(--sub); margin-bottom: 4px; }
+
+  /* 하단 플로팅 버튼 */
+  .fab {
+    position: fixed; right: max(16px, calc(50% - 304px)); bottom: calc(20px + env(safe-area-inset-bottom));
+    width: 56px; height: 56px; border-radius: 50%; background: var(--green); color: #fff;
+    font-size: 30px; box-shadow: 0 4px 12px rgba(0,0,0,.25); z-index: 6;
+  }
+
+  /* 바텀시트 */
+  .backdrop { position: fixed; inset: 0; background: rgba(0,0,0,.4); opacity: 0; pointer-events: none; transition: opacity .2s; z-index: 10; }
+  .backdrop.show { opacity: 1; pointer-events: auto; }
+  .sheet {
+    position: fixed; left: 0; right: 0; bottom: 0; margin: 0 auto; max-width: 640px;
+    max-height: 92vh; overflow-y: auto; background: var(--bg);
+    border-radius: 18px 18px 0 0; transform: translateY(100%); transition: transform .25s, visibility .25s; visibility: hidden;
+    z-index: 11; padding: 0 16px calc(16px + env(safe-area-inset-bottom));
+  }
+  .sheet.show { transform: translateY(0); visibility: visible; }
+  .sheet-head {
+    position: sticky; top: 0; background: var(--bg); padding: 14px 0 10px;
+    display: flex; justify-content: space-between; align-items: center; z-index: 1;
+  }
+  .sheet-head h2 { margin: 0; font-size: 17px; }
+  .save-btn { color: var(--green); font-weight: 700; font-size: 16px; padding: 4px 8px; }
+  .cancel-btn { color: var(--sub); font-size: 16px; padding: 4px 8px; }
+  fieldset { border: 0; margin: 0 0 18px; padding: 0; }
+  legend { font-weight: 700; font-size: 14px; margin-bottom: 8px; padding: 0; }
+  input, textarea, select {
+    font: inherit; font-size: 16px; /* iOS 확대 방지 */
+    width: 100%; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px;
+    background: var(--bg2); color: var(--text); outline: none;
+  }
+  input:focus, textarea:focus, select:focus { border-color: var(--green); }
+  textarea { resize: vertical; min-height: 44px; }
+  .types { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+  .type-btn { border: 1px solid var(--line); border-radius: 16px; padding: 6px 12px; font-size: 13px; }
+  .type-btn .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 5px; vertical-align: 1px; }
+  .ex-item { display: flex; gap: 6px; align-items: center; margin-bottom: 8px; }
+  .ex-item .name { flex: 1.2; }
+  .ex-item .min { flex: .8; }
+  .ex-item .memo { flex: 1.5; }
+  .ex-item input { padding: 8px; }
+  .del { color: var(--sun); font-size: 20px; width: 28px; flex: none; }
+  .weight-wrap { display: flex; align-items: center; gap: 8px; }
+  .weight-wrap input { flex: 1; }
+  .meal { margin-bottom: 8px; }
+  .meal label { font-size: 13px; color: var(--sub); display: block; margin-bottom: 4px; }
+  .danger { color: var(--sun); font-size: 14px; padding: 10px 0; width: 100%; }
+
+  .menu-list button { display: block; width: 100%; text-align: left; padding: 14px 4px; border-bottom: 1px solid var(--line); font-size: 15px; }
+  .hint { font-size: 12px; color: var(--sub); line-height: 1.6; margin-top: 12px; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="month-nav">
+    <button class="icon-btn" id="prev" aria-label="이전 달">‹</button>
+    <h1 id="title"></h1>
+    <button class="icon-btn" id="next" aria-label="다음 달">›</button>
+  </div>
+  <div>
+    <button class="today-btn" id="todayBtn">오늘</button>
+    <button class="menu-btn" id="menuBtn">☰</button>
+  </div>
+</header>
+
+<div class="weekdays"><div>일</div><div>월</div><div>화</div><div>수</div><div>목</div><div>금</div><div>토</div></div>
+<div class="grid" id="grid"></div>
+
+<section class="detail" id="detail"></section>
+<section class="summary" id="summary"></section>
+
+<button class="fab" id="fab" aria-label="기록하기">+</button>
+
+<div class="backdrop" id="backdrop"></div>
+
+<!-- 기록 편집 시트 -->
+<div class="sheet" id="editSheet">
+  <div class="sheet-head">
+    <button class="cancel-btn" data-close>취소</button>
+    <h2 id="editTitle"></h2>
+    <button class="save-btn" id="saveBtn">저장</button>
+  </div>
+
+  <fieldset>
+    <legend>🏃 운동</legend>
+    <div class="types" id="typeBtns"></div>
+    <div id="exList"></div>
+  </fieldset>
+
+  <fieldset>
+    <legend>⚖️ 몸무게</legend>
+    <div class="weight-wrap">
+      <input id="weight" type="number" inputmode="decimal" step="0.1" min="0" placeholder="예: 70.5">
+      <span>kg</span>
+    </div>
+  </fieldset>
+
+  <fieldset>
+    <legend>🍚 식단</legend>
+    <div class="meal"><label for="breakfast">아침</label><textarea id="breakfast" rows="1" placeholder="무엇을 먹었나요?"></textarea></div>
+    <div class="meal"><label for="lunch">점심</label><textarea id="lunch" rows="1" placeholder="무엇을 먹었나요?"></textarea></div>
+    <div class="meal"><label for="dinner">저녁</label><textarea id="dinner" rows="1" placeholder="무엇을 먹었나요?"></textarea></div>
+    <div class="meal"><label for="snack">간식</label><textarea id="snack" rows="1" placeholder="선택"></textarea></div>
+  </fieldset>
+
+  <fieldset>
+    <legend>📝 메모</legend>
+    <textarea id="memo" rows="2" placeholder="컨디션, 느낀 점 등"></textarea>
+  </fieldset>
+
+  <button class="danger" id="deleteDay">이 날 기록 전체 삭제</button>
+</div>
+
+<!-- 메뉴 시트 -->
+<div class="sheet" id="menuSheet">
+  <div class="sheet-head">
+    <span></span><h2>메뉴</h2><button class="cancel-btn" data-close>닫기</button>
+  </div>
+  <div class="menu-list">
+    <button id="exportBtn">📤 데이터 백업 (파일로 저장)</button>
+    <button id="importBtn">📥 백업 파일 불러오기</button>
+  </div>
+  <input type="file" id="importFile" accept="application/json,.json" hidden>
+  <p class="hint">
+    기록은 이 휴대폰의 브라우저 안에 저장됩니다. 브라우저 데이터를 지우거나 휴대폰을 바꾸기 전에 꼭 백업해 두세요.<br>
+    홈 화면에 추가하면 앱처럼 쓸 수 있어요. (아이폰: 공유 → 홈 화면에 추가 / 안드로이드: 메뉴 → 홈 화면에 추가)
+  </p>
+</div>
+
+<script>
+(() => {
+  const STORE_KEY = 'exercise-calendar-v1';
+  const TYPES = [
+    { name: '헬스', color: '#e8553f' },
+    { name: '러닝', color: '#03c75a' },
+    { name: '걷기', color: '#29b6c5' },
+    { name: '수영', color: '#3b7cf5' },
+    { name: '자전거', color: '#8e5cf0' },
+    { name: '요가', color: '#e05fa8' },
+    { name: '필라테스', color: '#f08a24' },
+    { name: '등산', color: '#6b8e23' },
+    { name: '기타', color: '#888888' },
+  ];
+  const colorOf = name => (TYPES.find(t => t.name === name) || TYPES[TYPES.length - 1]).color;
+
+  // ---------- 저장소 ----------
+  let data = {};
+  try { data = JSON.parse(localStorage.getItem(STORE_KEY)) || {}; } catch (e) { data = {}; }
+  const persist = () => {
+    try { localStorage.setItem(STORE_KEY, JSON.stringify(data)); }
+    catch (e) { alert('저장에 실패했습니다. 브라우저 저장소를 확인해 주세요.'); }
+  };
+
+  // ---------- 날짜 도우미 ----------
+  const pad = n => String(n).padStart(2, '0');
+  const keyOf = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+  const parseKey = k => { const [y, m, d] = k.split('-').map(Number); return new Date(y, m - 1, d); };
+  const WD = ['일', '월', '화', '수', '목', '금', '토'];
+  const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+  const today = new Date();
+  let viewYear = today.getFullYear();
+  let viewMonth = today.getMonth();
+  let selected = keyOf(today);
+
+  const $ = id => document.getElementById(id);
+
+  // ---------- 달력 그리기 ----------
+  function renderCalendar() {
+    $('title').textContent = `${viewYear}.${pad(viewMonth + 1)}`;
+    const first = new Date(viewYear, viewMonth, 1);
+    const start = new Date(first); start.setDate(1 - first.getDay());
+    const lastDay = new Date(viewYear, viewMonth + 1, 0);
+    const weeks = Math.ceil((first.getDay() + lastDay.getDate()) / 7);
+    const todayKey = keyOf(today);
+
+    let html = '';
+    for (let i = 0; i < weeks * 7; i++) {
+      const d = new Date(start); d.setDate(start.getDate() + i);
+      const k = keyOf(d);
+      const rec = data[k];
+      const cls = ['cell'];
+      if (d.getMonth() !== viewMonth) cls.push('other');
+      if (d.getDay() === 0) cls.push('sun');
+      if (d.getDay() === 6) cls.push('sat');
+      if (k === todayKey) cls.push('today');
+      if (k === selected) cls.push('selected');
+
+      let inner = `<div class="num">${d.getDate()}</div>`;
+      if (rec) {
+        const meals = ['breakfast', 'lunch', 'dinner'].filter(m => rec.meals && rec.meals[m]).length;
+        if (meals) inner += `<div class="meal-dots">${'<i></i>'.repeat(meals)}</div>`;
+        const ex = rec.exercises || [];
+        ex.slice(0, 2).forEach(e => {
+          inner += `<div class="chip" style="background:${colorOf(e.type)}">${esc(e.type)}${e.minutes ? ' ' + e.minutes + '분' : ''}</div>`;
+        });
+        if (ex.length > 2) inner += `<div class="more">+${ex.length - 2}</div>`;
+        if (rec.weight) inner += `<div class="wt">${rec.weight}kg</div>`;
+      }
+      html += `<div class="${cls.join(' ')}" data-key="${k}">${inner}</div>`;
+    }
+    $('grid').innerHTML = html;
+    renderDetail();
+    renderSummary();
+  }
+
+  // ---------- 선택한 날 상세 ----------
+  function renderDetail() {
+    const d = parseKey(selected);
+    const rec = data[selected];
+    let html = `<div class="detail-head"><h2>${d.getMonth() + 1}월 ${d.getDate()}일 (${WD[d.getDay()]})</h2>
+      <button class="edit-btn" id="editBtn">${rec ? '수정' : '기록하기'}</button></div>`;
+    if (!rec) {
+      html += `<div class="empty">아직 기록이 없어요</div>`;
+    } else {
+      const ex = rec.exercises || [];
+      if (ex.length) {
+        html += `<div class="row"><div class="label">운동</div><div class="val">` +
+          ex.map(e => `<div class="ex-line"><span class="dot" style="background:${colorOf(e.type)}"></span>
+            <span>${esc(e.type)}${e.minutes ? ` · ${e.minutes}분` : ''}${e.memo ? ` · ${esc(e.memo)}` : ''}</span></div>`).join('') +
+          `</div></div>`;
+      }
+      if (rec.weight) html += `<div class="row"><div class="label">몸무게</div><div class="val">${rec.weight} kg</div></div>`;
+      const m = rec.meals || {};
+      [['breakfast', '아침'], ['lunch', '점심'], ['dinner', '저녁'], ['snack', '간식']].forEach(([k, l]) => {
+        if (m[k]) html += `<div class="row"><div class="label">${l}</div><div class="val">${esc(m[k])}</div></div>`;
+      });
+      if (rec.memo) html += `<div class="row"><div class="label">메모</div><div class="val">${esc(rec.memo)}</div></div>`;
+    }
+    $('detail').innerHTML = html;
+    $('editBtn').onclick = openEditor;
+  }
+
+  // ---------- 월간 요약 ----------
+  function renderSummary() {
+    const prefix = `${viewYear}-${pad(viewMonth + 1)}-`;
+    const keys = Object.keys(data).filter(k => k.startsWith(prefix)).sort();
+    let days = 0, minutes = 0;
+    const weights = [];
+    keys.forEach(k => {
+      const r = data[k];
+      if (r.exercises && r.exercises.length) {
+        days++;
+        minutes += r.exercises.reduce((s, e) => s + (Number(e.minutes) || 0), 0);
+      }
+      if (r.weight) weights.push({ day: parseKey(k).getDate(), w: Number(r.weight) });
+    });
+    let change = '-';
+    if (weights.length >= 2) {
+      const diff = weights[weights.length - 1].w - weights[0].w;
+      change = (diff > 0 ? '+' : '') + diff.toFixed(1) + 'kg';
+    }
+    const hours = minutes >= 60 ? `${Math.floor(minutes / 60)}시간 ${minutes % 60}분` : `${minutes}분`;
+
+    let html = `<h3>${viewMonth + 1}월 요약</h3>
+      <div class="stats">
+        <div class="stat"><span>운동한 날</span><b>${days}일</b></div>
+        <div class="stat"><span>총 운동시간</span><b style="font-size:${minutes >= 600 ? 14 : 18}px">${hours}</b></div>
+        <div class="stat"><span>체중 변화</span><b>${change}</b></div>
+      </div>`;
+
+    if (weights.length >= 2) {
+      const lastDate = new Date(viewYear, viewMonth + 1, 0).getDate();
+      const ws = weights.map(p => p.w);
+      let min = Math.min(...ws), max = Math.max(...ws);
+      if (max - min < 1) { min -= .5; max += .5; }
+      const W = 300, H = 100, P = 14;
+      const x = d => P + (d - 1) / (lastDate - 1) * (W - P * 2);
+      const y = w => H - P - (w - min) / (max - min) * (H - P * 2);
+      const pts = weights.map(p => `${x(p.day).toFixed(1)},${y(p.w).toFixed(1)}`).join(' ');
+      const dots = weights.map(p => `<circle cx="${x(p.day).toFixed(1)}" cy="${y(p.w).toFixed(1)}" r="3" fill="#03c75a"/>`).join('');
+      html += `<div class="chart"><div class="cap">몸무게 추이 (최저 ${Math.min(...ws)}kg · 최고 ${Math.max(...ws)}kg)</div>
+        <svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none">
+          <polyline points="${pts}" fill="none" stroke="#03c75a" stroke-width="2" vector-effect="non-scaling-stroke"/>
+          ${dots}
+        </svg></div>`;
+    }
+    $('summary').innerHTML = html;
+  }
+
+  // ---------- 편집 시트 ----------
+  let draftEx = [];
+
+  function renderExList() {
+    $('exList').innerHTML = draftEx.map((e, i) => `
+      <div class="ex-item" data-i="${i}">
+        <input class="name" value="${esc(e.type)}" data-f="type" placeholder="종류" style="border-left:4px solid ${colorOf(e.type)}">
+        <input class="min" type="number" inputmode="numeric" value="${e.minutes || ''}" data-f="minutes" placeholder="분">
+        <input class="memo" value="${esc(e.memo || '')}" data-f="memo" placeholder="메모 (예: 5km)">
+        <button class="del" data-del="${i}" aria-label="삭제">×</button>
+      </div>`).join('');
+  }
+
+  $('typeBtns').innerHTML = TYPES.map(t =>
+    `<button class="type-btn" data-type="${t.name}"><span class="dot" style="background:${t.color}"></span>${t.name}</button>`).join('');
+  $('typeBtns').addEventListener('click', e => {
+    const b = e.target.closest('[data-type]');
+    if (!b) return;
+    draftEx.push({ type: b.dataset.type, minutes: '', memo: '' });
+    renderExList();
+    const inputs = $('exList').querySelectorAll('.min');
+    inputs[inputs.length - 1].focus();
+  });
+  $('exList').addEventListener('input', e => {
+    const item = e.target.closest('.ex-item');
+    if (!item) return;
+    draftEx[item.dataset.i][e.target.dataset.f] = e.target.value;
+  });
+  $('exList').addEventListener('click', e => {
+    const b = e.target.closest('[data-del]');
+    if (!b) return;
+    draftEx.splice(Number(b.dataset.del), 1);
+    renderExList();
+  });
+
+  function openEditor() {
+    const d = parseKey(selected);
+    const rec = data[selected] || {};
+    $('editTitle').textContent = `${d.getMonth() + 1}월 ${d.getDate()}일 (${WD[d.getDay()]})`;
+    draftEx = (rec.exercises || []).map(e => ({ ...e }));
+    renderExList();
+    $('weight').value = rec.weight || '';
+    // 몸무게가 비어 있으면 가장 최근 기록을 힌트로 보여줌
+    const prev = Object.keys(data).filter(k => k < selected && data[k].weight).sort().pop();
+    $('weight').placeholder = prev ? `최근 ${data[prev].weight}kg` : '예: 70.5';
+    const m = rec.meals || {};
+    ['breakfast', 'lunch', 'dinner', 'snack'].forEach(k => $(k).value = m[k] || '');
+    $('memo').value = rec.memo || '';
+    $('deleteDay').style.display = data[selected] ? '' : 'none';
+    openSheet('editSheet');
+  }
+
+  $('saveBtn').onclick = () => {
+    const exercises = draftEx
+      .map(e => ({ type: (e.type || '').trim() || '기타', minutes: Number(e.minutes) || 0, memo: (e.memo || '').trim() }));
+    const w = parseFloat($('weight').value);
+    const meals = {};
+    ['breakfast', 'lunch', 'dinner', 'snack'].forEach(k => { const v = $(k).value.trim(); if (v) meals[k] = v; });
+    const memo = $('memo').value.trim();
+    const rec = {};
+    if (exercises.length) rec.exercises = exercises;
+    if (w > 0) rec.weight = Math.round(w * 10) / 10;
+    if (Object.keys(meals).length) rec.meals = meals;
+    if (memo) rec.memo = memo;
+    if (Object.keys(rec).length) data[selected] = rec; else delete data[selected];
+    persist();
+    closeSheets();
+    renderCalendar();
+  };
+
+  $('deleteDay').onclick = () => {
+    if (!confirm('이 날의 기록을 모두 삭제할까요?')) return;
+    delete data[selected];
+    persist();
+    closeSheets();
+    renderCalendar();
+  };
+
+  // ---------- 시트 열고 닫기 ----------
+  function openSheet(id) {
+    $(id).classList.add('show');
+    $(id).scrollTop = 0;
+    $('backdrop').classList.add('show');
+  }
+  function closeSheets() {
+    document.querySelectorAll('.sheet').forEach(s => s.classList.remove('show'));
+    $('backdrop').classList.remove('show');
+    document.activeElement && document.activeElement.blur();
+  }
+  $('backdrop').onclick = closeSheets;
+  document.querySelectorAll('[data-close]').forEach(b => b.onclick = closeSheets);
+
+  // ---------- 달력 조작 ----------
+  function moveMonth(delta) {
+    viewMonth += delta;
+    if (viewMonth < 0) { viewMonth = 11; viewYear--; }
+    if (viewMonth > 11) { viewMonth = 0; viewYear++; }
+    renderCalendar();
+  }
+  $('prev').onclick = () => moveMonth(-1);
+  $('next').onclick = () => moveMonth(1);
+  $('todayBtn').onclick = () => {
+    viewYear = today.getFullYear(); viewMonth = today.getMonth(); selected = keyOf(today);
+    renderCalendar();
+  };
+  $('fab').onclick = openEditor;
+
+  let lastTap = { key: null, time: 0 };
+  $('grid').addEventListener('click', e => {
+    const cell = e.target.closest('.cell');
+    if (!cell) return;
+    const k = cell.dataset.key;
+    const now = Date.now();
+    const d = parseKey(k);
+    selected = k;
+    if (d.getMonth() !== viewMonth || d.getFullYear() !== viewYear) {
+      viewYear = d.getFullYear(); viewMonth = d.getMonth();
+    }
+    renderCalendar();
+    // 같은 날짜를 한 번 더 누르면 바로 편집
+    if (lastTap.key === k && now - lastTap.time < 2000) openEditor();
+    lastTap = { key: k, time: now };
+  });
+
+  // 좌우로 밀어서 달 이동
+  let sx = 0, sy = 0;
+  $('grid').addEventListener('touchstart', e => { sx = e.touches[0].clientX; sy = e.touches[0].clientY; }, { passive: true });
+  $('grid').addEventListener('touchend', e => {
+    const dx = e.changedTouches[0].clientX - sx, dy = e.changedTouches[0].clientY - sy;
+    if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 1.5) moveMonth(dx < 0 ? 1 : -1);
+  }, { passive: true });
+
+  // ---------- 백업 / 복원 ----------
+  $('menuBtn').onclick = () => openSheet('menuSheet');
+  $('exportBtn').onclick = () => {
+    const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = `운동캘린더-백업-${keyOf(new Date())}.json`;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  };
+  $('importBtn').onclick = () => $('importFile').click();
+  $('importFile').onchange = async e => {
+    const f = e.target.files[0];
+    if (!f) return;
+    try {
+      const obj = JSON.parse(await f.text());
+      if (typeof obj !== 'object' || Array.isArray(obj)) throw new Error();
+      const valid = Object.keys(obj).filter(k => /^\d{4}-\d{2}-\d{2}$/.test(k));
+      if (!confirm(`${valid.length}일치 기록을 불러옵니다. 같은 날짜의 기존 기록은 덮어씁니다. 계속할까요?`)) return;
+      valid.forEach(k => data[k] = obj[k]);
+      persist();
+      closeSheets();
+      renderCalendar();
+      alert('불러오기 완료!');
+    } catch (err) {
+      alert('올바른 백업 파일이 아닙니다.');
+    } finally {
+      e.target.value = '';
+    }
+  };
+
+  renderCalendar();
+
+  if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+    navigator.serviceWorker.register('sw.js').catch(() => {});
+  }
+})();
+</script>
+</body>
+</html>

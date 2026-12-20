@@ -7,11 +7,12 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-title" content="맛집지도" />
   <meta name="description" content="내 주변 맛집을 찾고 깃발로 기록하고 친구와 공유하는 지도" />
-  <link rel="manifest" href="/manifest.webmanifest" />
-  <link rel="icon" href="/icon.svg" type="image/svg+xml" />
-  <link rel="apple-touch-icon" href="/icon-192.png" />
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="icon" href="icon.svg" type="image/svg+xml" />
+  <link rel="apple-touch-icon" href="icon-192.png" />
   <title>맛집 지도</title>
-  <link rel="stylesheet" href="/style.css" />
+  <link rel="stylesheet" href="vendor/leaflet/leaflet.css" />
+  <link rel="stylesheet" href="style.css" />
 </head>
 <body>
   <div id="map"></div>
@@ -54,6 +55,7 @@
   <section id="detail" class="detail" hidden></section>
   <div id="toast" class="toast"></div>
 
-  <script type="module" src="/app.js"></script>
+  <script src="vendor/leaflet/leaflet.js" defer></script>
+  <script type="module" src="app.js"></script>
 </body>
 </html>

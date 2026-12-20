@@ -1,6 +1,7 @@
 import { createMap } from './map.js';
 import { DAYS, openStatus, fromSimple } from './hours.js';
 import { encodeShare, decodeShare, shareLink } from './share.js';
+import * as free from './free.js';
 
 // ---------- 설정 ----------
 const CATEGORIES = [
@@ -40,11 +41,25 @@ const state = {
   markers: new Map(), // id -> { handle, html }
   meMarker: null,
   clearRoute: null,
+  lastRoute: null, // { id, from, r } 상세를 다시 그려도 실제 경로 시간 유지
   hint: '',
 };
 
 const $ = (s) => document.querySelector(s);
 const esc = (s = '') => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+// 데이터 출처: 구글(서버 + 키) / 무료 OpenStreetMap(브라우저에서 직접) / 데모(서버)
+const isFree = () => state.config.places === 'free';
+const backend = {
+  tiles: (keys) => (isFree() ? free.loadTiles(keys, state.config.tile) : api(`api/tiles?tiles=${keys.join(',')}`)),
+  search: (q, at) => (isFree() ? free.search(q, at) : api(`api/search?q=${encodeURIComponent(q)}&at=${at.lat},${at.lng}`)),
+  details: (id) => (id.startsWith('osm_') ? free.details(id) : api(`api/place?id=${encodeURIComponent(id)}`)),
+  route: (from, to) => {
+    if (['tmap', 'naver', 'demo'].includes(state.config.route)) return api(`api/route?from=${from.lat},${from.lng}&to=${to.lat},${to.lng}`);
+    const d = haversine(from, to);
+    return free.route(from, to, { walk: { minutes: walkMin(d), source: 'estimate' }, car: { minutes: carMin(d), source: 'estimate' } });
+  },
+};
+const canRefresh = (id) => !id.startsWith('demo_') && (id.startsWith('osm_') || state.config.places === 'google');
 const api = async (url) => {
   const res = await fetch(url);
   const data = await res.json().catch(() => ({}));
@@ -85,7 +100,7 @@ function upsertSaved(id, patch) {
 // 새로 불러온 정보로 저장해둔 곳을 자동 업데이트 (영업시간, 주소, 전화 등)
 function syncSavedFacts(place) {
   const s = state.saved[place.id];
-  if (!s || place.source !== 'google') return;
+  if (!s || !['google', 'osm'].includes(place.source)) return;
   Object.assign(s, pickFacts(place), { refreshedAt: Date.now() });
   persist();
 }
@@ -303,8 +318,8 @@ async function loadVisibleTiles() {
     batch.forEach((k) => state.pendingTiles.add(k));
     renderList();
     try {
-      const data = await api(`/api/tiles?tiles=${batch.join(',')}`);
-      $('#modeNote').textContent = data.mode === 'demo' ? '⚠️ 데모 데이터' : '';
+      const data = await backend.tiles(batch);
+      $('#modeNote').textContent = { demo: '⚠️ 데모 데이터', free: '무료 지도 데이터 (OpenStreetMap)' }[data.mode] || '';
       for (const [k, places] of Object.entries(data.tiles)) {
         state.loadedTiles.add(k);
         for (const p of places) { state.places.set(p.id, p); syncSavedFacts(p); }
@@ -331,8 +346,8 @@ async function openDetail(id) {
   document.body.classList.add('detail-open');
 
   // 친구 리스트에서 처음 보는 곳이면 구글에서 최신 정보 가져오기
-  if (!state.places.has(id) && state.config.places === 'google' && !id.startsWith('demo_')) {
-    api(`/api/place?id=${encodeURIComponent(id)}`).then(({ place: p }) => {
+  if (!state.places.has(id) && canRefresh(id)) {
+    backend.details(id).then(({ place: p }) => {
       state.places.set(p.id, p);
       syncSavedFacts(p);
       if (state.selectedId === id) renderDetail(id);
@@ -348,8 +363,9 @@ async function loadRoute(id) {
   if (!state.me) return;
   const place = getPlace(id);
   try {
-    const r = await api(`/api/route?from=${state.me.lat},${state.me.lng}&to=${place.lat},${place.lng}`);
+    const r = await backend.route(state.me, place);
     if (state.selectedId !== id) return;
+    state.lastRoute = { id, r };
     const t = $('#travel');
     if (t) t.innerHTML = travelHtml(haversine(state.me, place), r.walk, r.car);
     // 걸어서 25분 이내면 도보 경로, 아니면 자동차 경로를 지도에 표시
@@ -358,20 +374,20 @@ async function loadRoute(id) {
   } catch { /* 예상값 유지 */ }
 }
 
-const SRC = { tmap: 'TMAP', naver: '네이버', estimate: '예상' };
+const SRC = { tmap: 'TMAP', naver: '네이버', osrm: 'OSM', estimate: '예상' };
 function travelHtml(dist, walk, car) {
   return `<div><small>직선거리</small><b>${fmtDist(dist)}</b></div>
     <div><small>🚶 도보 · ${SRC[walk.source]}</small><b>${fmtMin(walk.minutes)}</b>${walk.km ? `<small>${walk.km}km</small>` : ''}</div>
-    <div><small>🚗 자동차 · ${SRC[car.source]}${car.source === 'tmap' ? ' 실시간' : ''}</small><b>${fmtMin(car.minutes)}</b>${car.km ? `<small>${car.km}km</small>` : ''}</div>`;
+    <div><small>🚗 자동차 · ${SRC[car.source]}${car.source === 'tmap' ? ' 실시간' : ''}</small><b>${fmtMin(car.minutes)}</b>${car.km ? `<small>${car.km}km</small>` : ''}${car.source === 'osrm' ? '<small>교통 미반영</small>' : ''}</div>`;
 }
 
 function hoursTableHtml(p) {
   if (p.manualHours) return `<div class="hours-text"><div class="today">직접 입력: ${esc(simpleHoursText(p.manualHours))}</div></div>`;
   const lines = p.hours?.text;
-  if (!lines?.length) return '<div class="hint">영업시간 정보가 없어요. 아래에서 직접 입력할 수 있어요.</div>';
+  if (!lines?.length) return `<div class="hint">${p.rawHours ? `등록된 영업시간: ${esc(p.rawHours)}<br>` : ''}영업시간 정보가 없어요. 네이버지도에서 확인하고 아래에서 직접 입력할 수 있어요.</div>`;
   const today = DAYS[new Date().getDay()];
   return `<div class="hours-text">${lines.map((l) => `<div class="${l.startsWith(today) ? 'today' : ''}">${esc(l)}</div>`).join('')}</div>
-    <div class="hint">${p.source === 'google' ? '구글 지도 정보로 자동 업데이트돼요' : '데모 데이터'}</div>`;
+    <div class="hint">${{ google: '구글 지도 정보로 자동 업데이트돼요', osm: 'OpenStreetMap 정보로 자동 업데이트돼요' }[p.source] || '데모 데이터'}</div>`;
 }
 function simpleHoursText(h) {
   let s = `${h.open}~${h.close}`;
@@ -408,7 +424,7 @@ function renderDetail(id) {
     <div class="row"><span class="k">주소</span><span>${esc(p.fullAddress || p.address || '-')}</span></div>
     ${p.phone ? `<div class="row"><span class="k">전화</span><a href="tel:${esc(p.phone)}">${esc(p.phone)}</a></div>` : ''}
 
-    ${dist != null ? `<div class="travel" id="travel">${travelHtml(dist, { minutes: walkMin(dist), source: 'estimate' }, { minutes: carMin(dist), source: 'estimate' })}</div>` : '<div class="hint">위치 권한을 허용하면 거리와 이동 시간을 보여드려요.</div>'}
+    ${dist != null ? `<div class="travel" id="travel">${state.lastRoute?.id === id ? travelHtml(dist, state.lastRoute.r.walk, state.lastRoute.r.car) : travelHtml(dist, { minutes: walkMin(dist), source: 'estimate' }, { minutes: carMin(dist), source: 'estimate' })}</div>` : '<div class="hint">위치 권한을 허용하면 거리와 이동 시간을 보여드려요.</div>'}
 
     <div class="actions">
       <a href="${naverUrl}" target="_blank" rel="noopener" class="naver">N 네이버지도</a>
@@ -495,7 +511,7 @@ async function runSearch(q) {
   state.tab = 'nearby';
   $('#list').innerHTML = '<li class="empty">검색 중... 🔎</li>';
   try {
-    const data = await api(`/api/search?q=${encodeURIComponent(q)}&at=${state.map.getCenter().lat},${state.map.getCenter().lng}`);
+    const data = await backend.search(q, state.map.getCenter());
     data.places.forEach((p) => { state.places.set(p.id, p); syncSavedFacts(p); });
     state.search = { q, ids: data.places.map((p) => p.id) };
     if (data.places.length) state.map.fitBounds(data.places, mapPadding());
@@ -561,13 +577,12 @@ function closeShared() {
 
 // 저장한 곳 중 오래된 정보는 구글에서 다시 받아와 자동 업데이트
 async function refreshStaleSaved() {
-  if (state.config.places !== 'google') return;
   const stale = Object.values(state.saved)
-    .filter((s) => !s.id.startsWith('demo_') && Date.now() - (s.refreshedAt || 0) > REFRESH_AFTER && !state.places.has(s.id))
+    .filter((s) => canRefresh(s.id) && Date.now() - (s.refreshedAt || 0) > REFRESH_AFTER && !state.places.has(s.id))
     .slice(0, 15);
   for (const s of stale) {
     try {
-      const { place } = await api(`/api/place?id=${encodeURIComponent(s.id)}`);
+      const { place } = await backend.details(s.id);
       state.places.set(place.id, place);
       syncSavedFacts(place);
     } catch { break; }
@@ -668,9 +683,12 @@ function bindUI() {
 // ---------- 시작 ----------
 (async function init() {
   renderClock();
-  state.config = await api('/api/config').catch(() => ({ tile: { lat: 0.004, lng: 0.005 } }));
-  state.map = await createMap($('#map'), { googleMapsKey: state.config.googleMapsKey, center: DEFAULT_CENTER });
+  // 서버가 없으면(GitHub Pages 등) 무료 모드
+  state.config = await api('api/config').catch(() => ({ places: 'free', route: 'free', tile: { lat: 0.004, lng: 0.005 } }));
+  state.map = await createMap($('#map'), { googleMapsKey: state.config.googleMapsKey, center: DEFAULT_CENTER, mode: state.config.places });
   if (state.map.kind === 'demo') $('#modeNote').textContent = '⚠️ 데모 데이터';
+  // 구글 키가 있는데 지도를 못 띄웠으면 OSM 지도 위에 구글 데이터를 올리지 않도록 무료 모드로
+  if (state.map.kind !== 'google' && state.config.places === 'google') state.config.places = 'free';
 
   if (location.hash.includes('s=')) {
     try {

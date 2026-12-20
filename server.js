@@ -5,6 +5,7 @@ import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { fromGooglePeriods, fromSimple } from './public/hours.js';
+import { categoryOf } from './public/category.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const PUBLIC_DIR = path.join(__dirname, 'public');
@@ -19,6 +20,7 @@ const NCP_KEY = env.NCP_KEY || '';
 const DAILY_LIMIT = Number(env.GOOGLE_DAILY_LIMIT) || 300; // 예상치 못한 요금 방지
 
 const hasPlaces = Boolean(GOOGLE_PLACES_KEY);
+const DEMO = env.DEMO === '1'; // 키 없이 가짜 데이터로 테스트
 const hasTmap = Boolean(TMAP_APP_KEY);
 const hasNcp = Boolean(NCP_KEY_ID && NCP_KEY);
 
@@ -69,38 +71,6 @@ function spendGoogle(n = 1) {
   if (usage.day !== today) Object.assign(usage, { day: today, count: 0 });
   if (usage.count + n > DAILY_LIMIT) throw new ApiError(429, `오늘 구글 API 호출 한도(${DAILY_LIMIT}회)를 다 썼어요. .env의 GOOGLE_DAILY_LIMIT 로 조절할 수 있습니다.`);
   usage.count += n;
-}
-
-// ---------- 카테고리 분류 ----------
-const TYPE_CAT = [
-  [/korean_barbecue|barbecue|steak|meat/, '고기'],
-  [/korean/, '한식'],
-  [/chinese|dim_sum|hot_pot/, '중식'],
-  [/japanese|sushi|ramen|izakaya/, '일식'],
-  [/pizza/, '피자'],
-  [/chicken/, '치킨'],
-  [/thai|vietnamese|indian|indonesian|asian|malaysian|filipino|halal|middle_eastern|turkish/, '아시안'],
-  [/italian|french|american|hamburger|spanish|mexican|greek|mediterranean|brunch|western|european|fine_dining|bistro|sandwich/, '양식'],
-  [/cafe|coffee|bakery|dessert|tea|ice_cream|juice|donut|confectionery/, '카페'],
-  [/bar|pub|wine|night_club|brewery|beer|cocktail/, '술집'],
-];
-const NAME_CAT = [
-  [/치킨|통닭|닭강정/, '치킨'],
-  [/피자/, '피자'],
-  [/떡볶이|김밥|분식|순대|튀김|라볶이/, '분식'],
-  [/고기|갈비|삼겹|한우|정육|곱창|막창|양꼬치|족발|보쌈|숯불|불고기|소고기|돼지/, '고기'],
-  [/카페|커피|베이커리|빵|디저트|케이크|coffee|cafe/i, '카페'],
-  [/포차|주점|이자카야|호프|맥주|와인|바$|펍|술/, '술집'],
-  [/스시|초밥|라멘|돈카츠|돈까스|우동|소바|오마카세|이자카야|덮밥|규동/, '일식'],
-  [/짜장|짬뽕|중화|마라|반점|딤섬|양장피|훠궈/, '중식'],
-  [/쌀국수|팟타이|커리|카레|인도|태국|베트남|타코/, '아시안'],
-  [/파스타|스테이크|버거|브런치|레스토랑|비스트로|샐러드/, '양식'],
-  [/국밥|찌개|백반|한정식|냉면|국수|칼국수|해장|설렁탕|곰탕|감자탕|비빔밥|순두부|한식|쌈밥|죽/, '한식'],
-];
-function categoryOf(primaryType = '', types = [], name = '') {
-  for (const [re, cat] of NAME_CAT) if (re.test(name)) return cat;
-  for (const t of [primaryType, ...types]) for (const [re, cat] of TYPE_CAT) if (re.test(t)) return cat;
-  return '기타';
 }
 
 // ---------- 구글 Places (New) ----------
@@ -324,8 +294,8 @@ const server = http.createServer(async (req, res) => {
     if (url.pathname === '/api/config') {
       return sendJson(res, 200, {
         googleMapsKey: GOOGLE_MAPS_KEY,
-        places: hasPlaces ? 'google' : 'demo',
-        route: hasTmap ? 'tmap' : hasNcp ? 'naver' : 'estimate',
+        places: hasPlaces ? 'google' : DEMO ? 'demo' : 'free',
+        route: hasTmap ? 'tmap' : hasNcp ? 'naver' : DEMO ? 'demo' : 'free',
         tile: { lat: TILE_LAT, lng: TILE_LNG },
       });
     }
@@ -382,7 +352,8 @@ const server = http.createServer(async (req, res) => {
 
 server.listen(PORT, () => {
   console.log(`🍜 맛집 지도: http://localhost:${PORT}`);
-  console.log(`   지도: ${GOOGLE_MAPS_KEY ? '구글 지도' : '데모 지도 (GOOGLE_MAPS_KEY 없음)'}`);
-  console.log(`   식당/영업시간: ${hasPlaces ? `구글 Places (하루 최대 ${DAILY_LIMIT}회)` : '데모 데이터'}`);
-  console.log(`   이동 시간: ${hasTmap ? 'TMAP (도보 + 자동차)' : hasNcp ? '자동차만 네이버, 도보는 추정' : '거리 기반 추정 (TMAP_APP_KEY 없음)'}`);
+  const freeTxt = DEMO ? '데모 데이터' : '무료 OpenStreetMap';
+  console.log(`   지도: ${GOOGLE_MAPS_KEY ? '구글 지도' : DEMO ? '데모 지도' : 'OpenStreetMap (무료)'}`);
+  console.log(`   식당/영업시간: ${hasPlaces ? `구글 Places (하루 최대 ${DAILY_LIMIT}회)` : freeTxt}`);
+  console.log(`   이동 시간: ${hasTmap ? 'TMAP (도보 + 실시간 자동차)' : hasNcp ? '자동차 네이버' : DEMO ? '거리 기반 추정' : 'OSRM (무료, 교통 미반영)'}`);
 });

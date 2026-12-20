@@ -45,3 +45,26 @@ test('구글 periods: 24시간 / 주 경계 넘김', () => {
 test('정보 없음', () => {
   assert.equal(openStatus([], at(0, 12)).code, 'unknown');
 });
+
+import { parseOsmHours } from '../public/hours.js';
+
+test('OSM 영업시간 해석', () => {
+  const h = parseOsmHours('Mo-Fr 11:00-15:00,17:00-22:00; Sa 12:00-20:00; Su off');
+  assert.equal(openStatus(h.periods, at(1, 12)).code, 'open'); // 월 12시
+  assert.equal(openStatus(h.periods, at(1, 16)).code, 'break'); // 월 16시
+  assert.match(openStatus(h.periods, at(0, 12)).text, /휴무/); // 일요일
+  assert.equal(openStatus(h.periods, at(6, 19, 30)).code, 'soon'); // 토 19:30
+  assert.equal(h.text[0], '월요일: 11:00~15:00, 17:00~22:00');
+  assert.equal(h.text[6], '일요일: 휴무일');
+});
+
+test('OSM: 매일 / 24/7 / 새벽 / 모르는 형식', () => {
+  assert.equal(openStatus(parseOsmHours('10:00-22:00').periods, at(3, 21)).code, 'soon');
+  assert.equal(openStatus(parseOsmHours('24/7').periods, at(3, 3)).text, '24시간 영업');
+  const late = parseOsmHours('Tu-Su 18:00-02:00');
+  assert.equal(openStatus(late.periods, at(3, 1)).code, 'soon'); // 수 01시 ← 화요일 밤 영업
+  assert.equal(openStatus(late.periods, at(2, 1)).code, 'closed'); // 화 01시 ← 월요일 휴무
+  assert.equal(parseOsmHours('sunrise-sunset'), null);
+  assert.equal(parseOsmHours(''), null);
+  assert.ok(parseOsmHours('Mo-Sa 09:00-21:00; PH off'));
+});

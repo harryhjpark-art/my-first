@@ -152,3 +152,10 @@ textarea { width: 100%; min-height: 80px; border: 1px solid var(--line); border-
   body.detail-open .locate { right: 424px; }
   .toast { bottom: 40px; }
 }
+
+/* Leaflet */
+.lf-icon { background: none; border: 0; }
+.leaflet-container { font: inherit; background: #eef1ea; }
+.leaflet-control-attribution { font-size: 10px; }
+.leaflet-bottom.leaflet-right { bottom: 46vh; }
+@media (min-width: 900px) { .leaflet-bottom.leaflet-right { bottom: 0; } }

@@ -95,3 +95,52 @@ export function openStatus(periods, now = new Date()) {
   }
   return { code: 'closed', text: `영업 종료 · ${nextText}`, open: false };
 }
+
+// ---------- OpenStreetMap opening_hours ----------
+// 자주 쓰이는 형식만 해석: "Mo-Fr 11:00-21:00; Sa,Su 12:00-20:00", "11:30-15:00,17:00-22:00",
+// "Tu off", "24/7", 새벽 마감(18:00-02:00 또는 26:00). 해석 못 하면 null(정보 없음).
+const OSM_DAYS = ['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su']; // OSM은 월요일부터
+const D = '(?:Mo|Tu|We|Th|Fr|Sa|Su)';
+const DAYSEL = new RegExp(`^(${D}(?:\\s*-\\s*${D})?(?:\\s*,\\s*${D}(?:\\s*-\\s*${D})?)*)\\s*:?\\s*(.*)$`);
+
+function osmDaySet(sel) {
+  const out = new Set();
+  for (const part of sel.split(',')) {
+    const [a, b] = part.split('-').map((s) => OSM_DAYS.indexOf(s.trim()));
+    if (b === undefined) out.add(a);
+    else for (let i = a; ; i = (i + 1) % 7) { out.add(i); if (i === b) break; }
+  }
+  return [...out].map((i) => (i + 1) % 7); // → JS 요일 (일=0)
+}
+
+export function parseOsmHours(str) {
+  if (!str || typeof str !== 'string') return null;
+  const s = str.trim();
+  if (/^24\/7$/.test(s)) return { periods: [[0, WEEK]], text: ['매일: 24시간 영업'] };
+  const days = Array(7).fill(null); // 요일별 [[o,c],...]
+  let touched = false;
+  for (const raw of s.split(/;|\|\|/)) {
+    const rule = raw.trim();
+    if (!rule) continue;
+    if (/^(PH|SH)\b/.test(rule)) continue; // 공휴일 규칙은 무시
+    const m = DAYSEL.exec(rule);
+    const sel = m ? osmDaySet(m[1]) : [0, 1, 2, 3, 4, 5, 6];
+    const rest = (m ? m[2] : rule).replace(/,?\s*PH\b.*$/, '').trim();
+    if (/^(off|closed)$/i.test(rest)) { sel.forEach((d) => (days[d] = [])); touched = true; continue; }
+    const times = [...rest.matchAll(/(\d{1,2}):(\d{2})\s*-\s*(\d{1,2}):(\d{2})/g)].map(([, h1, m1, h2, m2]) => {
+      const o = +h1 * 60 + +m1;
+      let c = +h2 * 60 + +m2;
+      if (c <= o) c += DAY;
+      return [o, c];
+    });
+    if (!times.length) return null; // 모르는 형식
+    sel.forEach((d) => (days[d] = times));
+    touched = true;
+  }
+  if (!touched) return null;
+  const periods = [];
+  days.forEach((t, d) => (t || []).forEach(([o, c]) => periods.push([d * DAY + o, d * DAY + c])));
+  const order = [1, 2, 3, 4, 5, 6, 0];
+  const text = order.map((d) => `${DAYS[d]}요일: ${days[d]?.length ? days[d].map(([o, c]) => `${hhmm(o)}~${hhmm(c)}`).join(', ') : '휴무일'}`);
+  return { periods, text };
+}

@@ -15,13 +15,27 @@
 | 📍 내 위치 | 휴대폰 GPS를 계속 따라감 |
 | 🔗 바로가기 | 가게마다 네이버지도 / 구글 지도 / TMAP 길안내 버튼 |
 
+## 두 가지 모드
+| | 무료 모드 (기본) | 구글 모드 (키 넣으면) |
+|---|---|---|
+| 필요한 것 | 아무것도 없음 | 구글·TMAP 키, 결제 카드, 서버 |
+| 지도 | OpenStreetMap | 구글 지도 |
+| 식당·영업시간 | OpenStreetMap (한국은 빠진 가게와 영업시간이 많음) | 구글 지도 (훨씬 많고 정확, 평점 포함) |
+| 이동 시간 | OSRM (도보·자동차, 교통상황 미반영) | TMAP (도보 + 실시간 교통 자동차) |
+| 호스팅 | GitHub Pages 같은 정적 호스팅으로 충분 | Node 서버 필요 (Render 등) |
+
+깃발·메모·공유·GPS·홈 화면 추가는 두 모드 모두 똑같이 됩니다.
+
 ## 실행
 ```bash
-cp .env.example .env   # 키 입력 (없어도 데모 모드로 실행됨)
-npm start              # http://localhost:3000
+npm start              # http://localhost:3000 (키 없으면 무료 모드)
+DEMO=1 npm start       # 인터넷 없이 가짜 데이터로 테스트
 npm test               # 영업시간 계산 테스트
 ```
-Node.js 22 이상. 설치할 패키지 없음. 키가 없으면 **데모 지도 + 가짜 식당 데이터**로 모든 기능을 확인할 수 있어요.
+Node.js 22 이상. 설치할 패키지 없음. 키를 넣으려면 `cp .env.example .env` 후 입력.
+
+## GitHub Pages로 공개 (무료 모드)
+서버가 필요 없어서 이 저장소를 그대로 GitHub Pages에 올리면 됩니다. 저장소 Settings → Pages → Branch `main` / `(root)` → Save. 잠시 뒤 `https://<계정>.github.io/<저장소>/` 에서 열립니다 (https라 휴대폰 GPS도 동작).
 
 ## API 키
 | 용도 | 발급 | .env |
@@ -63,6 +77,10 @@ public/app.js      화면, 구역별 불러오기, 깃발, 메모, 공유받기,
 public/map.js      구글 지도 / 데모 지도
 public/hours.js    영업시간 계산 (새벽 마감, 브레이크, 휴무, 24시간)
 public/share.js    공유 링크 만들기/읽기 (압축해서 링크에 담음)
+public/free.js     무료 모드: OpenStreetMap 식당(Overpass) + OSRM 경로
+public/category.js 음식 카테고리 분류 (서버/브라우저 공용)
+public/vendor/     Leaflet 지도 라이브러리
+index.html         GitHub Pages 첫 화면 → public/ 으로 이동
 test/              영업시간 테스트
 render.yaml        Render 배포 설정
 ```

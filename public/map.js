@@ -1,16 +1,61 @@
-// 지도 어댑터: 구글 지도 (키 있을 때) / 데모 지도 (키 없을 때)
+// 지도 어댑터: 구글 지도 (키 있을 때) / OpenStreetMap (무료, Leaflet) / 데모 지도 (테스트용)
 // 공통: setCenter, getCenter, getBounds, getZoom, fitBounds, addMarker, drawPath, onIdle, onDragStart
 
-export async function createMap(el, { googleMapsKey, center }) {
+export async function createMap(el, { googleMapsKey, center, mode }) {
   if (googleMapsKey) {
     try {
       await loadGoogle(googleMapsKey);
       return new GoogleMap(el, center);
     } catch (e) {
-      console.warn('구글 지도를 불러오지 못해 데모 지도로 전환합니다:', e);
+      console.warn('구글 지도를 불러오지 못해 OpenStreetMap으로 전환합니다:', e);
     }
   }
+  if (mode !== 'demo' && window.L) return new LeafletMap(el, center);
   return new DemoMap(el, center);
+}
+
+// 무료 지도: OpenStreetMap + Leaflet (앱 안에 포함된 vendor/leaflet)
+class LeafletMap {
+  constructor(el, center) {
+    const L = window.L;
+    this.L = L;
+    this.kind = 'leaflet';
+    this.map = L.map(el, { zoomControl: false, attributionControl: true }).setView([center.lat, center.lng], 16);
+    this.map.attributionControl.setPrefix(false);
+    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      maxZoom: 19,
+      attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>',
+    }).addTo(this.map);
+  }
+  setCenter(p, zoom) { if (zoom) this.map.setView([p.lat, p.lng], zoom); else this.map.panTo([p.lat, p.lng]); }
+  getCenter() { const c = this.map.getCenter(); return { lat: c.lat, lng: c.lng }; }
+  getZoom() { return this.map.getZoom(); }
+  getBounds() { const b = this.map.getBounds(); return { n: b.getNorth(), s: b.getSouth(), e: b.getEast(), w: b.getWest() }; }
+  fitBounds(points, pad = {}) {
+    if (!points.length) return;
+    this.map.fitBounds(points.map((p) => [p.lat, p.lng]), {
+      paddingTopLeft: [pad.left ?? 30, pad.top ?? 30], paddingBottomRight: [pad.right ?? 30, pad.bottom ?? 30], maxZoom: 17,
+    });
+  }
+  addMarker({ lat, lng, html, anchor = [0, 0], zIndex = 1, onClick }) {
+    const L = this.L;
+    const icon = (h, a) => L.divIcon({ html: h, className: 'lf-icon', iconSize: null, iconAnchor: a });
+    let cur = anchor;
+    const m = L.marker([lat, lng], { icon: icon(html, anchor), zIndexOffset: zIndex * 10, keyboard: false }).addTo(this.map);
+    if (onClick) m.on('click', onClick);
+    return {
+      remove: () => m.remove(),
+      setContent: (h, a = cur) => { cur = a; m.setIcon(icon(h, a)); },
+      setPosition: (p) => m.setLatLng([p.lat, p.lng]),
+      setZIndex: (z) => m.setZIndexOffset(z * 10),
+    };
+  }
+  drawPath(coords, color = '#3d7bfd') {
+    const line = this.L.polyline(coords, { color, weight: 6, opacity: 0.85 }).addTo(this.map);
+    return () => line.remove();
+  }
+  onIdle(cb) { this.map.on('moveend', cb); setTimeout(cb, 0); }
+  onDragStart(cb) { this.map.on('dragstart', cb); }
 }
 
 function loadGoogle(key) {

@@ -11,14 +11,16 @@ async function overpass(query) {
   let lastErr;
   for (const url of OVERPASS) {
     try {
-      const res = await fetch(url, { method: 'POST', body: new URLSearchParams({ data: query }) });
-      if (!res.ok) throw new Error(`OSM 서버 응답 ${res.status}${res.status === 429 ? ' (잠시 후 다시)' : ''}`);
-      return (await res.json()).elements || [];
+      const res = await fetch(url, { method: 'POST', body: new URLSearchParams({ data: query }), signal: AbortSignal.timeout(20000) });
+      if (!res.ok) throw new Error(`데이터 서버 응답 ${res.status}${res.status === 429 ? ' (요청이 많아 잠시 후 다시)' : ''}`);
+      const text = await res.text();
+      if (!text.trimStart().startsWith('{')) throw new Error('데이터 서버가 오류를 돌려줌');
+      return JSON.parse(text).elements || [];
     } catch (e) {
       lastErr = e;
     }
   }
-  throw new Error(`식당 정보를 못 불러왔어요: ${lastErr?.message || ''}`);
+  throw new Error(`무료 데이터 서버(OpenStreetMap)가 응답하지 않아요: ${lastErr?.name === 'TimeoutError' ? '응답 시간 초과' : lastErr?.message === 'Failed to fetch' || lastErr?.message === 'Load failed' ? '접속 거부' : lastErr?.message || ''}`);
 }
 
 function addressOf(t) {

@@ -43,6 +43,7 @@ const state = {
   clearRoute: null,
   lastRoute: null, // { id, from, r } 상세를 다시 그려도 실제 경로 시간 유지
   hint: '',
+  loadError: '', // 식당 불러오기 실패 이유 (목록에 보여줌)
 };
 
 const $ = (s) => document.querySelector(s);
@@ -258,7 +259,7 @@ function renderList() {
     items = nearbyItems();
     $('#nearbyCount').textContent = items.length || '';
     if (state.search) $('#searchBanner span').textContent = `‘${state.search.q}’ 검색 결과 ${items.length}곳`;
-    empty = state.hint || (state.pendingTiles.size ? '맛집을 불러오는 중... 🍽️' : '이 근처에 조건에 맞는 곳이 없어요.<br>카테고리를 바꾸거나 지도를 움직여 보세요.');
+    empty = state.hint || (state.loadError && !items.length ? `😢 식당 정보를 불러오지 못했어요<br><small>${esc(state.loadError)}</small><br><button id="retryLoad" class="share-btn" style="margin-top:10px">다시 시도</button>` : '') || (state.pendingTiles.size ? '맛집을 불러오는 중... 🍽️' : '이 근처에 조건에 맞는 곳이 없어요.<br>카테고리를 바꾸거나 지도를 움직여 보세요.');
   } else if (state.tab === 'saved') {
     renderFlagFilter();
     items = savedItems();
@@ -324,9 +325,10 @@ async function loadVisibleTiles() {
         state.loadedTiles.add(k);
         for (const p of places) { state.places.set(p.id, p); syncSavedFacts(p); }
       }
+      state.loadError = '';
       if (data.errors?.length) toast(data.errors[0]);
     } catch (e) {
-      toast(e.message);
+      state.loadError = e.message;
     } finally {
       batch.forEach((k) => state.pendingTiles.delete(k));
     }
@@ -663,6 +665,7 @@ function bindUI() {
   $('#closeShared').onclick = closeShared;
   $('#openOnly').onchange = (e) => { state.openOnly = e.target.checked; refresh(); };
   $('#list').onclick = (e) => {
+    if (e.target.id === 'retryLoad') { state.loadError = ''; loadVisibleTiles(); return; }
     const li = e.target.closest('.item');
     if (li) openDetail(li.dataset.id);
   };

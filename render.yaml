@@ -1,0 +1,17 @@
+# Render.com 에 배포 (무료 플랜, https 주소 자동) — README 참고
+services:
+  - type: web
+    name: matzip-map
+    runtime: node
+    plan: free
+    buildCommand: "true"
+    startCommand: node server.js
+    envVars:
+      - key: GOOGLE_MAPS_KEY
+        sync: false
+      - key: GOOGLE_PLACES_KEY
+        sync: false
+      - key: TMAP_APP_KEY
+        sync: false
+      - key: GOOGLE_DAILY_LIMIT
+        value: "300"

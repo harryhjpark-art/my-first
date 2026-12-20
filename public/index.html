@@ -3,7 +3,13 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover" />
-  <meta name="theme-color" content="#03c75a" />
+  <meta name="theme-color" content="#ff5a36" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="맛집지도" />
+  <meta name="description" content="내 주변 맛집을 찾고 깃발로 기록하고 친구와 공유하는 지도" />
+  <link rel="manifest" href="/manifest.webmanifest" />
+  <link rel="icon" href="/icon.svg" type="image/svg+xml" />
+  <link rel="apple-touch-icon" href="/icon-192.png" />
   <title>맛집 지도</title>
   <link rel="stylesheet" href="/style.css" />
 </head>
@@ -12,25 +18,34 @@
 
   <header class="topbar">
     <form id="searchForm" class="search">
-      <input id="q" type="search" placeholder="메뉴나 가게 이름 검색 (예: 파스타, 국밥)" autocomplete="off" />
+      <input id="q" type="search" placeholder="메뉴나 가게 이름 검색 (예: 파스타, 국밥)" autocomplete="off" enterkeyhint="search" />
       <button type="submit" aria-label="검색">검색</button>
     </form>
     <div id="chips" class="chips"></div>
-    <div id="clock" class="clock"></div>
+    <div class="subbar">
+      <span id="clock" class="clock"></span>
+      <span id="loading" class="loading" hidden>식당 불러오는 중…</span>
+    </div>
   </header>
 
   <button id="locateBtn" class="fab locate" title="내 위치">◎</button>
-  <button id="researchBtn" class="research" hidden>↻ 이 지역에서 재검색</button>
 
   <section id="sheet" class="sheet">
     <div class="handle" id="sheetHandle"></div>
     <nav class="tabs">
-      <button data-tab="results" class="active">주변 맛집 <span id="resultCount"></span></button>
+      <button data-tab="nearby" class="active">주변 맛집 <span id="nearbyCount"></span></button>
       <button data-tab="saved">내 깃발 <span id="savedCount"></span></button>
+      <button data-tab="shared" id="tabShared" hidden></button>
     </nav>
+    <div id="searchBanner" class="banner" hidden><span></span><button id="clearSearch">✕ 검색 지우기</button></div>
+    <div id="sharedBanner" class="banner shared" hidden>
+      <span class="title"></span>
+      <div><button id="importShared" class="primary">내 리스트에 담기</button><button id="closeShared">닫기</button></div>
+    </div>
     <div id="flagFilter" class="flag-filter" hidden></div>
-    <div id="sortBar" class="sort-bar">
+    <div class="sort-bar">
       <label><input type="checkbox" id="openOnly" /> 지금 영업 중만</label>
+      <span id="savedTools" hidden><button id="shareList" class="share-btn">📤 리스트 공유</button></span>
       <span id="modeNote" class="mode-note"></span>
     </div>
     <ul id="list" class="list"></ul>

@@ -1,63 +1,97 @@
 import { createMap } from './map.js';
+import { DAYS, openStatus, fromSimple } from './hours.js';
+import { encodeShare, decodeShare, shareLink } from './share.js';
 
 // ---------- 설정 ----------
-const CATEGORIES = ['전체', '한식', '중식', '일식', '양식', '분식', '고기', '카페', '술집', '치킨', '피자', '아시안'];
+const CATEGORIES = [
+  ['전체', '🍽️'], ['한식', '🍚'], ['중식', '🥟'], ['일식', '🍣'], ['양식', '🍝'], ['분식', '🍢'], ['고기', '🥩'],
+  ['카페', '☕'], ['술집', '🍺'], ['치킨', '🍗'], ['피자', '🍕'], ['아시안', '🍜'],
+];
+const EMOJI = { ...Object.fromEntries(CATEGORIES), 기타: '🍽️' };
 const FLAGS = {
   great: { label: '정말 맛있음', color: '#e5322d', emoji: '😋' },
   again: { label: '또 오고 싶음', color: '#1e9e4a', emoji: '🔁' },
   never: { label: '절대 오지말것', color: '#222222', emoji: '🚫' },
   pricey: { label: '너무 비쌈', color: '#8a3ffc', emoji: '💸' },
 };
-const DAYS = ['일', '월', '화', '수', '목', '금', '토'];
-const DEFAULT_CENTER = { lat: 37.5666, lng: 126.9784 }; // 서울시청
-const STORE_KEY = 'matzip.saved.v1';
+const DEFAULT_CENTER = { lat: 37.5666, lng: 126.9784 }; // 위치 권한이 없을 때: 서울시청
+const STORE_KEY = 'matzip.saved.v2';
+const NICK_KEY = 'matzip.nick';
+const MIN_TILE_ZOOM = 14.5;
+const REFRESH_AFTER = 3 * 24 * 3600 * 1000; // 저장한 곳 정보는 3일마다 자동 갱신
 
 // ---------- 상태 ----------
 const state = {
-  config: null,
+  config: {},
   map: null,
-  me: null,
-  results: [],
+  places: new Map(), // 불러온 식당 (구역 / 검색)
+  loadedTiles: new Set(),
+  pendingTiles: new Set(),
+  search: null, // { q, ids }
   category: '전체',
-  query: '',
-  tab: 'results',
-  flagFilter: null,
   openOnly: false,
-  selectedId: null,
+  tab: 'nearby',
+  flagFilter: null,
   saved: loadSaved(),
-  resultMarkers: new Map(),
-  flagMarkers: new Map(),
+  shared: null, // { from, title, places }
+  me: null,
+  centeredOnMe: false,
+  selectedId: null,
+  markers: new Map(), // id -> { handle, html }
   meMarker: null,
+  clearRoute: null,
+  hint: '',
 };
 
 const $ = (s) => document.querySelector(s);
 const esc = (s = '') => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+const api = async (url) => {
+  const res = await fetch(url);
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data.error || `오류 ${res.status}`);
+  return data;
+};
 
-// ---------- 저장 (이 기기의 브라우저에 저장) ----------
+// ---------- 저장 (이 기기 브라우저) ----------
 function loadSaved() {
-  try { return JSON.parse(localStorage.getItem(STORE_KEY)) || {}; } catch { return {}; }
+  try {
+    const v2 = JSON.parse(localStorage.getItem(STORE_KEY));
+    if (v2) return v2;
+  } catch { /* 무시 */ }
+  return {};
 }
-function persist() {
-  localStorage.setItem(STORE_KEY, JSON.stringify(state.saved));
-}
+const persist = () => localStorage.setItem(STORE_KEY, JSON.stringify(state.saved));
+
+const FACT_FIELDS = ['name', 'category', 'typeLabel', 'address', 'fullAddress', 'phone', 'lat', 'lng', 'googleUrl', 'rating', 'ratingCount', 'price', 'hours', 'source'];
+const pickFacts = (p) => Object.fromEntries(FACT_FIELDS.filter((k) => p[k] !== undefined).map((k) => [k, p[k]]));
+
 function getPlace(id) {
-  const r = state.results.find((p) => p.id === id);
   const s = state.saved[id];
-  if (!r && !s) return null;
-  return { ...r, ...s, hours: s?.hours ?? r?.hours ?? null };
+  const p = state.places.get(id);
+  const sh = state.shared?.places.find((x) => x.id === id);
+  if (!s && !p && !sh) return null;
+  const facts = { ...(sh && { id, name: sh.name, lat: sh.lat, lng: sh.lng, category: sh.category, address: sh.address }), ...(s && pickFacts(s)), ...(p && pickFacts(p)) };
+  return { id, ...facts, flag: s?.flag || null, memo: s?.memo || '', manualHours: s?.manualHours || null, from: s?.from || '', friendMemo: s?.friendMemo || '', friendFlag: s?.friendFlag || null };
 }
-function upsertSaved(place, patch) {
-  const prev = state.saved[place.id] || {
-    id: place.id, name: place.name, category: place.category, address: place.address,
-    roadAddress: place.roadAddress, phone: place.phone, lat: place.lat, lng: place.lng,
-    hours: place.hours || null, flag: null, memo: '', createdAt: Date.now(),
-  };
-  const next = { ...prev, ...patch, updatedAt: Date.now() };
-  // 깃발도 메모도 영업시간도 없으면 삭제
-  if (!next.flag && !next.memo?.trim() && !hasHours(next.hours)) delete state.saved[place.id];
-  else state.saved[place.id] = next;
+function upsertSaved(id, patch) {
+  const base = getPlace(id);
+  if (!base) return;
+  const prev = state.saved[id] || { id, createdAt: Date.now(), refreshedAt: Date.now() };
+  const next = { ...prev, ...pickFacts(base), ...patch, updatedAt: Date.now() };
+  if (!next.flag && !next.memo?.trim() && !next.manualHours && !next.from) delete state.saved[id];
+  else state.saved[id] = next;
   persist();
 }
+// 새로 불러온 정보로 저장해둔 곳을 자동 업데이트 (영업시간, 주소, 전화 등)
+function syncSavedFacts(place) {
+  const s = state.saved[place.id];
+  if (!s || place.source !== 'google') return;
+  Object.assign(s, pickFacts(place), { refreshedAt: Date.now() });
+  persist();
+}
+
+const periodsOf = (p) => (p?.manualHours ? fromSimple(p.manualHours) : p?.hours?.periods || []);
+const statusOf = (p) => openStatus(periodsOf(p));
 
 // ---------- 거리 / 시간 ----------
 function haversine(a, b) {
@@ -68,124 +102,126 @@ function haversine(a, b) {
 const fmtDist = (m) => (m < 1000 ? `${Math.round(m)}m` : `${(m / 1000).toFixed(1)}km`);
 const walkMin = (m) => Math.max(1, Math.round((m * 1.3) / 75));
 const carMin = (m) => Math.max(1, Math.round((m * 1.4) / 333 + 3));
-const fmtMin = (min) => (min < 60 ? `${min}분` : `${Math.floor(min / 60)}시간 ${min % 60 ? `${min % 60}분` : ''}`.trim());
-
-// ---------- 영업시간 ----------
-const toMin = (t) => { const [h, m] = t.split(':').map(Number); return h * 60 + m; };
-const hasHours = (h) => Boolean(h && h.open && h.close);
-
-function openStatus(h, now = new Date()) {
-  if (!hasHours(h)) return { code: 'unknown', text: '영업시간 미등록' };
-  const day = now.getDay();
-  const mins = now.getHours() * 60 + now.getMinutes();
-  const o = toMin(h.open), c = toMin(h.close);
-  const overnight = c <= o;
-  const closed = h.closedDays || [];
-  const yday = (day + 6) % 7;
-
-  // 어제 시작한 심야 영업이 아직 이어지는 경우 (예: 17:00~02:00 의 새벽 1시)
-  if (overnight && mins < c && !closed.includes(yday)) return soonOrOpen(c - mins, h.close);
-  if (closed.includes(day)) return { code: 'closed', text: `오늘(${DAYS[day]}) 휴무` };
-  if (mins < o) return { code: 'closed', text: `영업 전 · ${h.open} 오픈` };
-  if (!overnight && mins >= c) return { code: 'closed', text: `영업 종료 · ${h.close} 마감` };
-  if (h.breakStart && h.breakEnd) {
-    const bs = toMin(h.breakStart), be = toMin(h.breakEnd);
-    if (mins >= bs && mins < be) return { code: 'break', text: `브레이크타임 · ${h.breakEnd} 재오픈` };
-  }
-  return soonOrOpen(overnight ? c + 1440 - mins : c - mins, h.close);
-}
-function soonOrOpen(left, close) {
-  return left <= 60 ? { code: 'soon', text: `곧 마감 · ${close}${left < 60 ? ` (${left}분 남음)` : ''}` } : { code: 'open', text: `영업 중 · ${close} 마감` };
-}
-function hoursText(h) {
-  if (!hasHours(h)) return '';
-  let s = `${h.open} ~ ${h.close}`;
-  if (h.breakStart && h.breakEnd) s += ` (브레이크 ${h.breakStart}~${h.breakEnd})`;
-  if (h.closedDays?.length) s += ` · 휴무 ${h.closedDays.map((d) => DAYS[d]).join(',')}`;
-  return s;
-}
+const fmtMin = (min) => (min < 60 ? `${min}분` : `${Math.floor(min / 60)}시간${min % 60 ? ` ${min % 60}분` : ''}`);
+const refPoint = () => state.me || state.map.getCenter();
 
 function renderClock() {
-  const now = new Date();
-  $('#clock').textContent = `${now.getMonth() + 1}/${now.getDate()}(${DAYS[now.getDay()]}) ${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')} 기준`;
+  const n = new Date();
+  $('#clock').textContent = `${n.getMonth() + 1}/${n.getDate()}(${DAYS[n.getDay()]}) ${String(n.getHours()).padStart(2, '0')}:${String(n.getMinutes()).padStart(2, '0')} 기준`;
 }
 
-// ---------- 마커 HTML ----------
-function flagSvg(color, size = 1) {
+// ---------- 마커 ----------
+function flagSvg(color, size = 1, friend = false) {
   const w = 30 * size, h = 38 * size;
-  return `<svg class="flag-marker" width="${w}" height="${h}" viewBox="0 0 30 38"><rect x="4" y="2" width="3" height="34" rx="1.5" fill="#3a3a3a"/><path d="M7 3h20l-5 7.5 5 7.5H7z" fill="${color}" stroke="#fff" stroke-width="1.6" stroke-linejoin="round"/><circle cx="5.5" cy="36" r="2" fill="#3a3a3a"/></svg>`;
+  return `<svg class="flag-marker" width="${w}" height="${h}" viewBox="0 0 30 38"><rect x="4" y="2" width="3" height="34" rx="1.5" fill="#3a3a3a"/><path d="M7 3h20l-5 7.5 5 7.5H7z" fill="${color}" stroke="#fff" stroke-width="1.6" stroke-linejoin="round" ${friend ? 'stroke-dasharray="3 2"' : ''}/>${friend ? '<circle cx="24" cy="5" r="4.5" fill="#ffd60a" stroke="#fff" stroke-width="1.2"/>' : ''}<circle cx="5.5" cy="36" r="2" fill="#3a3a3a"/></svg>`;
 }
-const FLAG_ANCHOR = [5.5, 36];
-function pinHtml(n, selected, name) {
-  return `<div class="pin ${selected ? 'selected' : ''}">${selected ? `<div class="pin-label">${esc(name)}</div>` : ''}<div class="pin-num"><span>${n}</span></div></div>`;
+const flagAnchor = (s) => [5.5 * s, 36 * s];
+function dotHtml(p, selected) {
+  const st = statusOf(p);
+  return `<div class="dot st-${st.code} ${selected ? 'selected' : ''}"><span class="dot-emoji">${EMOJI[p.category] || '🍽️'}</span><span class="dot-label">${esc(p.name)}</span></div>`;
 }
-const PIN_ANCHOR = [13, 30];
 
-// ---------- 지도 마커 그리기 ----------
-function drawResultMarkers() {
-  state.resultMarkers.forEach((m) => m.remove());
-  state.resultMarkers.clear();
-  visibleResults().forEach((p, i) => {
-    if (state.saved[p.id]?.flag) return; // 깃발 있는 곳은 깃발로 표시
-    const sel = p.id === state.selectedId;
-    const m = state.map.addMarker({
-      lat: p.lat, lng: p.lng, html: pinHtml(i + 1, sel, p.name), anchor: PIN_ANCHOR,
-      zIndex: sel ? 100 : 10, onClick: () => openDetail(p.id),
-    });
-    state.resultMarkers.set(p.id, m);
-  });
+function matchesFilters(p) {
+  if (state.category !== '전체' && p.category !== state.category) return false;
+  if (state.openOnly && !statusOf(p).open) return false;
+  return true;
 }
-function drawFlagMarkers() {
-  state.flagMarkers.forEach((m) => m.remove());
-  state.flagMarkers.clear();
-  Object.values(state.saved).forEach((s) => {
-    if (!s.flag) return;
-    if (state.tab === 'saved' && state.flagFilter && s.flag !== state.flagFilter) return;
-    const sel = s.id === state.selectedId;
-    const m = state.map.addMarker({
-      lat: s.lat, lng: s.lng, html: flagSvg(FLAGS[s.flag].color, sel ? 1.35 : 1),
-      anchor: sel ? FLAG_ANCHOR.map((v) => v * 1.35) : FLAG_ANCHOR,
-      zIndex: sel ? 120 : 50, onClick: () => openDetail(s.id),
-    });
-    state.flagMarkers.set(s.id, m);
-  });
-}
-function redrawMarkers() { drawResultMarkers(); drawFlagMarkers(); }
 
-function drawMe() {
+function inBounds(p, b) { return b && p.lat <= b.n && p.lat >= b.s && p.lng <= b.e && p.lng >= b.w; }
+
+// 지도에 보여줄 마커 계산 → 바뀐 것만 다시 그림
+function syncMarkers() {
+  const want = new Map();
+  const sel = state.selectedId;
+
+  // 1) 식당 점 (검색 중이면 검색 결과만)
+  const pool = state.search ? state.search.ids.map((id) => state.places.get(id)).filter(Boolean) : [...state.places.values()];
+  for (const raw of pool) {
+    const p = getPlace(raw.id);
+    if (!matchesFilters(p)) continue;
+    want.set(p.id, { html: dotHtml(p, p.id === sel), anchor: [13, 13], z: p.id === sel ? 300 : 10 });
+  }
+  // 2) 친구 리스트 (공유받은 탭)
+  if (state.shared && state.tab === 'shared') {
+    for (const sp of state.shared.places) {
+      const s = sp.id === sel ? 1.35 : 1.05;
+      want.set(sp.id, { html: flagSvg(FLAGS[sp.flag]?.color || '#999', s, true), anchor: flagAnchor(s), z: sp.id === sel ? 320 : 60 });
+    }
+  }
+  // 3) 내 깃발 (항상 위에)
+  for (const s of Object.values(state.saved)) {
+    if (!s.flag) continue;
+    if (state.tab === 'saved' && state.flagFilter && s.flag !== state.flagFilter) continue;
+    if (state.tab === 'shared' && want.has(s.id) && state.shared.places.some((x) => x.id === s.id)) continue;
+    const sz = s.id === sel ? 1.35 : 1;
+    want.set(s.id, { html: flagSvg(FLAGS[s.flag].color, sz), anchor: flagAnchor(sz), z: s.id === sel ? 330 : 80 });
+  }
+
+  for (const [id, m] of state.markers) {
+    if (!want.has(id)) { m.handle.remove(); state.markers.delete(id); }
+  }
+  for (const [id, w] of want) {
+    const cur = state.markers.get(id);
+    const key = w.html + w.z;
+    if (cur && cur.key === key) continue;
+    const p = getPlace(id);
+    if (cur) { cur.handle.setContent(w.html, w.anchor); cur.handle.setZIndex(w.z); cur.key = key; continue; }
+    const handle = state.map.addMarker({ lat: p.lat, lng: p.lng, html: w.html, anchor: w.anchor, zIndex: w.z, onClick: () => openDetail(id) });
+    state.markers.set(id, { handle, key });
+  }
+}
+
+function drawMe(accuracy) {
   if (!state.me) return;
   if (state.meMarker) state.meMarker.setPosition(state.me);
-  else state.meMarker = state.map.addMarker({ ...state.me, html: '<div class="me-dot"></div>', anchor: [9, 9], zIndex: 200 });
+  else state.meMarker = state.map.addMarker({ ...state.me, html: '<div class="me-dot"></div>', anchor: [9, 9], zIndex: 500 });
+  $('#locateBtn').classList.toggle('weak', accuracy > 150);
 }
 
 // ---------- 목록 ----------
-function visibleResults() {
-  return state.results.filter((p) => !state.openOnly || ['open', 'soon'].includes(openStatus(getPlace(p.id).hours).code));
+function nearbyItems() {
+  const ref = refPoint();
+  let list;
+  if (state.search) list = state.search.ids.map(getPlace).filter(Boolean);
+  else {
+    const b = state.map.getBounds();
+    list = [...state.places.values()].filter((p) => inBounds(p, b)).map((p) => getPlace(p.id));
+  }
+  return list.filter(matchesFilters).map((p) => ({ p, d: haversine(ref, p) })).sort((a, b) => a.d - b.d);
 }
-function savedList() {
-  let list = Object.values(state.saved);
-  if (state.flagFilter) list = list.filter((s) => s.flag === state.flagFilter);
-  if (state.openOnly) list = list.filter((s) => ['open', 'soon'].includes(openStatus(s.hours).code));
-  const ref = state.me || state.map.getCenter();
-  return list.map((s) => ({ ...s, distance: haversine(ref, s) })).sort((a, b) => a.distance - b.distance);
+function savedItems() {
+  const ref = refPoint();
+  return Object.keys(state.saved)
+    .map(getPlace)
+    .filter((p) => (!state.flagFilter || p.flag === state.flagFilter) && (!state.openOnly || statusOf(p).open) && (state.category === '전체' || p.category === state.category))
+    .map((p) => ({ p, d: haversine(ref, p) }))
+    .sort((a, b) => a.d - b.d);
+}
+function sharedItems() {
+  const ref = refPoint();
+  return (state.shared?.places || []).map((sp) => ({ p: getPlace(sp.id), sp, d: haversine(ref, sp) })).sort((a, b) => a.d - b.d);
 }
 
-function itemHtml(p, idx) {
-  const place = getPlace(p.id) || p;
-  const st = openStatus(place.hours);
-  const dist = state.me ? haversine(state.me, place) : p.distance;
-  const flag = place.flag ? FLAGS[place.flag] : null;
-  const cat = (place.category || '').split('>').pop();
+const priceText = (n) => (n ? '₩'.repeat(n) : '');
+
+function itemHtml({ p, d, sp }) {
+  const st = statusOf(p);
+  const flag = p.flag ? FLAGS[p.flag] : null;
+  const ff = sp?.flag ? FLAGS[sp.flag] : null;
+  const icon = ff && !flag ? flagSvg(ff.color, 0.8, true) : flag ? flagSvg(flag.color, 0.8) : `<span class="item-emoji">${EMOJI[p.category] || '🍽️'}</span>`;
   return `<li class="item" data-id="${esc(p.id)}">
-    ${flag ? `<div style="flex:none">${flagSvg(flag.color, 0.8)}</div>` : `<div class="num">${idx + 1}</div>`}
+    <div class="item-icon">${icon}</div>
     <div class="body">
-      <div class="name">${esc(place.name)} <span class="cat">${esc(cat)}</span></div>
+      <div class="name">${esc(p.name)} <span class="cat">${esc(p.typeLabel || p.category || '')}</span></div>
       <div class="meta">
+        ${p.rating ? `<span class="rating">★ ${p.rating.toFixed(1)}<small> (${p.ratingCount})</small></span>` : ''}
+        ${p.price ? `<span>${priceText(p.price)}</span>` : ''}
         <span class="status ${st.code}">${esc(st.text)}</span>
-        ${dist != null ? `<span>📍${fmtDist(dist)}</span><span>🚶${fmtMin(walkMin(dist))}</span><span>🚗약 ${fmtMin(carMin(dist))}</span>` : ''}
       </div>
-      ${flag ? `<div class="meta"><span style="color:${flag.color};font-weight:700">${flag.emoji} ${flag.label}</span></div>` : ''}
-      ${place.memo ? `<div class="memo">📝 ${esc(place.memo)}</div>` : ''}
+      <div class="meta"><span>📍${fmtDist(d)}</span><span>🚶${fmtMin(walkMin(d))}</span><span>🚗${fmtMin(carMin(d))}</span><small class="est">(예상)</small></div>
+      ${sp ? `<div class="friend-line">👤 ${esc(state.shared.from)}${ff ? ` · <b style="color:${ff.color}">${ff.emoji} ${ff.label}</b>` : ''}${sp.memo ? ` — ${esc(sp.memo)}` : ''}</div>` : ''}
+      ${flag ? `<div class="meta"><b style="color:${flag.color}">${flag.emoji} ${flag.label}</b>${p.from ? `<small>· 👤 ${esc(p.from)} 추천</small>` : ''}</div>` : ''}
+      ${p.memo ? `<div class="memo">📝 ${esc(p.memo)}</div>` : ''}
     </div>
   </li>`;
 }
@@ -193,21 +229,35 @@ function itemHtml(p, idx) {
 function renderList() {
   const list = $('#list');
   $('#savedCount').textContent = Object.keys(state.saved).length || '';
-  $('#resultCount').textContent = state.results.length || '';
+  $('#tabShared').hidden = !state.shared;
+  if (state.shared) $('#tabShared').textContent = `🎁 ${state.shared.from}`;
+  document.querySelectorAll('.tabs button').forEach((b) => b.classList.toggle('active', b.dataset.tab === state.tab));
   $('#flagFilter').hidden = state.tab !== 'saved';
+  $('#savedTools').hidden = state.tab !== 'saved';
+  $('#sharedBanner').hidden = state.tab !== 'shared';
+  $('#searchBanner').hidden = !(state.tab === 'nearby' && state.search);
 
-  if (state.tab === 'results') {
-    const items = visibleResults();
-    list.innerHTML = items.length
-      ? items.map(itemHtml).join('')
-      : `<li class="empty">${state.results.length ? '지금 영업 중인 곳이 없어요.<br>(영업시간이 등록된 곳만 판단합니다)' : '검색 결과가 없어요.<br>다른 카테고리나 검색어를 시도해 보세요.'}</li>`;
-  } else {
+  let items = [];
+  let empty = '';
+  if (state.tab === 'nearby') {
+    items = nearbyItems();
+    $('#nearbyCount').textContent = items.length || '';
+    if (state.search) $('#searchBanner span').textContent = `‘${state.search.q}’ 검색 결과 ${items.length}곳`;
+    empty = state.hint || (state.pendingTiles.size ? '맛집을 불러오는 중... 🍽️' : '이 근처에 조건에 맞는 곳이 없어요.<br>카테고리를 바꾸거나 지도를 움직여 보세요.');
+  } else if (state.tab === 'saved') {
     renderFlagFilter();
-    const items = savedList();
-    list.innerHTML = items.length
-      ? items.map(itemHtml).join('')
-      : '<li class="empty">아직 깃발을 꽂은 곳이 없어요.<br>맛집을 눌러 깃발을 꽂고 메모를 남겨보세요 🚩</li>';
+    items = savedItems();
+    empty = '아직 깃발을 꽂은 곳이 없어요.<br>식당을 눌러 깃발을 꽂고 메모를 남겨보세요 🚩';
+  } else {
+    items = sharedItems();
+    $('#sharedBanner .title').textContent = `${state.shared.from}님의 ${state.shared.title || '맛집 리스트'} · ${items.length}곳`;
+    empty = '리스트가 비어 있어요';
   }
+  const LIMIT = 200;
+  list.innerHTML = items.length
+    ? items.slice(0, LIMIT).map(itemHtml).join('') + (items.length > LIMIT ? `<li class="empty">가까운 ${LIMIT}곳만 보여요. 지도를 확대해 보세요.</li>` : '')
+    : `<li class="empty">${empty}</li>`;
+  $('#loading').hidden = !state.pendingTiles.size;
 }
 
 function renderFlagFilter() {
@@ -215,8 +265,58 @@ function renderFlagFilter() {
   Object.values(state.saved).forEach((s) => s.flag && (counts[s.flag] = (counts[s.flag] || 0) + 1));
   $('#flagFilter').innerHTML =
     `<button data-flag="" class="${!state.flagFilter ? 'active' : ''}">전체</button>` +
-    Object.entries(FLAGS).map(([k, f]) =>
-      `<button data-flag="${k}" class="${state.flagFilter === k ? 'active' : ''}">${flagSvg(f.color, 0.5)} ${f.label} ${counts[k] || 0}</button>`).join('');
+    Object.entries(FLAGS).map(([k, f]) => `<button data-flag="${k}" class="${state.flagFilter === k ? 'active' : ''}">${flagSvg(f.color, 0.5)} ${f.label} ${counts[k] || 0}</button>`).join('');
+}
+
+function refresh() { renderList(); syncMarkers(); }
+
+// ---------- 구역별 식당 불러오기 ----------
+let tileTimer;
+function onMapIdle() {
+  clearTimeout(tileTimer);
+  tileTimer = setTimeout(loadVisibleTiles, 150);
+  if (state.tab === 'nearby') renderList();
+}
+async function loadVisibleTiles() {
+  const b = state.map.getBounds();
+  if (!b) return;
+  const { lat: TL, lng: TG } = state.config.tile;
+  if (state.map.getZoom() < MIN_TILE_ZOOM) {
+    state.hint = '🔍 지도를 조금 더 확대하면 주변 식당이 모두 보여요';
+    return renderList();
+  }
+  const keys = [];
+  for (let iy = Math.floor(b.s / TL); iy <= Math.floor(b.n / TL); iy++)
+    for (let ix = Math.floor(b.w / TG); ix <= Math.floor(b.e / TG); ix++) keys.push(`${iy}:${ix}`);
+  if (keys.length > 24) {
+    state.hint = '🔍 지도를 조금 더 확대하면 주변 식당이 모두 보여요';
+    return renderList();
+  }
+  state.hint = '';
+  // 화면 가운데 구역부터
+  const c = state.map.getCenter();
+  const dist = (k) => { const [iy, ix] = k.split(':').map(Number); return Math.hypot((iy + 0.5) * TL - c.lat, (ix + 0.5) * TG - c.lng); };
+  const missing = keys.filter((k) => !state.loadedTiles.has(k) && !state.pendingTiles.has(k)).sort((a, b2) => dist(a) - dist(b2));
+  if (!missing.length) return renderList();
+  for (let i = 0; i < missing.length; i += 8) {
+    const batch = missing.slice(i, i + 8);
+    batch.forEach((k) => state.pendingTiles.add(k));
+    renderList();
+    try {
+      const data = await api(`/api/tiles?tiles=${batch.join(',')}`);
+      $('#modeNote').textContent = data.mode === 'demo' ? '⚠️ 데모 데이터' : '';
+      for (const [k, places] of Object.entries(data.tiles)) {
+        state.loadedTiles.add(k);
+        for (const p of places) { state.places.set(p.id, p); syncSavedFacts(p); }
+      }
+      if (data.errors?.length) toast(data.errors[0]);
+    } catch (e) {
+      toast(e.message);
+    } finally {
+      batch.forEach((k) => state.pendingTiles.delete(k));
+    }
+    refresh();
+  }
 }
 
 // ---------- 상세 ----------
@@ -224,84 +324,130 @@ async function openDetail(id) {
   const place = getPlace(id);
   if (!place) return;
   state.selectedId = id;
-  redrawMarkers();
+  syncMarkers();
   state.map.setCenter(place);
-  renderDetail(place);
+  renderDetail(id);
   $('#detail').hidden = false;
+  document.body.classList.add('detail-open');
 
-  // 실제 경로 시간 조회 (차량: 네이버 Directions, 도보: 추정)
-  if (state.me) {
-    try {
-      const r = await fetch(`/api/route?from=${state.me.lat},${state.me.lng}&to=${place.lat},${place.lng}`).then((x) => x.json());
-      if (state.selectedId !== id) return;
-      const t = $('#travel');
-      if (t && r.walk && r.car) {
-        t.innerHTML = travelHtml(haversine(state.me, place), r.walk.minutes, r.car.minutes, r.car.source === 'naver');
-      }
-    } catch { /* 추정값 유지 */ }
+  // 친구 리스트에서 처음 보는 곳이면 구글에서 최신 정보 가져오기
+  if (!state.places.has(id) && state.config.places === 'google' && !id.startsWith('demo_')) {
+    api(`/api/place?id=${encodeURIComponent(id)}`).then(({ place: p }) => {
+      state.places.set(p.id, p);
+      syncSavedFacts(p);
+      if (state.selectedId === id) renderDetail(id);
+      refresh();
+    }).catch(() => {});
   }
+  loadRoute(id);
 }
 
-function travelHtml(dist, walk, car, carReal) {
+async function loadRoute(id) {
+  state.clearRoute?.();
+  state.clearRoute = null;
+  if (!state.me) return;
+  const place = getPlace(id);
+  try {
+    const r = await api(`/api/route?from=${state.me.lat},${state.me.lng}&to=${place.lat},${place.lng}`);
+    if (state.selectedId !== id) return;
+    const t = $('#travel');
+    if (t) t.innerHTML = travelHtml(haversine(state.me, place), r.walk, r.car);
+    // 걸어서 25분 이내면 도보 경로, 아니면 자동차 경로를 지도에 표시
+    const show = r.walk.minutes <= 25 ? r.walk : r.car;
+    if (show.path?.length) state.clearRoute = state.map.drawPath(show.path, show === r.walk ? '#12a150' : '#3d7bfd');
+  } catch { /* 예상값 유지 */ }
+}
+
+const SRC = { tmap: 'TMAP', naver: '네이버', estimate: '예상' };
+function travelHtml(dist, walk, car) {
   return `<div><small>직선거리</small><b>${fmtDist(dist)}</b></div>
-    <div><small>🚶 도보 (추정)</small><b>${fmtMin(walk)}</b></div>
-    <div><small>🚗 자동차 ${carReal ? '(실시간)' : '(추정)'}</small><b>${fmtMin(car)}</b></div>`;
+    <div><small>🚶 도보 · ${SRC[walk.source]}</small><b>${fmtMin(walk.minutes)}</b>${walk.km ? `<small>${walk.km}km</small>` : ''}</div>
+    <div><small>🚗 자동차 · ${SRC[car.source]}${car.source === 'tmap' ? ' 실시간' : ''}</small><b>${fmtMin(car.minutes)}</b>${car.km ? `<small>${car.km}km</small>` : ''}</div>`;
 }
 
-function renderDetail(place) {
-  const st = openStatus(place.hours);
-  const h = place.hours || { open: '', close: '', breakStart: '', breakEnd: '', closedDays: [] };
-  const dist = state.me ? haversine(state.me, place) : null;
-  const naverUrl = `https://map.naver.com/p/search/${encodeURIComponent(`${place.name} ${place.roadAddress || place.address || ''}`)}`;
-  const routeUrl = state.me
-    ? `nmap://route/car?slat=${state.me.lat}&slng=${state.me.lng}&sname=${encodeURIComponent('내 위치')}&dlat=${place.lat}&dlng=${place.lng}&dname=${encodeURIComponent(place.name)}&appname=matzip.map`
-    : '';
-  const memoTime = state.saved[place.id]?.updatedAt;
+function hoursTableHtml(p) {
+  if (p.manualHours) return `<div class="hours-text"><div class="today">직접 입력: ${esc(simpleHoursText(p.manualHours))}</div></div>`;
+  const lines = p.hours?.text;
+  if (!lines?.length) return '<div class="hint">영업시간 정보가 없어요. 아래에서 직접 입력할 수 있어요.</div>';
+  const today = DAYS[new Date().getDay()];
+  return `<div class="hours-text">${lines.map((l) => `<div class="${l.startsWith(today) ? 'today' : ''}">${esc(l)}</div>`).join('')}</div>
+    <div class="hint">${p.source === 'google' ? '구글 지도 정보로 자동 업데이트돼요' : '데모 데이터'}</div>`;
+}
+function simpleHoursText(h) {
+  let s = `${h.open}~${h.close}`;
+  if (h.breakStart && h.breakEnd) s += ` (브레이크 ${h.breakStart}~${h.breakEnd})`;
+  if (h.closedDays?.length) s += ` · 휴무 ${h.closedDays.map((d) => DAYS[d]).join(',')}`;
+  return s;
+}
+
+function renderDetail(id) {
+  const p = getPlace(id);
+  if (!p) return closeDetail();
+  const st = statusOf(p);
+  const dist = state.me ? haversine(state.me, p) : null;
+  const sp = state.shared?.places.find((x) => x.id === id);
+  const ff = sp?.flag ? FLAGS[sp.flag] : p.friendFlag ? FLAGS[p.friendFlag] : null;
+  const friendName = sp ? state.shared.from : p.from;
+  const friendMemo = sp ? sp.memo : p.friendMemo;
+  const mh = p.manualHours || { open: '', close: '', breakStart: '', breakEnd: '', closedDays: [] };
+  const q = encodeURIComponent(`${p.name} ${p.address || ''}`.trim());
+  const naverUrl = `https://map.naver.com/p/search/${q}`;
+  const googleUrl = p.googleUrl || `https://www.google.com/maps/search/?api=1&query=${q}`;
+  const tmapUrl = `tmap://route?goalname=${encodeURIComponent(p.name)}&goalx=${p.lng}&goaly=${p.lat}`;
 
   $('#detail').innerHTML = `
     <button class="close" id="closeDetail" aria-label="닫기">✕</button>
-    <h2>${esc(place.name)}</h2>
-    <div class="cat">${esc(place.category || '')}</div>
-    <div class="row"><span class="k">영업</span><span class="status ${st.code}">${esc(st.text)}</span></div>
-    ${hasHours(place.hours) ? `<div class="row"><span class="k">시간</span><span>${esc(hoursText(place.hours))}</span></div>` : ''}
-    <div class="row"><span class="k">주소</span><span>${esc(place.roadAddress || place.address || '-')}</span></div>
-    ${place.phone ? `<div class="row"><span class="k">전화</span><a href="tel:${esc(place.phone)}">${esc(place.phone)}</a></div>` : ''}
-    ${dist != null ? `<div class="travel" id="travel">${travelHtml(dist, walkMin(dist), carMin(dist), false)}</div>` : '<div class="hint">위치 권한을 허용하면 거리와 이동 시간을 보여드려요.</div>'}
+    <h2>${esc(p.name)}</h2>
+    <div class="cat">${EMOJI[p.category] || ''} ${esc(p.typeLabel || p.category || '')}
+      ${p.rating ? ` · <span class="rating">★ ${p.rating.toFixed(1)}</span> (${p.ratingCount})` : ''}${p.price ? ` · ${priceText(p.price)}` : ''}</div>
 
-    <h3>🚩 깃발 꽂기</h3>
+    ${friendName ? `<div class="friend-box">👤 <b>${esc(friendName)}</b>님 ${ff ? `<span style="color:${ff.color};font-weight:700">${ff.emoji} ${ff.label}</span>` : '추천'}${friendMemo ? `<div class="friend-memo">“${esc(friendMemo)}”</div>` : ''}</div>` : ''}
+
+    <div class="status-big status ${st.code}">${esc(st.text)}</div>
+    ${hoursTableHtml(p)}
+    <div class="row"><span class="k">주소</span><span>${esc(p.fullAddress || p.address || '-')}</span></div>
+    ${p.phone ? `<div class="row"><span class="k">전화</span><a href="tel:${esc(p.phone)}">${esc(p.phone)}</a></div>` : ''}
+
+    ${dist != null ? `<div class="travel" id="travel">${travelHtml(dist, { minutes: walkMin(dist), source: 'estimate' }, { minutes: carMin(dist), source: 'estimate' })}</div>` : '<div class="hint">위치 권한을 허용하면 거리와 이동 시간을 보여드려요.</div>'}
+
+    <div class="actions">
+      <a href="${naverUrl}" target="_blank" rel="noopener" class="naver">N 네이버지도</a>
+      <a href="${esc(googleUrl)}" target="_blank" rel="noopener">구글 지도</a>
+      <a href="${tmapUrl}" class="primary">TMAP 길안내</a>
+    </div>
+
+    <h3>🚩 내 깃발</h3>
     <div class="flags">
-      ${Object.entries(FLAGS).map(([k, f]) => `<button data-setflag="${k}" class="${place.flag === k ? 'active' : ''}" style="--c:${f.color}">${flagSvg(f.color, 0.6)} ${f.label}</button>`).join('')}
-      ${place.flag ? '<button class="clear" data-setflag="">깃발 빼기</button>' : ''}
+      ${Object.entries(FLAGS).map(([k, f]) => `<button data-setflag="${k}" class="${p.flag === k ? 'active' : ''}" style="--c:${f.color}">${flagSvg(f.color, 0.6)} ${f.label}</button>`).join('')}
+      ${p.flag ? '<button class="clear" data-setflag="">깃발 빼기</button>' : ''}
     </div>
 
     <h3>📝 방문 메모</h3>
-    <textarea id="memo" maxlength="500" placeholder="예) 김치찌개 진짜 맛있음. 점심엔 웨이팅 20분. 주차 불가.">${esc(place.memo || '')}</textarea>
-    <div class="memo-meta"><span id="memoSaved">${memoTime ? `마지막 저장 ${new Date(memoTime).toLocaleString('ko-KR')}` : '입력하면 자동 저장돼요'}</span><span id="memoLen">${(place.memo || '').length}/500</span></div>
+    <textarea id="memo" maxlength="500" placeholder="예) 김치찌개 진짜 맛있음. 점심엔 웨이팅 20분. 주차 불가.">${esc(p.memo)}</textarea>
+    <div class="memo-meta"><span id="memoSaved">${state.saved[id]?.updatedAt ? `마지막 저장 ${new Date(state.saved[id].updatedAt).toLocaleString('ko-KR')}` : '입력하면 자동 저장돼요'}</span><span id="memoLen">${p.memo.length}/500</span></div>
 
-    <h3>🕒 영업시간</h3>
-    <div class="hours">
-      <div class="line">영업 <input type="time" id="hOpen" value="${h.open}"> ~ <input type="time" id="hClose" value="${h.close}"></div>
-      <div class="line">브레이크 <input type="time" id="hBs" value="${h.breakStart || ''}"> ~ <input type="time" id="hBe" value="${h.breakEnd || ''}"></div>
-      <div class="line">휴무
-        <div class="days">${DAYS.map((d, i) => `<label><input type="checkbox" value="${i}" ${h.closedDays?.includes(i) ? 'checked' : ''}><span>${d}</span></label>`).join('')}</div>
+    <div class="actions"><button id="shareOne">📤 이 가게 친구에게 공유</button></div>
+
+    <details class="manual" ${p.manualHours ? 'open' : ''}>
+      <summary>🕒 영업시간 직접 수정 (정보가 틀릴 때)</summary>
+      <div class="hours">
+        <div class="line">영업 <input type="time" id="hOpen" value="${mh.open}"> ~ <input type="time" id="hClose" value="${mh.close}"></div>
+        <div class="line">브레이크 <input type="time" id="hBs" value="${mh.breakStart || ''}"> ~ <input type="time" id="hBe" value="${mh.breakEnd || ''}"></div>
+        <div class="line">휴무 <div class="days">${DAYS.map((d, i) => `<label><input type="checkbox" value="${i}" ${mh.closedDays?.includes(i) ? 'checked' : ''}><span>${d}</span></label>`).join('')}</div></div>
+        <div class="hint">입력하면 자동 정보 대신 이 시간이 쓰여요. 마감이 새벽이면 02:00처럼 입력.</div>
+        ${p.manualHours ? '<button id="clearManual" class="link">직접 입력 지우고 자동 정보 쓰기</button>' : ''}
       </div>
-      <div class="hint">네이버 검색 API는 영업시간을 제공하지 않아서, 아래 '네이버 지도에서 보기'로 확인한 뒤 입력해 두면<br>현재 요일·시간 기준으로 영업 중인지 자동으로 알려드려요. (마감이 새벽이면 02:00처럼 입력)</div>
-    </div>
-
-    <div class="actions">
-      <a href="${naverUrl}" target="_blank" rel="noopener">네이버 지도에서 보기</a>
-      ${routeUrl ? `<a class="primary" href="${routeUrl}">네이버지도 앱 길찾기</a>` : ''}
-    </div>`;
+    </details>`;
 
   $('#closeDetail').onclick = closeDetail;
   $('#detail').querySelectorAll('[data-setflag]').forEach((b) => (b.onclick = () => {
     const flag = b.dataset.setflag || null;
-    const cur = getPlace(place.id);
-    upsertSaved(cur, { flag: cur.flag === flag ? null : flag });
-    toast(flag && cur.flag !== flag ? `${FLAGS[flag].emoji} '${FLAGS[flag].label}' 깃발을 꽂았어요` : '깃발을 뺐어요');
-    renderDetail(getPlace(place.id) || place);
-    redrawMarkers();
-    renderList();
+    const cur = getPlace(id);
+    const next = cur.flag === flag ? null : flag;
+    upsertSaved(id, { flag: next });
+    toast(next ? `${FLAGS[next].emoji} '${FLAGS[next].label}' 깃발을 꽂았어요` : '깃발을 뺐어요');
+    renderDetail(id);
+    refresh();
   }));
 
   let timer;
@@ -309,84 +455,154 @@ function renderDetail(place) {
     $('#memoLen').textContent = `${e.target.value.length}/500`;
     clearTimeout(timer);
     timer = setTimeout(() => {
-      upsertSaved(getPlace(place.id) || place, { memo: e.target.value });
+      upsertSaved(id, { memo: e.target.value });
       $('#memoSaved').textContent = '저장됨 ✓';
       renderList();
     }, 400);
   };
 
-  const saveHours = () => {
-    const hours = {
-      open: $('#hOpen').value, close: $('#hClose').value,
-      breakStart: $('#hBs').value, breakEnd: $('#hBe').value,
+  $('#shareOne').onclick = () => doShare([getPlace(id)], p.name);
+
+  const saveManual = () => {
+    const h = {
+      open: $('#hOpen').value, close: $('#hClose').value, breakStart: $('#hBs').value, breakEnd: $('#hBe').value,
       closedDays: [...$('#detail').querySelectorAll('.days input:checked')].map((i) => Number(i.value)),
     };
-    upsertSaved(getPlace(place.id) || place, { hours });
-    const p = getPlace(place.id) || { ...place, hours };
-    const s = openStatus(p.hours);
-    const row = $('#detail .row .status');
-    row.className = `status ${s.code}`;
-    row.textContent = s.text;
-    renderList();
+    upsertSaved(id, { manualHours: h.open && h.close ? h : null });
+    const s = statusOf(getPlace(id));
+    const el = $('#detail .status-big');
+    el.className = `status-big status ${s.code}`;
+    el.textContent = s.text;
+    refresh();
   };
-  $('#detail').querySelectorAll('.hours input').forEach((i) => (i.onchange = saveHours));
+  $('#detail').querySelectorAll('.hours input').forEach((i) => (i.onchange = saveManual));
+  const cm = $('#clearManual');
+  if (cm) cm.onclick = () => { upsertSaved(id, { manualHours: null }); renderDetail(id); refresh(); };
 }
 
 function closeDetail() {
   $('#detail').hidden = true;
+  document.body.classList.remove('detail-open');
   state.selectedId = null;
-  redrawMarkers();
+  state.clearRoute?.();
+  state.clearRoute = null;
+  syncMarkers();
 }
 
 // ---------- 검색 ----------
-async function search({ at } = {}) {
-  const center = at || state.me || state.map.getCenter();
-  $('#researchBtn').hidden = true;
-  $('#list').innerHTML = '<li class="empty">맛집을 찾는 중... 🍽️</li>';
+async function runSearch(q) {
+  if (!q) return clearSearch();
+  state.tab = 'nearby';
+  $('#list').innerHTML = '<li class="empty">검색 중... 🔎</li>';
   try {
-    const params = new URLSearchParams({ at: `${center.lat},${center.lng}`, category: state.category, q: state.query });
-    const res = await fetch(`/api/search?${params}`);
-    const data = await res.json();
-    if (!res.ok) throw new Error(data.error);
-    state.results = data.items;
-    $('#modeNote').textContent = data.mode === 'demo' ? '⚠️ 데모 데이터' : data.area ? `📍 ${data.area} 주변` : '';
-    switchTab('results', false);
-    if (state.results.length) state.map.fitBounds([...state.results, ...(state.me ? [state.me] : [])].slice(0, 15));
+    const data = await api(`/api/search?q=${encodeURIComponent(q)}&at=${state.map.getCenter().lat},${state.map.getCenter().lng}`);
+    data.places.forEach((p) => { state.places.set(p.id, p); syncSavedFacts(p); });
+    state.search = { q, ids: data.places.map((p) => p.id) };
+    if (data.places.length) state.map.fitBounds(data.places, mapPadding());
   } catch (e) {
-    state.results = [];
-    $('#list').innerHTML = `<li class="empty">검색 중 오류가 났어요 😢<br><small>${esc(e.message)}</small></li>`;
+    toast(e.message);
+  }
+  refresh();
+}
+function clearSearch() {
+  state.search = null;
+  $('#q').value = '';
+  refresh();
+}
+const mapPadding = () => (window.innerWidth >= 900 ? { top: 80, left: 420, right: 40, bottom: 40 } : { top: 150, left: 30, right: 30, bottom: window.innerHeight * 0.48 });
+
+// ---------- 공유 ----------
+function nickname() {
+  let n = localStorage.getItem(NICK_KEY);
+  if (!n) {
+    n = (window.prompt('친구에게 보일 내 이름(닉네임)을 입력하세요', '') || '').trim().slice(0, 20) || '친구';
+    localStorage.setItem(NICK_KEY, n);
+  }
+  return n;
+}
+async function doShare(places, title) {
+  if (!places.length) return toast('공유할 깃발이 없어요');
+  const from = nickname();
+  const url = await encodeShare({ from, title, places });
+  const r = await shareLink({ title: `${from}님의 맛집 리스트`, text: `🚩 ${from}님이 맛집 ${places.length}곳을 공유했어요`, url });
+  if (r === 'copied') toast('링크를 복사했어요. 카톡에 붙여넣기 하세요 📋');
+}
+function shareSavedList() {
+  const places = savedItems().map((x) => x.p).filter((p) => p.flag || p.memo);
+  const title = state.flagFilter ? `'${FLAGS[state.flagFilter].label}' 리스트` : '맛집 리스트';
+  doShare(places, title);
+}
+function importShared() {
+  let added = 0;
+  for (const sp of state.shared.places) {
+    if (state.saved[sp.id]) {
+      Object.assign(state.saved[sp.id], { from: state.shared.from, friendMemo: sp.memo, friendFlag: sp.flag });
+      continue;
+    }
+    state.saved[sp.id] = {
+      id: sp.id, ...pickFacts(getPlace(sp.id)), flag: sp.flag, memo: '', from: state.shared.from, friendMemo: sp.memo, friendFlag: sp.flag,
+      createdAt: Date.now(), updatedAt: Date.now(), refreshedAt: 0,
+    };
+    added++;
+  }
+  persist();
+  toast(`${added}곳을 내 리스트에 담았어요 🚩`);
+  closeShared();
+  state.tab = 'saved';
+  refresh();
+  refreshStaleSaved();
+}
+function closeShared() {
+  state.shared = null;
+  history.replaceState(null, '', location.pathname);
+  if (state.tab === 'shared') state.tab = 'nearby';
+  refresh();
+}
+
+// 저장한 곳 중 오래된 정보는 구글에서 다시 받아와 자동 업데이트
+async function refreshStaleSaved() {
+  if (state.config.places !== 'google') return;
+  const stale = Object.values(state.saved)
+    .filter((s) => !s.id.startsWith('demo_') && Date.now() - (s.refreshedAt || 0) > REFRESH_AFTER && !state.places.has(s.id))
+    .slice(0, 15);
+  for (const s of stale) {
+    try {
+      const { place } = await api(`/api/place?id=${encodeURIComponent(s.id)}`);
+      state.places.set(place.id, place);
+      syncSavedFacts(place);
+    } catch { break; }
+  }
+  if (stale.length) refresh();
+}
+
+// ---------- 내 위치 (휴대폰 GPS) ----------
+function startLocation() {
+  if (!navigator.geolocation) {
+    toast('이 브라우저는 위치를 지원하지 않아요');
     return;
   }
-  renderList();
-  redrawMarkers();
-}
-
-function switchTab(tab, render = true) {
-  state.tab = tab;
-  document.querySelectorAll('.tabs button').forEach((b) => b.classList.toggle('active', b.dataset.tab === tab));
-  if (render) { renderList(); redrawMarkers(); }
-}
-
-// ---------- 위치 ----------
-function locate({ andSearch = false } = {}) {
-  return new Promise((resolve) => {
-    if (!navigator.geolocation) { toast('이 브라우저는 위치를 지원하지 않아요'); return resolve(null); }
-    navigator.geolocation.getCurrentPosition(
-      (pos) => {
-        state.me = { lat: pos.coords.latitude, lng: pos.coords.longitude };
-        drawMe();
-        state.map.setCenter(state.me, 16);
-        if (andSearch) search({ at: state.me });
-        resolve(state.me);
-      },
-      () => {
-        toast('위치 권한이 없어 서울시청 기준으로 보여드려요');
-        if (andSearch) search({ at: state.map.getCenter() });
-        resolve(null);
-      },
-      { enableHighAccuracy: true, timeout: 8000, maximumAge: 60000 },
-    );
-  });
+  if (!window.isSecureContext) toast('휴대폰 위치는 https 주소에서만 동작해요');
+  let last = null;
+  navigator.geolocation.watchPosition(
+    (pos) => {
+      state.me = { lat: pos.coords.latitude, lng: pos.coords.longitude };
+      drawMe(pos.coords.accuracy);
+      if (!state.centeredOnMe) {
+        state.centeredOnMe = true;
+        if (!state.shared) state.map.setCenter(state.me, 16);
+        if (pos.coords.accuracy > 150) toast(`위치 정확도가 낮아요 (±${Math.round(pos.coords.accuracy)}m). GPS를 켜주세요`);
+      }
+      // 30m 이상 움직였을 때만 목록 거리 갱신
+      if (!last || haversine(last, state.me) > 30) { last = state.me; renderList(); }
+    },
+    (err) => {
+      if (!state.centeredOnMe) {
+        state.centeredOnMe = true;
+        toast(err.code === 1 ? '위치 권한이 꺼져 있어요. 설정에서 허용해 주세요' : '위치를 찾지 못했어요');
+      }
+    },
+    { enableHighAccuracy: true, timeout: 15000, maximumAge: 5000 },
+  );
 }
 
 // ---------- 기타 UI ----------
@@ -396,40 +612,41 @@ function toast(msg) {
   t.textContent = msg;
   t.classList.add('show');
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => t.classList.remove('show'), 2000);
+  toastTimer = setTimeout(() => t.classList.remove('show'), 2600);
 }
 
 function bindUI() {
-  $('#chips').innerHTML = CATEGORIES.map((c) => `<button class="chip ${c === state.category ? 'active' : ''}" data-cat="${c}">${c}</button>`).join('');
+  $('#chips').innerHTML = CATEGORIES.map(([c, e]) => `<button class="chip ${c === state.category ? 'active' : ''}" data-cat="${c}">${e} ${c}</button>`).join('');
   $('#chips').onclick = (e) => {
     const b = e.target.closest('.chip');
     if (!b) return;
     state.category = b.dataset.cat;
-    state.query = '';
-    $('#q').value = '';
     document.querySelectorAll('.chip').forEach((c) => c.classList.toggle('active', c === b));
-    search({ at: state.map.getCenter() });
+    refresh();
   };
-  $('#searchForm').onsubmit = (e) => {
-    e.preventDefault();
-    state.query = $('#q').value.trim();
-    $('#q').blur();
-    search({ at: state.map.getCenter() });
+  $('#searchForm').onsubmit = (e) => { e.preventDefault(); $('#q').blur(); runSearch($('#q').value.trim()); };
+  $('#clearSearch').onclick = clearSearch;
+  $('#locateBtn').onclick = () => {
+    if (state.me) state.map.setCenter(state.me, 16);
+    else toast('위치를 찾는 중이에요. 위치 권한을 확인해 주세요');
   };
-  $('#locateBtn').onclick = () => (state.me ? state.map.setCenter(state.me, 16) : locate());
-  $('#researchBtn').onclick = () => search({ at: state.map.getCenter() });
   document.querySelector('.tabs').onclick = (e) => {
     const b = e.target.closest('button');
-    if (b) switchTab(b.dataset.tab);
+    if (!b) return;
+    state.tab = b.dataset.tab;
+    if (state.tab === 'shared') state.map.fitBounds(state.shared.places, mapPadding());
+    refresh();
   };
   $('#flagFilter').onclick = (e) => {
     const b = e.target.closest('button');
     if (!b) return;
     state.flagFilter = b.dataset.flag || null;
-    renderList();
-    drawFlagMarkers();
+    refresh();
   };
-  $('#openOnly').onchange = (e) => { state.openOnly = e.target.checked; renderList(); redrawMarkers(); };
+  $('#shareList').onclick = shareSavedList;
+  $('#importShared').onclick = importShared;
+  $('#closeShared').onclick = closeShared;
+  $('#openOnly').onchange = (e) => { state.openOnly = e.target.checked; refresh(); };
   $('#list').onclick = (e) => {
     const li = e.target.closest('.item');
     if (li) openDetail(li.dataset.id);
@@ -440,18 +657,33 @@ function bindUI() {
     else if (s.classList.contains('collapsed')) s.classList.remove('collapsed');
     else s.classList.add('expanded');
   };
-  state.map.onMoved(() => { if (state.tab === 'results') $('#researchBtn').hidden = false; });
-  // 1분마다 시계/영업상태 갱신
-  setInterval(() => { renderClock(); renderList(); }, 60000);
+  state.map.onIdle(() => {
+    $('#map').classList.toggle('labels', state.map.getZoom() >= 17);
+    onMapIdle();
+  });
+  // 1분마다 시계 / 영업상태 갱신
+  setInterval(() => { renderClock(); refresh(); }, 60000);
 }
 
 // ---------- 시작 ----------
 (async function init() {
   renderClock();
-  state.config = await fetch('/api/config').then((r) => r.json()).catch(() => ({}));
-  state.map = await createMap($('#map'), { ncpKeyId: state.config.ncpKeyId, center: DEFAULT_CENTER });
+  state.config = await api('/api/config').catch(() => ({ tile: { lat: 0.004, lng: 0.005 } }));
+  state.map = await createMap($('#map'), { googleMapsKey: state.config.googleMapsKey, center: DEFAULT_CENTER });
+  if (state.map.kind === 'demo') $('#modeNote').textContent = '⚠️ 데모 데이터';
+
+  if (location.hash.includes('s=')) {
+    try {
+      state.shared = await decodeShare(location.hash);
+      state.tab = 'shared';
+      state.centeredOnMe = true; // 친구 리스트를 먼저 보여줌
+      if (state.shared.places.length) state.map.fitBounds(state.shared.places, mapPadding());
+    } catch (e) {
+      toast('공유 링크를 읽지 못했어요');
+    }
+  }
   bindUI();
-  renderList();
-  drawFlagMarkers();
-  locate({ andSearch: true });
+  refresh();
+  startLocation();
+  refreshStaleSaved();
 })();

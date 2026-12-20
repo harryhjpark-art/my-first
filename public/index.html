@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#03c75a" />
+  <title>맛집 지도</title>
+  <link rel="stylesheet" href="/style.css" />
+</head>
+<body>
+  <div id="map"></div>
+
+  <header class="topbar">
+    <form id="searchForm" class="search">
+      <input id="q" type="search" placeholder="메뉴나 가게 이름 검색 (예: 파스타, 국밥)" autocomplete="off" />
+      <button type="submit" aria-label="검색">검색</button>
+    </form>
+    <div id="chips" class="chips"></div>
+    <div id="clock" class="clock"></div>
+  </header>
+
+  <button id="locateBtn" class="fab locate" title="내 위치">◎</button>
+  <button id="researchBtn" class="research" hidden>↻ 이 지역에서 재검색</button>
+
+  <section id="sheet" class="sheet">
+    <div class="handle" id="sheetHandle"></div>
+    <nav class="tabs">
+      <button data-tab="results" class="active">주변 맛집 <span id="resultCount"></span></button>
+      <button data-tab="saved">내 깃발 <span id="savedCount"></span></button>
+    </nav>
+    <div id="flagFilter" class="flag-filter" hidden></div>
+    <div id="sortBar" class="sort-bar">
+      <label><input type="checkbox" id="openOnly" /> 지금 영업 중만</label>
+      <span id="modeNote" class="mode-note"></span>
+    </div>
+    <ul id="list" class="list"></ul>
+  </section>
+
+  <section id="detail" class="detail" hidden></section>
+  <div id="toast" class="toast"></div>
+
+  <script type="module" src="/app.js"></script>
+</body>
+</html>

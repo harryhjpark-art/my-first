@@ -1,0 +1,11 @@
+{
+  "name": "matzip-map",
+  "version": "0.1.0",
+  "description": "네이버 지도 기반 내 주변 맛집 지도 + 깃발 메모",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "start": "node --env-file-if-exists=.env server.js"
+  },
+  "engines": { "node": ">=22" }
+}

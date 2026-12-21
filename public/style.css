@@ -159,3 +159,4 @@ textarea { width: 100%; min-height: 80px; border: 1px solid var(--line); border-
 .leaflet-control-attribution { font-size: 10px; }
 .leaflet-bottom.leaflet-right { bottom: 46vh; }
 @media (min-width: 900px) { .leaflet-bottom.leaflet-right { bottom: 0; } }
+.actions a.kakao { color: #3c1e1e; background: #fee500; border-color: #fee500; }

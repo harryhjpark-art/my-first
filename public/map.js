@@ -1,17 +1,87 @@
-// 지도 어댑터: 구글 지도 (키 있을 때) / OpenStreetMap (무료, Leaflet) / 데모 지도 (테스트용)
+// 지도 어댑터: 구글 지도 / 카카오맵 / OpenStreetMap (무료, Leaflet) / 데모 지도 (테스트용)
 // 공통: setCenter, getCenter, getBounds, getZoom, fitBounds, addMarker, drawPath, onIdle, onDragStart
 
-export async function createMap(el, { googleMapsKey, center, mode }) {
+export async function createMap(el, { googleMapsKey, kakaoKey, center, mode }) {
   if (googleMapsKey) {
     try {
       await loadGoogle(googleMapsKey);
       return new GoogleMap(el, center);
     } catch (e) {
-      console.warn('구글 지도를 불러오지 못해 OpenStreetMap으로 전환합니다:', e);
+      console.warn('구글 지도를 불러오지 못했습니다:', e);
+    }
+  }
+  if (kakaoKey) {
+    try {
+      await loadKakao(kakaoKey);
+      return new KakaoMap(el, center);
+    } catch (e) {
+      console.warn('카카오맵을 불러오지 못했습니다:', e);
     }
   }
   if (mode !== 'demo' && window.L) return new LeafletMap(el, center);
   return new DemoMap(el, center);
+}
+
+function loadKakao(key) {
+  return new Promise((resolve, reject) => {
+    if (window.kakao?.maps?.Map) return resolve();
+    const timer = setTimeout(() => reject(new Error('카카오맵 로드 시간 초과 (키 / 도메인 등록 확인)')), 10000);
+    const s = document.createElement('script');
+    s.src = `https://dapi.kakao.com/v2/maps/sdk.js?appkey=${encodeURIComponent(key)}&libraries=services&autoload=false`;
+    s.onload = () => {
+      if (!window.kakao?.maps?.load) return reject(new Error('카카오맵 인증 실패 (키 / 도메인 등록 확인)'));
+      window.kakao.maps.load(() => { clearTimeout(timer); resolve(); });
+    };
+    s.onerror = () => { clearTimeout(timer); reject(new Error('카카오맵 스크립트 로드 실패')); };
+    document.head.appendChild(s);
+  });
+}
+
+// 카카오맵. 확대 단계(level)는 1(가장 가까이)~14. 다른 지도와 맞추려고 zoom = 20 - level 로 바꿔 씁니다
+class KakaoMap {
+  constructor(el, center) {
+    const k = window.kakao.maps;
+    this.k = k;
+    this.kind = 'kakao';
+    this.map = new k.Map(el, { center: new k.LatLng(center.lat, center.lng), level: 4 });
+  }
+  ll(p) { return new this.k.LatLng(p.lat, p.lng); }
+  setCenter(p, zoom) { if (zoom) this.map.setLevel(Math.max(1, Math.round(20 - zoom))); this.map.panTo(this.ll(p)); }
+  getCenter() { const c = this.map.getCenter(); return { lat: c.getLat(), lng: c.getLng() }; }
+  getZoom() { return 20 - this.map.getLevel(); }
+  getBounds() {
+    const b = this.map.getBounds();
+    const sw = b.getSouthWest(), ne = b.getNorthEast();
+    return { s: sw.getLat(), w: sw.getLng(), n: ne.getLat(), e: ne.getLng() };
+  }
+  fitBounds(points, pad = {}) {
+    if (!points.length) return;
+    const b = new this.k.LatLngBounds();
+    points.forEach((p) => b.extend(this.ll(p)));
+    this.map.setBounds(b, pad.top ?? 30, pad.right ?? 30, pad.bottom ?? 30, pad.left ?? 30);
+  }
+  addMarker({ lat, lng, html, anchor = [0, 0], zIndex = 1, onClick }) {
+    const el = document.createElement('div');
+    const paint = (h, a) => { el.innerHTML = h; el.style.transform = `translate(${-a[0]}px, ${-a[1]}px)`; };
+    paint(html, anchor);
+    let cur = anchor;
+    if (onClick) el.addEventListener('click', (e) => { e.stopPropagation(); onClick(); });
+    const o = new this.k.CustomOverlay({ position: new this.k.LatLng(lat, lng), content: el, xAnchor: 0, yAnchor: 0, zIndex, clickable: true });
+    o.setMap(this.map);
+    return {
+      remove: () => o.setMap(null),
+      setContent: (h, a = cur) => { cur = a; paint(h, a); },
+      setPosition: (p) => o.setPosition(this.ll(p)),
+      setZIndex: (z) => o.setZIndex(z),
+    };
+  }
+  drawPath(coords, color = '#3d7bfd') {
+    const line = new this.k.Polyline({ path: coords.map(([lat, lng]) => new this.k.LatLng(lat, lng)), strokeWeight: 6, strokeColor: color, strokeOpacity: 0.85 });
+    line.setMap(this.map);
+    return () => line.setMap(null);
+  }
+  onIdle(cb) { this.k.event.addListener(this.map, 'idle', cb); setTimeout(cb, 0); }
+  onDragStart(cb) { this.k.event.addListener(this.map, 'dragstart', cb); }
 }
 
 // 무료 지도: OpenStreetMap + Leaflet (앱 안에 포함된 vendor/leaflet)

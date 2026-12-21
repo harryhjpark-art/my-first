@@ -4,7 +4,7 @@
 import { fromGooglePeriods } from './hours.js';
 import { categoryOf } from './category.js';
 
-const FIELDS = ['id', 'displayName', 'formattedAddress', 'location', 'primaryType', 'primaryTypeDisplayName', 'types', 'regularOpeningHours', 'nationalPhoneNumber', 'rating', 'userRatingCount', 'priceLevel', 'googleMapsURI', 'businessStatus'];
+const FIELDS = ['id', 'displayName', 'formattedAddress', 'location', 'primaryType', 'primaryTypeDisplayName', 'types', 'regularOpeningHours', 'nationalPhoneNumber', 'rating', 'userRatingCount', 'priceLevel', 'googleMapsURI', 'businessStatus', 'parkingOptions'];
 const PRICE = { FREE: 0, INEXPENSIVE: 1, MODERATE: 2, EXPENSIVE: 3, VERY_EXPENSIVE: 4 };
 
 let lib;
@@ -25,6 +25,15 @@ function spend() {
 
 // LatLng(메서드) 또는 {lat, lng}(값) 둘 다 처리
 const coord = (loc, k) => (typeof loc?.[k] === 'function' ? loc[k]() : loc?.[k]);
+// 구글 주차 정보 → ['무료 주차장', '발레'] 같은 목록 (정보가 없으면 null)
+const PARK = [['FreeParkingLot', '무료 주차장'], ['PaidParkingLot', '유료 주차장'], ['FreeGarageParking', '무료 주차빌딩'], ['PaidGarageParking', '유료 주차빌딩'], ['ValetParking', '발레'], ['FreeStreetParking', '무료 노상주차'], ['PaidStreetParking', '유료 노상주차']];
+function parkingOf(o) {
+  if (!o) return null;
+  const v = (k) => o[`has${k}`] ?? o[k[0].toLowerCase() + k.slice(1)];
+  const known = PARK.filter(([k]) => v(k) != null);
+  if (!known.length) return null;
+  return known.filter(([k]) => v(k)).map(([, label]) => label);
+}
 const point = (pt) => pt && { day: pt.day, hour: pt.hour, minute: pt.minute };
 
 export function normalizePlace(p) {
@@ -45,6 +54,7 @@ export function normalizePlace(p) {
     price: PRICE[String(p.priceLevel || '').replace(/^PRICE_LEVEL_/, '')] ?? null,
     googleUrl: p.googleMapsURI || '',
     hours: oh?.periods?.length ? { periods: fromGooglePeriods(oh.periods.map((x) => ({ open: point(x.open), close: point(x.close) }))), text: oh.weekdayDescriptions || [] } : null,
+    gParking: parkingOf(p.parkingOptions),
     closedPermanently: p.businessStatus === 'CLOSED_PERMANENTLY',
     source: 'google',
     fetchedAt: Date.now(),

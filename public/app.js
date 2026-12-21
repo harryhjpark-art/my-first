@@ -35,6 +35,9 @@ const state = {
   search: null, // { q, ids }
   category: '전체',
   openOnly: false,
+  quick: { walk10: false, parking: false, hot: false }, // 빠른 필터
+  sort: 'dist', // dist | popular | rating | mine
+  picked: false, // '오늘 뭐 먹지'로 연 가게
   tab: 'nearby',
   flagFilter: null,
   saved: loadSaved(),
@@ -84,7 +87,7 @@ function loadSaved() {
 }
 const persist = () => localStorage.setItem(STORE_KEY, JSON.stringify(state.saved));
 
-const FACT_FIELDS = ['name', 'category', 'typeLabel', 'address', 'fullAddress', 'phone', 'lat', 'lng', 'googleUrl', 'kakaoUrl', 'rating', 'ratingCount', 'price', 'hours', 'source'];
+const FACT_FIELDS = ['name', 'category', 'typeLabel', 'address', 'fullAddress', 'phone', 'lat', 'lng', 'googleUrl', 'kakaoUrl', 'rating', 'ratingCount', 'price', 'hours', 'source', 'gParking'];
 const pickFacts = (p) => Object.fromEntries(FACT_FIELDS.filter((k) => p[k] !== undefined).map((k) => [k, p[k]]));
 
 function getPlace(id) {
@@ -93,14 +96,17 @@ function getPlace(id) {
   const sh = state.shared?.places.find((x) => x.id === id);
   if (!s && !p && !sh) return null;
   const facts = { ...(sh && { id, name: sh.name, lat: sh.lat, lng: sh.lng, category: sh.category, address: sh.address }), ...(s && pickFacts(s)), ...(p && pickFacts(p)) };
-  return { id, ...facts, flag: s?.flag || null, memo: s?.memo || '', manualHours: s?.manualHours || null, from: s?.from || '', friendMemo: s?.friendMemo || '', friendFlag: s?.friendFlag || null };
+  const visits = s?.visits || [];
+  const scored = visits.filter((v) => v.score);
+  const myScore = scored.length ? Math.round((scored.reduce((a, v) => a + v.score, 0) / scored.length) * 10) / 10 : 0;
+  return { id, ...facts, flag: s?.flag || null, memo: s?.memo || '', manualHours: s?.manualHours || null, from: s?.from || '', friendMemo: s?.friendMemo || '', friendFlag: s?.friendFlag || null, visits, myScore, myParking: s?.myParking || null };
 }
 function upsertSaved(id, patch) {
   const base = getPlace(id);
   if (!base) return;
   const prev = state.saved[id] || { id, createdAt: Date.now(), refreshedAt: Date.now() };
   const next = { ...prev, ...pickFacts(base), ...patch, updatedAt: Date.now() };
-  if (!next.flag && !next.memo?.trim() && !next.manualHours && !next.from) delete state.saved[id];
+  if (!next.flag && !next.memo?.trim() && !next.manualHours && !next.from && !next.visits?.length && !next.myParking) delete state.saved[id];
   else state.saved[id] = next;
   persist();
 }
@@ -140,14 +146,31 @@ function flagSvg(color, size = 1, friend = false) {
 const flagAnchor = (s) => [5.5 * s, 36 * s];
 function dotHtml(p, selected) {
   const st = statusOf(p);
-  return `<div class="dot st-${st.code} ${selected ? 'selected' : ''}"><span class="dot-emoji">${EMOJI[p.category] || '🍽️'}</span><span class="dot-label">${esc(p.name)}</span></div>`;
+  return `<div class="dot st-${st.code} ${selected ? 'selected' : ''} ${isHot(p) ? 'hot' : ''}"><span class="dot-emoji">${EMOJI[p.category] || '🍽️'}</span><span class="dot-label">${esc(p.name)}</span></div>`;
 }
+
+// 🔥 핫플: 구글 평점이 높으면서 리뷰가 많이 쌓인 곳 (리뷰 수가 적으면 평점을 4.0 쪽으로 깎아서 계산)
+const bayes = (p) => (p.rating ? (p.rating * p.ratingCount + 4.0 * 30) / (p.ratingCount + 30) : 0);
+const popularity = (p) => bayes(p) * Math.log10((p.ratingCount || 0) + 10);
+const isHot = (p) => !!p.rating && ((p.ratingCount >= 100 && p.rating >= 4.3) || (p.ratingCount >= 500 && p.rating >= 4.1));
+// 🅿️ 주차: 내가 표시한 게 우선, 없으면 구글 정보
+const hasParking = (p) => (p.myParking ? p.myParking === 'yes' : !!p.gParking?.length);
 
 function matchesFilters(p) {
   if (state.category !== '전체' && p.category !== state.category) return false;
   if (state.openOnly && !statusOf(p).open) return false;
+  if (state.quick.walk10 && walkMin(haversine(refPoint(), p)) > 10) return false;
+  if (state.quick.parking && !hasParking(p)) return false;
+  if (state.quick.hot && !isHot(p)) return false;
   return true;
 }
+const SORTS = {
+  dist: (a, b) => a.d - b.d,
+  popular: (a, b) => popularity(b.p) - popularity(a.p) || a.d - b.d,
+  rating: (a, b) => (b.p.rating || 0) - (a.p.rating || 0) || (b.p.ratingCount || 0) - (a.p.ratingCount || 0),
+  mine: (a, b) => (b.p.myScore || 0) - (a.p.myScore || 0) || (b.p.visits.length - a.p.visits.length) || a.d - b.d,
+};
+const sortItems = (items) => items.sort(SORTS[state.sort] || SORTS.dist);
 
 function inBounds(p, b) { return b && p.lat <= b.n && p.lat >= b.s && p.lng <= b.e && p.lng >= b.w; }
 
@@ -209,15 +232,15 @@ function nearbyItems() {
     const b = state.map.getBounds();
     list = [...state.places.values()].filter((p) => inBounds(p, b)).map((p) => getPlace(p.id));
   }
-  return list.filter(matchesFilters).map((p) => ({ p, d: haversine(ref, p) })).sort((a, b) => a.d - b.d);
+  return sortItems(list.filter(matchesFilters).map((p) => ({ p, d: haversine(ref, p) })));
 }
 function savedItems() {
   const ref = refPoint();
-  return Object.keys(state.saved)
+  const items = Object.keys(state.saved)
     .map(getPlace)
-    .filter((p) => (!state.flagFilter || p.flag === state.flagFilter) && (!state.openOnly || statusOf(p).open) && (state.category === '전체' || p.category === state.category))
-    .map((p) => ({ p, d: haversine(ref, p) }))
-    .sort((a, b) => a.d - b.d);
+    .filter((p) => (!state.flagFilter || p.flag === state.flagFilter) && matchesFilters(p))
+    .map((p) => ({ p, d: haversine(ref, p) }));
+  return sortItems(items);
 }
 function sharedItems() {
   const ref = refPoint();
@@ -234,15 +257,16 @@ function itemHtml({ p, d, sp }) {
   return `<li class="item" data-id="${esc(p.id)}">
     <div class="item-icon">${icon}</div>
     <div class="body">
-      <div class="name">${esc(p.name)} <span class="cat">${esc(p.typeLabel || p.category || '')}</span></div>
+      <div class="name">${esc(p.name)} <span class="cat">${esc(p.typeLabel || p.category || '')}</span>${isHot(p) ? '<span class="badge hot">🔥 핫플</span>' : ''}${hasParking(p) ? '<span class="badge park">🅿️</span>' : ''}</div>
       <div class="meta">
         ${p.rating ? `<span class="rating">★ ${p.rating.toFixed(1)}<small> (${p.ratingCount})</small></span>` : ''}
         ${p.price ? `<span>${priceText(p.price)}</span>` : ''}
         <span class="status ${st.code}">${esc(st.text)}</span>
       </div>
       <div class="meta"><span>📍${fmtDist(d)}</span><span>🚶${fmtMin(walkMin(d))}</span><span>🚗${fmtMin(carMin(d))}</span><small class="est">(예상)</small></div>
-      ${sp ? `<div class="friend-line">👤 ${esc(state.shared.from)}${ff ? ` · <b style="color:${ff.color}">${ff.emoji} ${ff.label}</b>` : ''}${sp.memo ? ` — ${esc(sp.memo)}` : ''}</div>` : ''}
+      ${sp ? `<div class="friend-line">👤 ${esc(state.shared.from)}${ff ? ` · <b style="color:${ff.color}">${ff.emoji} ${ff.label}</b>` : ''}${sp.score ? ` · ★${sp.score}` : ''}${sp.parking === 'yes' ? ' · 🅿️ 주차 가능' : sp.parking === 'no' ? ' · 주차 불가' : ''}${sp.memo ? ` — ${esc(sp.memo)}` : ''}</div>` : ''}
       ${flag ? `<div class="meta"><b style="color:${flag.color}">${flag.emoji} ${flag.label}</b>${p.from ? `<small>· 👤 ${esc(p.from)} 추천</small>` : ''}</div>` : ''}
+      ${p.visits.length ? `<div class="meta"><span>🧾 ${p.visits.length}번 방문</span>${p.myScore ? `<span class="my-score">내 점수 ★${p.myScore}</span>` : ''}<small>최근 ${esc(p.visits[0].date.slice(5).replace('-', '/'))}</small></div>` : ''}
       ${p.memo ? `<div class="memo">📝 ${esc(p.memo)}</div>` : ''}
     </div>
   </li>`;
@@ -343,7 +367,8 @@ async function loadVisibleTiles() {
 }
 
 // ---------- 상세 ----------
-async function openDetail(id) {
+async function openDetail(id, picked = false) {
+  if (!picked && state.picked && state.selectedId !== id) state.picked = false;
   const place = getPlace(id);
   if (!place) return;
   state.selectedId = id;
@@ -398,6 +423,12 @@ function hoursTableHtml(p) {
   return `<div class="hours-text">${lines.map((l) => `<div class="${l.startsWith(today) ? 'today' : ''}">${esc(l)}</div>`).join('')}</div>
     <div class="hint">${{ google: '구글 지도 정보로 자동 업데이트돼요', osm: 'OpenStreetMap 정보로 자동 업데이트돼요' }[p.source] || '데모 데이터'}</div>`;
 }
+const todayStr = () => new Date().toLocaleDateString('sv'); // 2026-12-21
+function parkingText(p) {
+  const mine = p.myParking === 'yes' ? '<b>내가 확인: 주차 돼요</b>' : p.myParking === 'no' ? '<b>내가 확인: 주차 안 돼요</b>' : '';
+  const g = p.gParking == null ? '' : p.gParking.length ? `구글: ${esc(p.gParking.join(', '))}` : '구글: 주차 불가';
+  return [mine, g].filter(Boolean).join('<br>') || '<small style="color:var(--sub)">정보 없음 · 가봤다면 아래에서 표시해 두세요</small>';
+}
 function simpleHoursText(h) {
   let s = `${h.open}~${h.close}`;
   if (h.breakStart && h.breakEnd) s += ` (브레이크 ${h.breakStart}~${h.breakEnd})`;
@@ -432,6 +463,8 @@ function renderDetail(id) {
     ${hoursTableHtml(p)}
     <div class="row"><span class="k">주소</span><span>${esc(p.fullAddress || p.address || '-')}</span></div>
     ${p.phone ? `<div class="row"><span class="k">전화</span><a href="tel:${esc(p.phone)}">${esc(p.phone)}</a></div>` : ''}
+    <div class="row"><span class="k">주차</span><span>${parkingText(p)}</span></div>
+    <div class="seg" id="parkSeg"><button data-park="yes" class="${p.myParking === 'yes' ? 'active' : ''}">🅿️ 주차 돼요</button><button data-park="no" class="${p.myParking === 'no' ? 'active' : ''}">🚫 주차 안 돼요</button></div>
 
     ${dist != null ? `<div class="travel" id="travel">${state.lastRoute?.id === id ? travelHtml(dist, state.lastRoute.r.walk, state.lastRoute.r.car) : travelHtml(dist, { minutes: walkMin(dist), source: 'estimate' }, { minutes: carMin(dist), source: 'estimate' })}</div>` : '<div class="hint">위치 권한을 허용하면 거리와 이동 시간을 보여드려요.</div>'}
 
@@ -445,6 +478,16 @@ function renderDetail(id) {
     <div class="flags">
       ${Object.entries(FLAGS).map(([k, f]) => `<button data-setflag="${k}" class="${p.flag === k ? 'active' : ''}" style="--c:${f.color}">${flagSvg(f.color, 0.6)} ${f.label}</button>`).join('')}
       ${p.flag ? '<button class="clear" data-setflag="">깃발 빼기</button>' : ''}
+    </div>
+
+    <h3>🧾 방문 기록 ${p.visits.length ? `<small style="font-weight:400;color:var(--sub)">${p.visits.length}번${p.myScore ? ` · 평균 ★${p.myScore}` : ''}</small>` : ''}</h3>
+    <ul class="visits">${p.visits.map((v, i) => `<li><div class="v-body"><b>${esc(v.date.replace(/-/g, '.'))}</b> ${v.score ? `<span class="my-score">${'★'.repeat(v.score)}</span>` : ''}<br>${v.menu ? esc(v.menu) : '<small>메뉴 없음</small>'}${v.price ? ` <small>· 1인 ${Number(v.price).toLocaleString('ko-KR')}원</small>` : ''}</div><button class="v-del" data-delvisit="${i}" aria-label="삭제">✕</button></li>`).join('')}</ul>
+    <div class="visit-form">
+      <input type="date" id="vDate" value="${todayStr()}">
+      <input type="text" id="vPrice" inputmode="numeric" placeholder="1인 가격(원)">
+      <input type="text" id="vMenu" class="wide" maxlength="100" placeholder="먹은 메뉴 (예: 김치찌개, 제육)">
+      <div class="stars wide" id="vStars"><small style="color:var(--sub);margin-right:6px">내 점수</small>${[1, 2, 3, 4, 5].map((n) => `<button data-star="${n}">★</button>`).join('')}</div>
+      <button class="add" id="addVisit">+ 방문 기록 추가</button>
     </div>
 
     <h3>📝 방문 메모</h3>
@@ -465,6 +508,42 @@ function renderDetail(id) {
     </details>`;
 
   $('#closeDetail').onclick = closeDetail;
+  if (state.picked) {
+    const again = document.createElement('div');
+    again.className = 'actions';
+    again.innerHTML = '<button id="pickAgain" class="primary">🎲 다른 데 다시 뽑기</button>';
+    $('#detail .status-big').before(again);
+    $('#pickAgain').onclick = pickRandom;
+  }
+  $('#parkSeg').onclick = (e) => {
+    const b = e.target.closest('button');
+    if (!b) return;
+    upsertSaved(id, { myParking: getPlace(id).myParking === b.dataset.park ? null : b.dataset.park });
+    renderDetail(id);
+    refresh();
+  };
+  let star = 0;
+  $('#vStars').onclick = (e) => {
+    const b = e.target.closest('button');
+    if (!b) return;
+    star = Number(b.dataset.star) === star ? 0 : Number(b.dataset.star);
+    $('#vStars').querySelectorAll('button').forEach((x) => x.classList.toggle('on', Number(x.dataset.star) <= star));
+  };
+  $('#addVisit').onclick = () => {
+    const v = { date: $('#vDate').value || todayStr(), menu: $('#vMenu').value.trim(), price: Number($('#vPrice').value.replace(/[^\d]/g, '')) || 0, score: star };
+    const visits = [...getPlace(id).visits, v].sort((a, b) => b.date.localeCompare(a.date));
+    upsertSaved(id, { visits });
+    toast('🧾 방문 기록을 남겼어요');
+    renderDetail(id);
+    refresh();
+  };
+  $('#detail').querySelectorAll('[data-delvisit]').forEach((b) => (b.onclick = () => {
+    if (!window.confirm('이 방문 기록을 지울까요?')) return;
+    const visits = getPlace(id).visits.filter((_, i) => i !== Number(b.dataset.delvisit));
+    upsertSaved(id, { visits });
+    renderDetail(id);
+    refresh();
+  }));
   $('#detail').querySelectorAll('[data-setflag]').forEach((b) => (b.onclick = () => {
     const flag = b.dataset.setflag || null;
     const cur = getPlace(id);
@@ -506,12 +585,34 @@ function renderDetail(id) {
 }
 
 function closeDetail() {
+  state.picked = false;
   $('#detail').hidden = true;
   document.body.classList.remove('detail-open');
   state.selectedId = null;
   state.clearRoute?.();
   state.clearRoute = null;
   syncMarkers();
+}
+
+// ---------- 🎲 오늘 뭐 먹지 ----------
+// 지금 영업 중이고 가까운 곳 중에서 랜덤. 핫플, '가보고 싶음', '정말 맛있음/또 오고 싶음'은 더 잘 뽑힘
+function pickRandom() {
+  const ref = refPoint();
+  const pool = new Map();
+  for (const { p } of nearbyItems()) pool.set(p.id, p);
+  for (const p of savedItems().map((x) => x.p)) if (['want', 'great', 'again'].includes(p.flag)) pool.set(p.id, p);
+  const maxWalk = state.quick.walk10 ? 10 : 20;
+  let cands = [...pool.values()].filter((p) => !['never', 'meh'].includes(p.flag) && statusOf(p).code !== 'closed' && statusOf(p).code !== 'break');
+  const near = cands.filter((p) => walkMin(haversine(ref, p)) <= maxWalk);
+  if (near.length) cands = near;
+  if (state.selectedId && cands.length > 1) cands = cands.filter((p) => p.id !== state.selectedId);
+  if (!cands.length) return toast('지금 고를 만한 곳이 없어요. 필터를 풀거나 지도를 움직여 보세요');
+  const weight = (p) => (statusOf(p).open ? 1 : 0.3) * (isHot(p) ? 3 : 1) * (p.flag === 'want' ? 3 : ['great', 'again'].includes(p.flag) ? 2.5 : 1);
+  let r = Math.random() * cands.reduce((a, p) => a + weight(p), 0);
+  const pick = cands.find((p) => (r -= weight(p)) <= 0) || cands[cands.length - 1];
+  state.picked = true;
+  openDetail(pick.id, true);
+  toast(`🎲 오늘은 여기 어때요? ${isHot(pick) ? '🔥 ' : ''}${pick.name}`);
 }
 
 // ---------- 검색 ----------
@@ -553,7 +654,7 @@ async function doShare(places, title) {
   if (r === 'copied') toast('링크를 복사했어요. 카톡에 붙여넣기 하세요 📋');
 }
 function shareSavedList() {
-  const places = savedItems().map((x) => x.p).filter((p) => p.flag || p.memo);
+  const places = savedItems().map((x) => x.p).filter((p) => p.flag || p.memo || p.visits.length || p.myParking);
   const title = state.flagFilter ? `'${FLAGS[state.flagFilter].label}' 리스트` : '맛집 리스트';
   doShare(places, title);
 }
@@ -562,10 +663,11 @@ function importShared() {
   for (const sp of state.shared.places) {
     if (state.saved[sp.id]) {
       Object.assign(state.saved[sp.id], { from: state.shared.from, friendMemo: sp.memo, friendFlag: sp.flag });
+      if (sp.parking && !state.saved[sp.id].myParking) state.saved[sp.id].myParking = sp.parking;
       continue;
     }
     state.saved[sp.id] = {
-      id: sp.id, ...pickFacts(getPlace(sp.id)), flag: sp.flag, memo: '', from: state.shared.from, friendMemo: sp.memo, friendFlag: sp.flag,
+      id: sp.id, ...pickFacts(getPlace(sp.id)), flag: sp.flag, memo: '', ...(sp.parking && { myParking: sp.parking }), from: state.shared.from, friendMemo: sp.memo, friendFlag: sp.flag,
       createdAt: Date.now(), updatedAt: Date.now(), refreshedAt: 0,
     };
     added++;
@@ -670,7 +772,18 @@ function bindUI() {
   $('#shareList').onclick = shareSavedList;
   $('#importShared').onclick = importShared;
   $('#closeShared').onclick = closeShared;
-  $('#openOnly').onchange = (e) => { state.openOnly = e.target.checked; refresh(); };
+  $('#quick').onclick = (e) => {
+    const b = e.target.closest('button');
+    if (!b) return;
+    const k = b.dataset.q;
+    if (k === 'open') state.openOnly = !state.openOnly;
+    else state.quick[k] = !state.quick[k];
+    if (k === 'walk10' && state.quick.walk10 && !state.me) toast('내 위치를 못 찾아서 지도 가운데 기준으로 계산해요');
+    b.classList.toggle('active', k === 'open' ? state.openOnly : state.quick[k]);
+    refresh();
+  };
+  $('#sort').onchange = (e) => { state.sort = e.target.value; renderList(); $('#list').scrollTop = 0; };
+  $('#pickBtn').onclick = pickRandom;
   $('#list').onclick = (e) => {
     if (e.target.id === 'retryLoad') { state.loadError = ''; loadVisibleTiles(); return; }
     const li = e.target.closest('.item');

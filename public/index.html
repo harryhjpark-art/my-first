@@ -44,8 +44,20 @@
       <div><button id="importShared" class="primary">내 리스트에 담기</button><button id="closeShared">닫기</button></div>
     </div>
     <div id="flagFilter" class="flag-filter" hidden></div>
+    <div id="quick" class="quick">
+      <button data-q="open">🟢 영업 중</button>
+      <button data-q="walk10">🚶 10분 이내</button>
+      <button data-q="parking">🅿️ 주차</button>
+      <button data-q="hot">🔥 핫플</button>
+      <select id="sort" aria-label="정렬">
+        <option value="dist">거리순</option>
+        <option value="popular">인기순</option>
+        <option value="rating">평점순</option>
+        <option value="mine">내 점수순</option>
+      </select>
+    </div>
     <div class="sort-bar">
-      <label><input type="checkbox" id="openOnly" /> 지금 영업 중만</label>
+      <button id="pickBtn" class="pick-btn">🎲 오늘 뭐 먹지?</button>
       <span id="savedTools" hidden><button id="shareList" class="share-btn">📤 리스트 공유</button></span>
       <span id="modeNote" class="mode-note"></span>
     </div>

@@ -160,3 +160,33 @@ textarea { width: 100%; min-height: 80px; border: 1px solid var(--line); border-
 .leaflet-bottom.leaflet-right { bottom: 46vh; }
 @media (min-width: 900px) { .leaflet-bottom.leaflet-right { bottom: 0; } }
 .actions a.kakao { color: #3c1e1e; background: #fee500; border-color: #fee500; }
+
+/* 빠른 필터 / 정렬 */
+.quick { display: flex; gap: 6px; padding: 8px 12px 0; overflow-x: auto; flex: none; align-items: center; scrollbar-width: none; }
+.quick::-webkit-scrollbar { display: none; }
+.quick button { flex: none; border: 1px solid var(--line); background: #fff; border-radius: 999px; padding: 5px 10px; font-size: 13px; white-space: nowrap; }
+.quick button.active { background: var(--ink); color: #fff; border-color: var(--ink); font-weight: 700; }
+.quick select { flex: none; font: inherit; font-size: 13px; border: 1px solid var(--line); border-radius: 999px; padding: 5px 8px; background: #fff; color: var(--ink); }
+.pick-btn { border: 0; background: var(--green); color: #fff; border-radius: 8px; padding: 6px 10px; font-size: 13px; font-weight: 700; white-space: nowrap; }
+.badge { font-size: 11px; font-weight: 700; border-radius: 6px; padding: 1px 6px; }
+.badge.hot { background: #fff0eb; color: #e8461e; }
+.badge.park { background: #eaf1ff; color: #2a62d9; }
+.dot.hot::after { content: '🔥'; position: absolute; top: -10px; right: -10px; font-size: 12px; }
+
+/* 방문 기록 / 주차 */
+.visits { list-style: none; margin: 0 0 8px; padding: 0; }
+.visits li { display: flex; gap: 8px; align-items: flex-start; background: #f8f8fa; border-radius: 10px; padding: 8px 10px; margin-bottom: 6px; font-size: 14px; }
+.visits li .v-body { flex: 1; min-width: 0; }
+.visits li small { color: var(--sub); }
+.visits li .v-del { border: 0; background: none; color: #aaa; font-size: 16px; padding: 0 2px; }
+.visit-form { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; background: #f8f8fa; border-radius: 10px; padding: 10px; }
+.visit-form input { font: inherit; font-size: 15px; border: 1px solid #ddd; border-radius: 8px; padding: 7px 8px; min-width: 0; width: 100%; background: #fff; }
+.visit-form .wide { grid-column: span 2; }
+.stars { display: flex; gap: 2px; align-items: center; }
+.stars button { border: 0; background: none; font-size: 26px; padding: 0 2px; color: #d5d5da; line-height: 1; }
+.stars button.on { color: #f5a623; }
+.visit-form .add { grid-column: span 2; border: 0; background: var(--ink); color: #fff; border-radius: 8px; padding: 10px; font-weight: 700; }
+.seg { display: flex; gap: 6px; margin-top: 6px; }
+.seg button { flex: 1; border: 1px solid var(--line); background: #fff; border-radius: 8px; padding: 7px; font-size: 13px; }
+.seg button.active { border-color: #2a62d9; background: #eaf1ff; color: #2a62d9; font-weight: 700; }
+.my-score { color: #f5a623; font-weight: 700; }

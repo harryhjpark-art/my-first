@@ -26,7 +26,7 @@ export async function encodeShare({ from, title, places }) {
     v: 1,
     f: from,
     t: title,
-    p: places.map((p) => [p.id, p.name, r5(p.lat), r5(p.lng), FLAG_CODES[p.flag] || '', p.memo || '', p.category || '', p.address || '']),
+    p: places.map((p) => [p.id, p.name, r5(p.lat), r5(p.lng), FLAG_CODES[p.flag] || '', p.memo || '', p.category || '', p.address || '', p.myScore || 0, p.myParking === 'yes' ? 1 : p.myParking === 'no' ? 2 : 0]),
   };
   const bytes = await pipe(new TextEncoder().encode(JSON.stringify(data)), new CompressionStream('deflate-raw'));
   return `${location.origin}${location.pathname}#s=${b64url.encode(bytes)}`;
@@ -41,9 +41,10 @@ export async function decodeShare(hash) {
   return {
     from: String(data.f || '친구').slice(0, 30),
     title: String(data.t || '').slice(0, 60),
-    places: data.p.slice(0, 500).map(([id, name, lat, lng, f, memo, category, address]) => ({
+    places: data.p.slice(0, 500).map(([id, name, lat, lng, f, memo, category, address, score, park]) => ({
       id: String(id), name: String(name), lat: Number(lat), lng: Number(lng),
       flag: FLAG_FROM[f] || null, memo: String(memo || ''), category: String(category || ''), address: String(address || ''),
+      score: Math.min(5, Math.max(0, Number(score) || 0)), parking: park === 1 ? 'yes' : park === 2 ? 'no' : null,
     })).filter((p) => Number.isFinite(p.lat) && Number.isFinite(p.lng)),
   };
 }

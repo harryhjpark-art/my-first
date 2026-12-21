@@ -17,7 +17,7 @@ async function pipe(bytes, stream) {
   return new Uint8Array(await new Response(new Blob([bytes]).stream().pipeThrough(stream)).arrayBuffer());
 }
 
-const FLAG_CODES = { great: 'g', again: 'a', never: 'n', pricey: 'p' };
+const FLAG_CODES = { great: 'g', again: 'a', never: 'n', pricey: 'p', meh: 'm', want: 'w' }; // 기존 링크 호환: 글자 바꾸지 말 것
 const FLAG_FROM = Object.fromEntries(Object.entries(FLAG_CODES).map(([k, v]) => [v, k]));
 const r5 = (x) => Math.round(x * 1e5) / 1e5;
 

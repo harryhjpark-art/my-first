@@ -14,8 +14,10 @@ const EMOJI = { ...Object.fromEntries(CATEGORIES), 기타: '🍽️' };
 const FLAGS = {
   great: { label: '정말 맛있음', color: '#e5322d', emoji: '😋' },
   again: { label: '또 오고 싶음', color: '#1e9e4a', emoji: '🔁' },
+  meh: { label: '그저 그럼', color: '#f08c00', emoji: '😐' },
   never: { label: '절대 오지말것', color: '#222222', emoji: '🚫' },
   pricey: { label: '너무 비쌈', color: '#8a3ffc', emoji: '💸' },
+  want: { label: '가보고 싶음', color: '#1f6feb', emoji: '👀' }, // 아직 안 가본 곳
 };
 const DEFAULT_CENTER = { lat: 37.5666, lng: 126.9784 }; // 위치 권한이 없을 때: 서울시청
 const STORE_KEY = 'matzip.saved.v2';

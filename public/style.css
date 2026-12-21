@@ -14,7 +14,7 @@
 * { box-sizing: border-box; }
 html, body { margin: 0; height: 100%; overflow: hidden; font-family: -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Noto Sans KR', 'Malgun Gothic', sans-serif; color: var(--ink); -webkit-tap-highlight-color: transparent; }
 button { font: inherit; cursor: pointer; }
-#map { position: fixed; inset: 0; background: #eef1ea; }
+#map { position: fixed !important; inset: 0; /* 구글·카카오 지도가 relative로 덮어써서 높이 0이 되는 것 방지 */ background: #eef1ea; }
 
 /* 상단 */
 .topbar { position: fixed; top: 0; left: 0; right: 0; padding: calc(10px + env(safe-area-inset-top)) 12px 6px; z-index: 20; pointer-events: none; }

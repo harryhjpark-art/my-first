@@ -3,6 +3,7 @@ import { DAYS, openStatus, fromSimple } from './hours.js';
 import { encodeShare, decodeShare, shareLink } from './share.js';
 import * as free from './free.js';
 import * as kakao from './kakao.js';
+import * as gweb from './google.js';
 
 // ---------- 설정 ----------
 const CATEGORIES = [
@@ -51,11 +52,12 @@ const $ = (s) => document.querySelector(s);
 const esc = (s = '') => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 // 데이터 출처: 구글(서버 + 키) / 무료 OpenStreetMap(브라우저에서 직접) / 데모(서버)
 const isFree = () => state.config.places === 'free';
+const isGWeb = () => state.config.places === 'google' && state.config.googleWeb; // 서버 없이 브라우저에서 구글
 const isKakao = () => state.config.places === 'kakao';
 const backend = {
-  tiles: (keys) => (isKakao() ? kakao.loadTiles(keys, state.config.tile) : isFree() ? free.loadTiles(keys, state.config.tile) : api(`api/tiles?tiles=${keys.join(',')}`)),
-  search: (q, at) => (isKakao() ? kakao.search(q, at) : isFree() ? free.search(q, at) : api(`api/search?q=${encodeURIComponent(q)}&at=${at.lat},${at.lng}`)),
-  details: (id) => (id.startsWith('kakao_') ? kakao.details(id, getPlace(id)) : id.startsWith('osm_') ? free.details(id) : api(`api/place?id=${encodeURIComponent(id)}`)),
+  tiles: (keys) => (isGWeb() ? gweb.loadTiles(keys, state.config.tile) : isKakao() ? kakao.loadTiles(keys, state.config.tile) : isFree() ? free.loadTiles(keys, state.config.tile) : api(`api/tiles?tiles=${keys.join(',')}`)),
+  search: (q, at) => (isGWeb() ? gweb.search(q, at) : isKakao() ? kakao.search(q, at) : isFree() ? free.search(q, at) : api(`api/search?q=${encodeURIComponent(q)}&at=${at.lat},${at.lng}`)),
+  details: (id) => (isGWeb() && !/^(kakao|osm|demo)_/.test(id) ? gweb.details(id) : id.startsWith('kakao_') ? kakao.details(id, getPlace(id)) : id.startsWith('osm_') ? free.details(id) : api(`api/place?id=${encodeURIComponent(id)}`)),
   route: (from, to) => {
     if (['tmap', 'naver', 'demo'].includes(state.config.route)) return api(`api/route?from=${from.lat},${from.lng}&to=${to.lat},${to.lng}`);
     const d = haversine(from, to);
@@ -322,7 +324,7 @@ async function loadVisibleTiles() {
     renderList();
     try {
       const data = await backend.tiles(batch);
-      $('#modeNote').textContent = { demo: '⚠️ 데모 데이터', free: '무료 지도 데이터 (OpenStreetMap)', kakao: '카카오맵 데이터' }[data.mode] || '';
+      $('#modeNote').textContent = { demo: '⚠️ 데모 데이터', free: '무료 지도 데이터 (OpenStreetMap)', kakao: '카카오맵 데이터', google: '구글 지도 데이터 · 영업시간 자동' }[data.mode] || '';
       for (const [k, places] of Object.entries(data.tiles)) {
         state.loadedTiles.add(k);
         for (const p of places) { state.places.set(p.id, p); syncSavedFacts(p); }
@@ -693,10 +695,17 @@ function bindUI() {
   state.config = await api('api/config').catch(() => ({ places: 'free', route: 'free', tile: { lat: 0.004, lng: 0.005 } }));
   // 카카오 JavaScript 키 (config.json, 웹에 공개해서 쓰는 키. 등록한 도메인에서만 동작)
   const site = await api('config.json').catch(() => ({}));
-  const kakaoKey = state.config.places === 'google' ? '' : site.kakaoJsKey || '';
-  state.map = await createMap($('#map'), { googleMapsKey: state.config.googleMapsKey, kakaoKey, center: DEFAULT_CENTER, mode: state.config.places });
-  if (state.map.kind === 'kakao') state.config.places = 'kakao';
-  else if (kakaoKey) toast('카카오맵을 불러오지 못했어요. 키와 도메인 등록을 확인해 주세요');
+  // 구글 키(config.json)가 있으면 서버 없이 구글 지도 + 영업시간
+  const webGoogleKey = state.config.googleMapsKey ? '' : site.googleMapsKey || '';
+  const kakaoKey = state.config.places === 'google' || webGoogleKey ? '' : site.kakaoJsKey || '';
+  state.map = await createMap($('#map'), { googleMapsKey: state.config.googleMapsKey || webGoogleKey, kakaoKey, center: DEFAULT_CENTER, mode: state.config.places });
+  if (state.map.kind === 'google' && webGoogleKey) {
+    state.config.places = 'google';
+    state.config.googleWeb = true;
+    gweb.setDailyLimit(site.googleDailyLimit);
+  } else if (state.map.kind === 'kakao') state.config.places = 'kakao';
+  else if (kakaoKey || webGoogleKey) toast('지도를 불러오지 못했어요. 키와 허용 도메인을 확인해 주세요');
+  window.gm_authFailure = () => toast('구글 키 인증 실패: 키의 허용 웹사이트와 API 사용 설정을 확인해 주세요');
   if (state.map.kind === 'demo') $('#modeNote').textContent = '⚠️ 데모 데이터';
   // 구글 키가 있는데 지도를 못 띄웠으면 OSM 지도 위에 구글 데이터를 올리지 않도록 무료 모드로
   if (state.map.kind !== 'google' && state.config.places === 'google') state.config.places = 'free';

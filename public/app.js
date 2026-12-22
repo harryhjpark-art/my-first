@@ -21,7 +21,7 @@ const FLAGS = {
 };
 // 이런 자리에 좋아요 (깃발과 따로, 여러 개 붙일 수 있음)
 const TAGS = {
-  date: { label: '데이트', emoji: '💑', color: '#e0559b' },
+  date: { label: '콩쥬와 데이트', emoji: '💑', color: '#e0559b' },
   client: { label: '고객식사', emoji: '🤝', color: '#0f8b8d' },
 };
 const DEFAULT_CENTER = { lat: 37.5666, lng: 126.9784 }; // 위치 권한이 없을 때: 서울시청
@@ -899,7 +899,7 @@ function bindUI() {
 
 // ---------- 자동 업데이트 ----------
 // 앱을 열거나 다시 볼 때 서버 버전(version.txt)과 비교해서 다르면 새로 불러옴. 배포할 때 둘 다 올릴 것
-const APP_VERSION = '2026-12-22.3'; // 자동 업데이트 확인용 (version.txt와 같게)
+const APP_VERSION = '2026-12-22.4'; // 자동 업데이트 확인용 (version.txt와 같게)
 const APP_LABEL = '콩쥬 콩순 맛집 V1'; // 화면에 보이는 이름과 버전
 async function checkUpdate() {
   try {

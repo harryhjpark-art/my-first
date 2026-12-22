@@ -13,15 +13,17 @@ const places = async () => (lib ||= await window.google.maps.importLibrary('plac
 // 요금 보호: 이 기기에서 하루에 부르는 횟수 제한 (구글 콘솔 할당량도 꼭 같이 설정)
 let dailyLimit = 200;
 let limitNote = '';
-export function setDailyLimit(n, note = '') { if (n > 0) dailyLimit = n; limitNote = note; }
+let countKey = 'matzip.gcalls';
+// 혼합 모드는 '가게 누르기' 횟수를 따로 셈 (예전 구글 목록 불러오기 횟수와 섞이지 않게)
+export function setDailyLimit(n, note = '', key = 'matzip.gcalls') { if (n > 0) dailyLimit = n; limitNote = note; countKey = key; }
 function spend() {
   const today = new Date().toLocaleDateString('sv');
   let u;
-  try { u = JSON.parse(localStorage.getItem('matzip.gcalls')) || {}; } catch { u = {}; }
+  try { u = JSON.parse(localStorage.getItem(countKey)) || {}; } catch { u = {}; }
   if (u.day !== today) u = { day: today, count: 0 };
   if (u.count >= dailyLimit) throw new Error(`오늘 구글 조회 한도(${dailyLimit}회)를 다 썼어요. 내일 다시 돼요${limitNote}`);
   u.count++;
-  try { localStorage.setItem('matzip.gcalls', JSON.stringify(u)); } catch { /* 저장 못 해도 진행 */ }
+  try { localStorage.setItem(countKey, JSON.stringify(u)); } catch { /* 저장 못 해도 진행 */ }
 }
 
 // LatLng(메서드) 또는 {lat, lng}(값) 둘 다 처리

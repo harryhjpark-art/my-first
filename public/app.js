@@ -957,7 +957,7 @@ function bindUI() {
 
 // ---------- 자동 업데이트 ----------
 // 앱을 열거나 다시 볼 때 서버 버전(version.txt)과 비교해서 다르면 새로 불러옴. 배포할 때 둘 다 올릴 것
-const APP_VERSION = '2026-12-22.6'; // 자동 업데이트 확인용 (version.txt와 같게)
+const APP_VERSION = '2026-12-22.7'; // 자동 업데이트 확인용 (version.txt와 같게)
 const APP_LABEL = '콩쥬 콩순 맛집 V1'; // 화면에 보이는 이름과 버전
 async function checkUpdate() {
   try {
@@ -994,7 +994,7 @@ function startAutoUpdate() {
       try {
         await loadKakao(site.kakaoJsKey);
         state.config.places = 'hybrid';
-        gweb.setDailyLimit(site.googleTapLimit || 30, '. 가게 목록과 검색은 계속 돼요');
+        gweb.setDailyLimit(site.googleTapLimit || 30, '. 가게 목록과 검색은 계속 돼요', 'matzip.gtaps');
       } catch {
         toast('카카오 키를 확인해 주세요. 지금은 구글로만 불러와요');
       }

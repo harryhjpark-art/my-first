@@ -832,22 +832,42 @@ function bindUI() {
   };
   // 아래 목록: 손잡이를 아래로 밀면 내려가서 지도가 크게, 위로 밀면 올라옴 (버튼으로도 가능)
   $('#sheetToggle').onclick = (e) => { e.stopPropagation(); setSheet(sheetMode() === 'collapsed' ? 'normal' : 'collapsed'); };
-  $('#sheetHandle').onclick = () => setSheet({ collapsed: 'normal', normal: 'expanded', expanded: 'normal' }[sheetMode()]);
-  let startY = null;
-  const top = document.querySelector('#sheet');
-  top.addEventListener('touchstart', (e) => {
-    // 손잡이·탭 줄에서 시작한 밀기만 (목록 스크롤은 그대로)
-    startY = e.target.closest('.sheet-top, .tabs') ? e.touches[0].clientY : null;
+  let dragEndAt = 0;
+  $('#sheetHandle').onclick = () => Date.now() - dragEndAt > 400 && setSheet({ collapsed: 'normal', normal: 'expanded', expanded: 'normal' }[sheetMode()]);
+  // 손잡이를 잡고 끌면 목록이 손가락을 따라 움직이고, 놓으면 가까운 높이(내림/보통/크게)에 맞춰짐
+  let startY = null, startH = 0, moved = false;
+  const sh = $('#sheet');
+  sh.addEventListener('touchstart', (e) => {
+    if (window.innerWidth >= 900 || !e.target.closest('.sheet-top, .tabs')) { startY = null; return; }
+    startY = e.touches[0].clientY;
+    startH = sh.getBoundingClientRect().height;
+    moved = false;
   }, { passive: true });
-  top.addEventListener('touchend', (e) => {
+  sh.addEventListener('touchmove', (e) => {
     if (startY == null) return;
-    const dy = e.changedTouches[0].clientY - startY;
+    const dy = e.touches[0].clientY - startY;
+    if (!moved && Math.abs(dy) < 8) return;
+    moved = true;
+    e.preventDefault();
+    sh.style.transition = 'none';
+    sh.style.height = `${Math.max(60, Math.min(window.innerHeight * 0.9, startH - dy))}px`;
+  }, { passive: false });
+  const endDrag = (e) => {
+    if (startY == null) return;
+    const dy = (e.changedTouches?.[0]?.clientY ?? startY) - startY;
     startY = null;
-    if (Math.abs(dy) < 30) return;
+    if (!moved) return;
+    dragEndAt = Date.now();
+    sh.style.transition = '';
+    sh.style.height = '';
     const order = ['collapsed', 'normal', 'expanded'];
-    const i = order.indexOf(sheetMode()) + (dy > 0 ? -1 : 1);
-    setSheet(order[Math.max(0, Math.min(2, i))]);
-  });
+    const cur = order.indexOf(sheetMode());
+    // 조금만 밀어도(40px) 한 단계, 많이 밀면 두 단계
+    const steps = Math.abs(dy) < 40 ? 0 : Math.abs(dy) > window.innerHeight * 0.35 ? 2 : 1;
+    setSheet(order[Math.max(0, Math.min(2, cur + (dy > 0 ? -steps : steps)))]);
+  };
+  sh.addEventListener('touchend', endDrag);
+  sh.addEventListener('touchcancel', endDrag);
   state.map.onIdle(() => {
     $('#map').classList.toggle('labels', state.map.getZoom() >= 17);
     onMapIdle();

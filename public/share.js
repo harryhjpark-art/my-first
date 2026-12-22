@@ -19,6 +19,8 @@ async function pipe(bytes, stream) {
 
 const FLAG_CODES = { great: 'g', again: 'a', never: 'n', pricey: 'p', meh: 'm', want: 'w' }; // 기존 링크 호환: 글자 바꾸지 말 것
 const FLAG_FROM = Object.fromEntries(Object.entries(FLAG_CODES).map(([k, v]) => [v, k]));
+const TAG_CODES = { date: 'd', client: 'c' }; // 기존 링크 호환: 글자 바꾸지 말 것
+const TAG_FROM = Object.fromEntries(Object.entries(TAG_CODES).map(([k, v]) => [v, k]));
 const r5 = (x) => Math.round(x * 1e5) / 1e5;
 
 export async function encodeShare({ from, title, places }) {
@@ -26,7 +28,7 @@ export async function encodeShare({ from, title, places }) {
     v: 1,
     f: from,
     t: title,
-    p: places.map((p) => [p.id, p.name, r5(p.lat), r5(p.lng), FLAG_CODES[p.flag] || '', p.memo || '', p.category || '', p.address || '', p.myScore || 0, p.myParking === 'yes' ? 1 : p.myParking === 'no' ? 2 : 0]),
+    p: places.map((p) => [p.id, p.name, r5(p.lat), r5(p.lng), FLAG_CODES[p.flag] || '', p.memo || '', p.category || '', p.address || '', p.myScore || 0, p.myParking === 'yes' ? 1 : p.myParking === 'no' ? 2 : 0, (p.tags || []).map((t) => TAG_CODES[t] || '').join('')]),
   };
   const bytes = await pipe(new TextEncoder().encode(JSON.stringify(data)), new CompressionStream('deflate-raw'));
   return `${location.origin}${location.pathname}#s=${b64url.encode(bytes)}`;
@@ -41,10 +43,11 @@ export async function decodeShare(hash) {
   return {
     from: String(data.f || '친구').slice(0, 30),
     title: String(data.t || '').slice(0, 60),
-    places: data.p.slice(0, 500).map(([id, name, lat, lng, f, memo, category, address, score, park]) => ({
+    places: data.p.slice(0, 500).map(([id, name, lat, lng, f, memo, category, address, score, park, tags]) => ({
       id: String(id), name: String(name), lat: Number(lat), lng: Number(lng),
       flag: FLAG_FROM[f] || null, memo: String(memo || ''), category: String(category || ''), address: String(address || ''),
       score: Math.min(5, Math.max(0, Number(score) || 0)), parking: park === 1 ? 'yes' : park === 2 ? 'no' : null,
+      tags: [...String(tags || '')].map((c) => TAG_FROM[c]).filter(Boolean),
     })).filter((p) => Number.isFinite(p.lat) && Number.isFinite(p.lng)),
   };
 }

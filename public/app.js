@@ -19,6 +19,11 @@ const FLAGS = {
   pricey: { label: '너무 비쌈', color: '#8a3ffc', emoji: '💸' },
   want: { label: '가보고 싶음', color: '#1f6feb', emoji: '👀' }, // 아직 안 가본 곳
 };
+// 이런 자리에 좋아요 (깃발과 따로, 여러 개 붙일 수 있음)
+const TAGS = {
+  date: { label: '데이트', emoji: '💑' },
+  client: { label: '고객식사', emoji: '🤝' },
+};
 const DEFAULT_CENTER = { lat: 37.5666, lng: 126.9784 }; // 위치 권한이 없을 때: 서울시청
 const STORE_KEY = 'matzip.saved.v2';
 const NICK_KEY = 'matzip.nick';
@@ -35,7 +40,8 @@ const state = {
   search: null, // { q, ids }
   category: '전체',
   openOnly: false,
-  quick: { walk10: false, parking: false, hot: false }, // 빠른 필터
+  quick: { walk10: false, parking: false, hot: false },
+  tagFilter: new Set(), // 상황 태그 필터 // 빠른 필터
   sort: 'dist', // dist | popular | rating | mine
   picked: false, // '오늘 뭐 먹지'로 연 가게
   tab: 'nearby',
@@ -99,14 +105,14 @@ function getPlace(id) {
   const visits = s?.visits || [];
   const scored = visits.filter((v) => v.score);
   const myScore = scored.length ? Math.round((scored.reduce((a, v) => a + v.score, 0) / scored.length) * 10) / 10 : 0;
-  return { id, ...facts, flag: s?.flag || null, memo: s?.memo || '', manualHours: s?.manualHours || null, from: s?.from || '', friendMemo: s?.friendMemo || '', friendFlag: s?.friendFlag || null, visits, myScore, myParking: s?.myParking || null };
+  return { id, ...facts, flag: s?.flag || null, memo: s?.memo || '', manualHours: s?.manualHours || null, from: s?.from || '', friendMemo: s?.friendMemo || '', friendFlag: s?.friendFlag || null, visits, myScore, myParking: s?.myParking || null, tags: s?.tags || [] };
 }
 function upsertSaved(id, patch) {
   const base = getPlace(id);
   if (!base) return;
   const prev = state.saved[id] || { id, createdAt: Date.now(), refreshedAt: Date.now() };
   const next = { ...prev, ...pickFacts(base), ...patch, updatedAt: Date.now() };
-  if (!next.flag && !next.memo?.trim() && !next.manualHours && !next.from && !next.visits?.length && !next.myParking) delete state.saved[id];
+  if (!next.flag && !next.memo?.trim() && !next.manualHours && !next.from && !next.visits?.length && !next.myParking && !next.tags?.length) delete state.saved[id];
   else state.saved[id] = next;
   persist();
 }
@@ -162,6 +168,7 @@ function matchesFilters(p) {
   if (state.quick.walk10 && walkMin(haversine(refPoint(), p)) > 10) return false;
   if (state.quick.parking && !hasParking(p)) return false;
   if (state.quick.hot && !isHot(p)) return false;
+  for (const t of state.tagFilter) if (!p.tags?.includes(t)) return false;
   return true;
 }
 const SORTS = {
@@ -257,14 +264,14 @@ function itemHtml({ p, d, sp }) {
   return `<li class="item" data-id="${esc(p.id)}">
     <div class="item-icon">${icon}</div>
     <div class="body">
-      <div class="name">${esc(p.name)} <span class="cat">${esc(p.typeLabel || p.category || '')}</span>${isHot(p) ? '<span class="badge hot">🔥 핫플</span>' : ''}${hasParking(p) ? '<span class="badge park">🅿️</span>' : ''}</div>
+      <div class="name">${esc(p.name)} <span class="cat">${esc(p.typeLabel || p.category || '')}</span>${isHot(p) ? '<span class="badge hot">🔥 핫플</span>' : ''}${hasParking(p) ? '<span class="badge park">🅿️</span>' : ''}${(p.tags || []).map((t) => (TAGS[t] ? `<span class="badge tag">${TAGS[t].emoji} ${TAGS[t].label}</span>` : '')).join('')}</div>
       <div class="meta">
         ${p.rating ? `<span class="rating">★ ${p.rating.toFixed(1)}<small> (${p.ratingCount})</small></span>` : ''}
         ${p.price ? `<span>${priceText(p.price)}</span>` : ''}
         <span class="status ${st.code}">${esc(st.text)}</span>
       </div>
       <div class="meta"><span>📍${fmtDist(d)}</span><span>🚶${fmtMin(walkMin(d))}</span><span>🚗${fmtMin(carMin(d))}</span><small class="est">(예상)</small></div>
-      ${sp ? `<div class="friend-line">👤 ${esc(state.shared.from)}${ff ? ` · <b style="color:${ff.color}">${ff.emoji} ${ff.label}</b>` : ''}${sp.score ? ` · ★${sp.score}` : ''}${sp.parking === 'yes' ? ' · 🅿️ 주차 가능' : sp.parking === 'no' ? ' · 주차 불가' : ''}${sp.memo ? ` — ${esc(sp.memo)}` : ''}</div>` : ''}
+      ${sp ? `<div class="friend-line">👤 ${esc(state.shared.from)}${ff ? ` · <b style="color:${ff.color}">${ff.emoji} ${ff.label}</b>` : ''}${sp.score ? ` · ★${sp.score}` : ''}${(sp.tags || []).map((t) => ` · ${TAGS[t].emoji} ${TAGS[t].label}`).join('')}${sp.parking === 'yes' ? ' · 🅿️ 주차 가능' : sp.parking === 'no' ? ' · 주차 불가' : ''}${sp.memo ? ` — ${esc(sp.memo)}` : ''}</div>` : ''}
       ${flag ? `<div class="meta"><b style="color:${flag.color}">${flag.emoji} ${flag.label}</b>${p.from ? `<small>· 👤 ${esc(p.from)} 추천</small>` : ''}</div>` : ''}
       ${p.visits.length ? `<div class="meta"><span>🧾 ${p.visits.length}번 방문</span>${p.myScore ? `<span class="my-score">내 점수 ★${p.myScore}</span>` : ''}<small>최근 ${esc(p.visits[0].date.slice(5).replace('-', '/'))}</small></div>` : ''}
       ${p.memo ? `<div class="memo">📝 ${esc(p.memo)}</div>` : ''}
@@ -480,6 +487,9 @@ function renderDetail(id) {
       ${p.flag ? '<button class="clear" data-setflag="">깃발 빼기</button>' : ''}
     </div>
 
+    <h3>🏷️ 이런 자리에 좋아요</h3>
+    <div class="seg" id="tagSeg">${Object.entries(TAGS).map(([k, t]) => `<button data-tag="${k}" class="${p.tags.includes(k) ? 'active' : ''}">${t.emoji} ${t.label}</button>`).join('')}</div>
+
     <h3>🧾 방문 기록 ${p.visits.length ? `<small style="font-weight:400;color:var(--sub)">${p.visits.length}번${p.myScore ? ` · 평균 ★${p.myScore}` : ''}</small>` : ''}</h3>
     <ul class="visits">${p.visits.map((v, i) => `<li><div class="v-body"><b>${esc(v.date.replace(/-/g, '.'))}</b> ${v.score ? `<span class="my-score">${'★'.repeat(v.score)}</span>` : ''}<br>${v.menu ? esc(v.menu) : '<small>메뉴 없음</small>'}${v.price ? ` <small>· 1인 ${Number(v.price).toLocaleString('ko-KR')}원</small>` : ''}</div><button class="v-del" data-delvisit="${i}" aria-label="삭제">✕</button></li>`).join('')}</ul>
     <div class="visit-form">
@@ -515,6 +525,17 @@ function renderDetail(id) {
     $('#detail .status-big').before(again);
     $('#pickAgain').onclick = pickRandom;
   }
+  $('#tagSeg').onclick = (e) => {
+    const b = e.target.closest('button');
+    if (!b) return;
+    const cur = getPlace(id).tags;
+    const k = b.dataset.tag;
+    const tags = cur.includes(k) ? cur.filter((t) => t !== k) : [...cur, k];
+    upsertSaved(id, { tags });
+    toast(tags.includes(k) ? `${TAGS[k].emoji} '${TAGS[k].label}'에 좋은 곳으로 표시했어요` : `'${TAGS[k].label}' 표시를 뺐어요`);
+    renderDetail(id);
+    refresh();
+  };
   $('#parkSeg').onclick = (e) => {
     const b = e.target.closest('button');
     if (!b) return;
@@ -600,7 +621,7 @@ function pickRandom() {
   const ref = refPoint();
   const pool = new Map();
   for (const { p } of nearbyItems()) pool.set(p.id, p);
-  for (const p of savedItems().map((x) => x.p)) if (['want', 'great', 'again'].includes(p.flag)) pool.set(p.id, p);
+  for (const p of savedItems().map((x) => x.p)) if (state.tagFilter.size || ['want', 'great', 'again'].includes(p.flag)) pool.set(p.id, p);
   const maxWalk = state.quick.walk10 ? 10 : 20;
   let cands = [...pool.values()].filter((p) => !['never', 'meh'].includes(p.flag) && statusOf(p).code !== 'closed' && statusOf(p).code !== 'break');
   const near = cands.filter((p) => walkMin(haversine(ref, p)) <= maxWalk);
@@ -654,7 +675,7 @@ async function doShare(places, title) {
   if (r === 'copied') toast('링크를 복사했어요. 카톡에 붙여넣기 하세요 📋');
 }
 function shareSavedList() {
-  const places = savedItems().map((x) => x.p).filter((p) => p.flag || p.memo || p.visits.length || p.myParking);
+  const places = savedItems().map((x) => x.p).filter((p) => p.flag || p.memo || p.visits.length || p.myParking || p.tags.length);
   const title = state.flagFilter ? `'${FLAGS[state.flagFilter].label}' 리스트` : '맛집 리스트';
   doShare(places, title);
 }
@@ -664,10 +685,11 @@ function importShared() {
     if (state.saved[sp.id]) {
       Object.assign(state.saved[sp.id], { from: state.shared.from, friendMemo: sp.memo, friendFlag: sp.flag });
       if (sp.parking && !state.saved[sp.id].myParking) state.saved[sp.id].myParking = sp.parking;
+      if (sp.tags?.length) state.saved[sp.id].tags = [...new Set([...(state.saved[sp.id].tags || []), ...sp.tags])];
       continue;
     }
     state.saved[sp.id] = {
-      id: sp.id, ...pickFacts(getPlace(sp.id)), flag: sp.flag, memo: '', ...(sp.parking && { myParking: sp.parking }), from: state.shared.from, friendMemo: sp.memo, friendFlag: sp.flag,
+      id: sp.id, ...pickFacts(getPlace(sp.id)), flag: sp.flag, memo: '', ...(sp.parking && { myParking: sp.parking }), ...(sp.tags?.length && { tags: sp.tags }), from: state.shared.from, friendMemo: sp.memo, friendFlag: sp.flag,
       createdAt: Date.now(), updatedAt: Date.now(), refreshedAt: 0,
     };
     added++;
@@ -776,6 +798,12 @@ function bindUI() {
     const b = e.target.closest('button');
     if (!b) return;
     const k = b.dataset.q;
+    if (k.startsWith('tag:')) {
+      const t = k.slice(4);
+      if (state.tagFilter.has(t)) state.tagFilter.delete(t); else state.tagFilter.add(t);
+      b.classList.toggle('active', state.tagFilter.has(t));
+      return refresh();
+    }
     if (k === 'open') state.openOnly = !state.openOnly;
     else state.quick[k] = !state.quick[k];
     if (k === 'walk10' && state.quick.walk10 && !state.me) toast('내 위치를 못 찾아서 지도 가운데 기준으로 계산해요');

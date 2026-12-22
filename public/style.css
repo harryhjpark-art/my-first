@@ -190,3 +190,4 @@ textarea { width: 100%; min-height: 80px; border: 1px solid var(--line); border-
 .seg button { flex: 1; border: 1px solid var(--line); background: #fff; border-radius: 8px; padding: 7px; font-size: 13px; }
 .seg button.active { border-color: #2a62d9; background: #eaf1ff; color: #2a62d9; font-weight: 700; }
 .my-score { color: #f5a623; font-weight: 700; }
+.badge.tag { background: #fdeef6; color: #c2307a; }

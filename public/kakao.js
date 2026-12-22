@@ -93,10 +93,17 @@ export async function loadTiles(keys, { lat: TL, lng: TG }) {
   return { mode: 'kakao', tiles, errors };
 }
 
+// 먼저 지도 가운데 5km 안에서 찾고, 없으면 전국에서 가까운 지점 순으로 다시 찾음 (예: 능라도 → 능라도 강남점)
 export async function search(q, at) {
-  const { data } = await searchAll('keywordSearch', q, { location: new (k().LatLng)(at.lat, at.lng), radius: 5000, sort: k().services.SortBy.ACCURACY });
-  const food = data.filter((d) => ['FD6', 'CE7'].includes(d.category_group_code));
-  return { mode: 'kakao', places: (food.length ? food : data).map(normalizeKakao) };
+  const loc = new (k().LatLng)(at.lat, at.lng);
+  const pick = (data) => {
+    const food = data.filter((d) => ['FD6', 'CE7'].includes(d.category_group_code));
+    return (food.length ? food : data).map(normalizeKakao);
+  };
+  const near = pick((await searchAll('keywordSearch', q, { location: loc, radius: 5000, sort: k().services.SortBy.ACCURACY })).data);
+  if (near.length) return { mode: 'kakao', places: near };
+  const wide = pick((await searchAll('keywordSearch', q, { location: loc, sort: k().services.SortBy.DISTANCE })).data);
+  return { mode: 'kakao', places: wide, wide: true };
 }
 
 // 카카오는 id로 직접 조회하는 기능이 없어서, 이름으로 근처를 찾아 같은 id를 고릅니다

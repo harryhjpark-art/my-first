@@ -319,7 +319,7 @@ function itemHtml({ p, d, sp }) {
         ${p.price ? `<span>${priceText(p.price)}</span>` : ''}
         <span class="status ${st.code}">${esc(st.text)}</span>
       </div>
-      <div class="meta"><span>📍${fmtDist(d)}</span><span>🚶${fmtMin(walkMin(d))}</span><span>🚗${fmtMin(carMin(d))}</span><small class="est">(예상)</small></div>
+      <div class="meta"><span>📍${fmtDist(d)}</span>${d < 5000 ? `<span>🚶${fmtMin(walkMin(d))}</span>` : ''}<span>🚗${fmtMin(carMin(d))}</span><small class="est">(예상)</small></div>
       ${sp ? `<div class="friend-line">👤 ${esc(state.shared.from)}${ff ? ` · <b style="color:${ff.color}">${ff.emoji} ${ff.label}</b>` : ''}${sp.score ? ` · ★${sp.score}` : ''}${(sp.tags || []).map((t) => ` · ${TAGS[t].emoji} ${TAGS[t].label}`).join('')}${sp.parking === 'yes' ? ' · 🅿️ 주차 가능' : sp.parking === 'no' ? ' · 주차 불가' : ''}${sp.memo ? ` — ${esc(sp.memo)}` : ''}</div>` : ''}
       ${flag ? `<div class="meta"><b style="color:${flag.color}">${flag.emoji} ${flag.label}</b>${p.from ? `<small>· 👤 ${esc(p.from)} 추천</small>` : ''}</div>` : ''}
       ${p.visits.length ? `<div class="meta"><span>🧾 ${p.visits.length}번 방문</span>${p.myScore ? `<span class="my-score">내 점수 ★${p.myScore}</span>` : ''}<small>최근 ${esc(p.visits[0].date.slice(5).replace('-', '/'))}</small></div>` : ''}
@@ -345,7 +345,7 @@ function renderList() {
   if (state.tab === 'nearby') {
     items = nearbyItems();
     $('#nearbyCount').textContent = items.length || '';
-    if (state.search) $('#searchBanner span').textContent = `‘${state.search.q}’ 검색 결과 ${items.length}곳`;
+    if (state.search) $('#searchBanner span').textContent = `‘${state.search.q}’ ${state.search.wide ? '전국 ' : ''}검색 결과 ${items.length}곳${state.search.wide ? ' · 가까운 순' : ''}`;
     empty = state.hint || (state.loadError && !items.length ? `😢 식당 정보를 불러오지 못했어요<br><small>${esc(state.loadError)}</small><br><button id="retryLoad" class="share-btn" style="margin-top:10px">다시 시도</button>` : '') || (state.pendingTiles.size ? '맛집을 불러오는 중... 🍽️' : '이 근처에 조건에 맞는 곳이 없어요.<br>카테고리를 바꾸거나 지도를 움직여 보세요.');
   } else if (state.tab === 'saved') {
     renderFlagFilter();
@@ -722,8 +722,14 @@ async function runSearch(q) {
       state.places.set(p.id, p);
       syncSavedFacts(p);
     });
-    state.search = { q, ids: data.places.map((p) => p.id) };
-    if (data.places.length) state.map.fitBounds(data.places, mapPadding());
+    state.search = { q, ids: data.places.map((p) => p.id), wide: !!data.wide };
+    if (data.wide && data.places.length) {
+      // 전국 검색이면 가장 가까운 지점 몇 곳으로 지도 이동 (전국이 다 보이게 축소하지 않음)
+      const ref = refPoint();
+      const nearest = [...data.places].sort((a, b) => haversine(ref, a) - haversine(ref, b)).slice(0, 3);
+      state.map.fitBounds(nearest, mapPadding());
+      toast(`근처 5km에 없어서 전국에서 찾았어요 · 가장 가까운 곳 ${fmtDist(haversine(ref, nearest[0]))}`);
+    } else if (data.places.length) state.map.fitBounds(data.places, mapPadding());
   } catch (e) {
     toast(e.message);
   }
@@ -957,7 +963,7 @@ function bindUI() {
 
 // ---------- 자동 업데이트 ----------
 // 앱을 열거나 다시 볼 때 서버 버전(version.txt)과 비교해서 다르면 새로 불러옴. 배포할 때 둘 다 올릴 것
-const APP_VERSION = '2026-12-22.7'; // 자동 업데이트 확인용 (version.txt와 같게)
+const APP_VERSION = '2026-12-22.8'; // 자동 업데이트 확인용 (version.txt와 같게)
 const APP_LABEL = '콩쥬 콩순 맛집 V1'; // 화면에 보이는 이름과 버전
 async function checkUpdate() {
   try {

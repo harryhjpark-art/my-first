@@ -21,8 +21,8 @@ const FLAGS = {
 };
 // 이런 자리에 좋아요 (깃발과 따로, 여러 개 붙일 수 있음)
 const TAGS = {
-  date: { label: '데이트', emoji: '💑' },
-  client: { label: '고객식사', emoji: '🤝' },
+  date: { label: '데이트', emoji: '💑', color: '#e0559b' },
+  client: { label: '고객식사', emoji: '🤝', color: '#0f8b8d' },
 };
 const DEFAULT_CENTER = { lat: 37.5666, lng: 126.9784 }; // 위치 권한이 없을 때: 서울시청
 const STORE_KEY = 'matzip.saved.v2';
@@ -162,6 +162,20 @@ const isHot = (p) => !!p.rating && ((p.ratingCount >= 100 && p.rating >= 4.3) ||
 // 🅿️ 주차: 내가 표시한 게 우선, 없으면 구글 정보
 const hasParking = (p) => (p.myParking ? p.myParking === 'yes' : !!p.gParking?.length);
 
+// 내 깃발 탭 위쪽 필터: 깃발 종류 또는 'tag:date' 같은 상황 표시
+const passFlagFilter = (p) => {
+  const f = state.flagFilter;
+  if (!f) return true;
+  return f.startsWith('tag:') ? (p.tags || []).includes(f.slice(4)) : p.flag === f;
+};
+// 지도 깃발 + 옆에 상황 표시(💑 🤝)
+function savedMarkerHtml(s, sz) {
+  const tags = (s.tags || []).filter((t) => TAGS[t]);
+  const color = s.flag ? FLAGS[s.flag].color : TAGS[tags[0]]?.color || '#999';
+  if (!tags.length) return flagSvg(color, sz);
+  return `<div class="flag-wrap">${flagSvg(color, sz)}<span class="tag-pins">${tags.map((t) => `<i style="background:${TAGS[t].color}">${TAGS[t].emoji}</i>`).join('')}</span></div>`;
+}
+
 function matchesFilters(p) {
   if (state.category !== '전체' && p.category !== state.category) return false;
   if (state.openOnly && !statusOf(p).open) return false;
@@ -202,11 +216,11 @@ function syncMarkers() {
   }
   // 3) 내 깃발 (항상 위에)
   for (const s of Object.values(state.saved)) {
-    if (!s.flag) continue;
-    if (state.tab === 'saved' && state.flagFilter && s.flag !== state.flagFilter) continue;
+    if (!s.flag && !s.tags?.length) continue;
+    if (state.tab === 'saved' && !passFlagFilter(s)) continue;
     if (state.tab === 'shared' && want.has(s.id) && state.shared.places.some((x) => x.id === s.id)) continue;
     const sz = s.id === sel ? 1.35 : 1;
-    want.set(s.id, { html: flagSvg(FLAGS[s.flag].color, sz), anchor: flagAnchor(sz), z: s.id === sel ? 330 : 80 });
+    want.set(s.id, { html: savedMarkerHtml(s, sz), anchor: flagAnchor(sz), z: s.id === sel ? 330 : 80 });
   }
 
   for (const [id, m] of state.markers) {
@@ -245,7 +259,7 @@ function savedItems() {
   const ref = refPoint();
   const items = Object.keys(state.saved)
     .map(getPlace)
-    .filter((p) => (!state.flagFilter || p.flag === state.flagFilter) && matchesFilters(p))
+    .filter((p) => passFlagFilter(p) && matchesFilters(p))
     .map((p) => ({ p, d: haversine(ref, p) }));
   return sortItems(items);
 }
@@ -260,7 +274,7 @@ function itemHtml({ p, d, sp }) {
   const st = statusOf(p);
   const flag = p.flag ? FLAGS[p.flag] : null;
   const ff = sp?.flag ? FLAGS[sp.flag] : null;
-  const icon = ff && !flag ? flagSvg(ff.color, 0.8, true) : flag ? flagSvg(flag.color, 0.8) : `<span class="item-emoji">${EMOJI[p.category] || '🍽️'}</span>`;
+  const icon = ff && !flag ? flagSvg(ff.color, 0.8, true) : flag || p.tags?.length ? savedMarkerHtml(p, 0.8) : `<span class="item-emoji">${EMOJI[p.category] || '🍽️'}</span>`;
   return `<li class="item" data-id="${esc(p.id)}">
     <div class="item-icon">${icon}</div>
     <div class="body">
@@ -286,6 +300,7 @@ function renderList() {
   if (state.shared) $('#tabShared').textContent = `🎁 ${state.shared.from}`;
   document.querySelectorAll('.tabs button').forEach((b) => b.classList.toggle('active', b.dataset.tab === state.tab));
   $('#flagFilter').hidden = state.tab !== 'saved';
+  document.body.classList.toggle('tab-saved', state.tab === 'saved');
   $('#savedTools').hidden = state.tab !== 'saved';
   $('#sharedBanner').hidden = state.tab !== 'shared';
   $('#searchBanner').hidden = !(state.tab === 'nearby' && state.search);
@@ -315,9 +330,14 @@ function renderList() {
 
 function renderFlagFilter() {
   const counts = {};
-  Object.values(state.saved).forEach((s) => s.flag && (counts[s.flag] = (counts[s.flag] || 0) + 1));
+  Object.values(state.saved).forEach((s) => {
+    if (s.flag) counts[s.flag] = (counts[s.flag] || 0) + 1;
+    (s.tags || []).forEach((t) => (counts[`tag:${t}`] = (counts[`tag:${t}`] || 0) + 1));
+  });
+  // 상황 표시(데이트, 고객식사)를 앞쪽에: 누르면 그곳들만 가까운 순으로
   $('#flagFilter').innerHTML =
     `<button data-flag="" class="${!state.flagFilter ? 'active' : ''}">전체</button>` +
+    Object.entries(TAGS).map(([k, t]) => `<button data-flag="tag:${k}" class="tagf ${state.flagFilter === `tag:${k}` ? 'active' : ''}" style="--c:${t.color}">${t.emoji} ${t.label} ${counts[`tag:${k}`] || 0}</button>`).join('') +
     Object.entries(FLAGS).map(([k, f]) => `<button data-flag="${k}" class="${state.flagFilter === k ? 'active' : ''}">${flagSvg(f.color, 0.5)} ${f.label} ${counts[k] || 0}</button>`).join('');
 }
 
@@ -486,9 +506,8 @@ function renderDetail(id) {
       ${Object.entries(FLAGS).map(([k, f]) => `<button data-setflag="${k}" class="${p.flag === k ? 'active' : ''}" style="--c:${f.color}">${flagSvg(f.color, 0.6)} ${f.label}</button>`).join('')}
       ${p.flag ? '<button class="clear" data-setflag="">깃발 빼기</button>' : ''}
     </div>
-
-    <h3>🏷️ 이런 자리에 좋아요</h3>
-    <div class="seg" id="tagSeg">${Object.entries(TAGS).map(([k, t]) => `<button data-tag="${k}" class="${p.tags.includes(k) ? 'active' : ''}">${t.emoji} ${t.label}</button>`).join('')}</div>
+    <div class="hint" style="margin-top:10px">＋ 깃발과 함께 표시 (둘 다 가능)</div>
+    <div class="flags" id="tagSeg">${Object.entries(TAGS).map(([k, t]) => `<button data-tag="${k}" class="${p.tags.includes(k) ? 'active' : ''}" style="--c:${t.color}"><span class="tag-ico" style="background:${t.color}">${t.emoji}</span> ${t.label}${p.tags.includes(k) ? ' ✓' : ''}</button>`).join('')}</div>
 
     <h3>🧾 방문 기록 ${p.visits.length ? `<small style="font-weight:400;color:var(--sub)">${p.visits.length}번${p.myScore ? ` · 평균 ★${p.myScore}` : ''}</small>` : ''}</h3>
     <ul class="visits">${p.visits.map((v, i) => `<li><div class="v-body"><b>${esc(v.date.replace(/-/g, '.'))}</b> ${v.score ? `<span class="my-score">${'★'.repeat(v.score)}</span>` : ''}<br>${v.menu ? esc(v.menu) : '<small>메뉴 없음</small>'}${v.price ? ` <small>· 1인 ${Number(v.price).toLocaleString('ko-KR')}원</small>` : ''}</div><button class="v-del" data-delvisit="${i}" aria-label="삭제">✕</button></li>`).join('')}</ul>
@@ -677,7 +696,8 @@ async function doShare(places, title) {
 }
 function shareSavedList() {
   const places = savedItems().map((x) => x.p).filter((p) => p.flag || p.memo || p.visits.length || p.myParking || p.tags.length);
-  const title = state.flagFilter ? `'${FLAGS[state.flagFilter].label}' 리스트` : '맛집 리스트';
+  const f = state.flagFilter;
+  const title = !f ? '맛집 리스트' : f.startsWith('tag:') ? `'${TAGS[f.slice(4)].label}' 리스트` : `'${FLAGS[f].label}' 리스트`;
   doShare(places, title);
 }
 function importShared() {
@@ -803,6 +823,7 @@ function bindUI() {
     if (!b) return;
     state.flagFilter = b.dataset.flag || null;
     refresh();
+    $('#list').scrollTop = 0;
   };
   $('#shareList').onclick = shareSavedList;
   $('#importShared').onclick = importShared;
@@ -878,7 +899,7 @@ function bindUI() {
 
 // ---------- 자동 업데이트 ----------
 // 앱을 열거나 다시 볼 때 서버 버전(version.txt)과 비교해서 다르면 새로 불러옴. 배포할 때 둘 다 올릴 것
-const APP_VERSION = '2026-12-22.1';
+const APP_VERSION = '2026-12-22.2';
 async function checkUpdate() {
   try {
     const v = (await (await fetch(`version.txt?t=${Date.now()}`, { cache: 'no-store' })).text()).trim();

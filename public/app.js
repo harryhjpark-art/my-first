@@ -148,6 +148,63 @@ function saveGCache() {
 const googleFacts = (g) => g && { rating: g.rating, ratingCount: g.ratingCount, price: g.price, hours: g.hours, gParking: g.gParking, googleUrl: g.googleUrl, ...(g.phone && { phone: g.phone }) };
 const withGoogle = (kp, hit) => ({ ...kp, ...(hit?.facts || {}), googleChecked: true, source: 'kakao' });
 // 목록을 불러올 때: 예전에 찾아둔 정보가 있으면 구글 안 부르고 바로 붙임
+// 3) 카카오로 바꾸기 전에 꽂은 깃발(구글 가게)을 같은 카카오 가게로 옮겨서 하나로 합침
+function adoptOldSaved(kp) {
+  if (!isHybrid() || state.saved[kp.id]) return;
+  for (const s of Object.values(state.saved)) {
+    if (/^(kakao|osm|demo)_/.test(s.id) || s.lat == null) continue;
+    if (haversine(s, kp) > 80 || !gweb.sameName(s.name, kp.name)) continue;
+    const oldId = s.id;
+    state.saved[kp.id] = { ...s, id: kp.id, googleId: oldId, kakaoUrl: kp.kakaoUrl, googleChecked: true };
+    delete state.saved[oldId];
+    gcache[kp.id] ||= { gid: oldId, at: 0, facts: null }; // 다음 갱신 때 구글 가게를 이름 검색 없이 바로 조회
+    saveGCache();
+    persist();
+    if (state.selectedId === oldId) state.selectedId = kp.id;
+    return;
+  }
+}
+// 카카오에서 받은 가게를 목록에 넣기 (저장해둔 구글 정보 붙이기 + 예전 깃발 합치기)
+function ingest(raw) {
+  const prev = state.places.get(raw.id);
+  const p = isHybrid() ? (prev?.googleChecked ? prev : applyGCache(raw)) : raw;
+  if (isHybrid()) adoptOldSaved(p);
+  state.places.set(p.id, p);
+  syncSavedFacts(p);
+}
+
+// 4) 화면 가운데(내 위치) 가까운 가게 몇 곳은 영업시간을 미리 가져옴 (하루 10곳까지)
+const PREFETCH_PER_DAY = 10;
+let prefetching = false;
+async function prefetchNearby() {
+  if (!isHybrid() || prefetching) return;
+  const today = new Date().toLocaleDateString('sv');
+  let u;
+  try { u = JSON.parse(localStorage.getItem('matzip.gpre')) || {}; } catch { u = {}; }
+  if (u.day !== today) u = { day: today, count: 0 };
+  const left = PREFETCH_PER_DAY - u.count;
+  if (left <= 0) return;
+  const ref = refPoint();
+  const b = state.map.getBounds();
+  const todo = [...state.places.values()]
+    .filter((p) => p.source === 'kakao' && !getPlace(p.id).googleChecked && !state.gFailed.has(p.id) && inBounds(p, b))
+    .sort((a, c) => haversine(ref, a) - haversine(ref, c))
+    .slice(0, left);
+  if (!todo.length) return;
+  prefetching = true;
+  for (const p of todo) {
+    try {
+      u.count++;
+      localStorage.setItem('matzip.gpre', JSON.stringify(u));
+      const { place } = await enrichKakao(p.id);
+      state.places.set(place.id, place);
+      syncSavedFacts(place);
+    } catch { break; }
+  }
+  prefetching = false;
+  refresh();
+}
+
 function applyGCache(p) {
   const hit = gcache[p.id];
   return hit && Date.now() - hit.at < GCACHE_DAYS * 864e5 ? withGoogle(p, hit) : p;
@@ -416,12 +473,7 @@ async function loadVisibleTiles() {
       $('#modeNote').textContent = { demo: '⚠️ 데모 데이터', free: '무료 지도 데이터 (OpenStreetMap)', kakao: '카카오맵 데이터', google: '구글 지도 데이터 · 영업시간 자동' }[isHybrid() ? 'hybrid' : data.mode] || (isHybrid() ? '카카오 목록 · 누르면 구글 영업시간' : '');
       for (const [k, places] of Object.entries(data.tiles)) {
         state.loadedTiles.add(k);
-        for (const raw of places) {
-          const prev = state.places.get(raw.id);
-          const p = isHybrid() ? (prev?.googleChecked ? prev : applyGCache(raw)) : raw;
-          state.places.set(p.id, p);
-          syncSavedFacts(p);
-        }
+        for (const raw of places) ingest(raw);
       }
       state.loadError = '';
       if (data.errors?.length) toast(data.errors[0]);
@@ -432,6 +484,7 @@ async function loadVisibleTiles() {
     }
     refresh();
   }
+  prefetchNearby();
 }
 
 // ---------- 상세 ----------
@@ -690,7 +743,8 @@ function closeDetail() {
 
 // ---------- 🎲 오늘 뭐 먹지 ----------
 // 지금 영업 중이고 가까운 곳 중에서 랜덤. 핫플, '가보고 싶음', '정말 맛있음/또 오고 싶음'은 더 잘 뽑힘
-function pickRandom() {
+async function pickRandom() {
+  if (picking) return;
   const ref = refPoint();
   const pool = new Map();
   for (const { p } of nearbyItems()) pool.set(p.id, p);
@@ -701,13 +755,37 @@ function pickRandom() {
   if (near.length) cands = near;
   if (state.selectedId && cands.length > 1) cands = cands.filter((p) => p.id !== state.selectedId);
   if (!cands.length) return toast('지금 고를 만한 곳이 없어요. 필터를 풀거나 지도를 움직여 보세요');
-  const weight = (p) => (statusOf(p).open ? 1 : 0.3) * (isHot(p) ? 3 : 1) * (p.flag === 'want' ? 3 : ['great', 'again'].includes(p.flag) ? 2.5 : 1);
-  let r = Math.random() * cands.reduce((a, p) => a + weight(p), 0);
-  const pick = cands.find((p) => (r -= weight(p)) <= 0) || cands[cands.length - 1];
-  state.picked = true;
-  openDetail(pick.id, true);
-  toast(`🎲 오늘은 여기 어때요? ${isHot(pick) ? '🔥 ' : ''}${pick.name}`);
+  // 영업시간을 모르는 곳(카카오)은 뽑은 뒤 확인하므로 비중을 깎지 않음
+  const unchecked = (p) => isHybrid() && p.id.startsWith('kakao_') && !p.googleChecked && !state.gFailed.has(p.id);
+  const weight = (p) => (statusOf(p).open || unchecked(p) ? 1 : 0.3) * (isHot(p) ? 3 : 1) * (p.flag === 'want' ? 3 : ['great', 'again'].includes(p.flag) ? 2.5 : 1);
+  picking = true;
+  try {
+    for (let tries = 0; tries < 5 && cands.length; tries++) {
+      let r = Math.random() * cands.reduce((a, p) => a + weight(p), 0);
+      let pick = cands.find((p) => (r -= weight(p)) <= 0) || cands[cands.length - 1];
+      if (unchecked(pick)) {
+        toast(`🎲 ${pick.name} 영업시간 확인 중…`);
+        try {
+          const { place } = await enrichKakao(pick.id);
+          state.places.set(place.id, place);
+          syncSavedFacts(place);
+          pick = getPlace(place.id);
+        } catch { /* 한도 초과 등: 확인 못 해도 그대로 추천 */ }
+        const code = statusOf(pick).code;
+        if (code === 'closed' || code === 'break') { cands = cands.filter((p) => p.id !== pick.id); continue; }
+      }
+      state.picked = true;
+      openDetail(pick.id, true);
+      refresh();
+      toast(`🎲 오늘은 여기 어때요? ${isHot(pick) ? '🔥 ' : ''}${pick.name}`);
+      return;
+    }
+    toast('지금 문 연 곳을 못 찾았어요. 지도를 움직여 다시 해보세요');
+  } finally {
+    picking = false;
+  }
 }
+let picking = false;
 
 // ---------- 검색 ----------
 async function runSearch(q) {
@@ -717,12 +795,7 @@ async function runSearch(q) {
   $('#list').innerHTML = '<li class="empty">검색 중... 🔎</li>';
   try {
     const data = await backend.search(q, state.map.getCenter());
-    data.places.forEach((raw) => {
-      const prev = state.places.get(raw.id);
-      const p = isHybrid() ? (prev?.googleChecked ? prev : applyGCache(raw)) : raw;
-      state.places.set(p.id, p);
-      syncSavedFacts(p);
-    });
+    data.places.forEach(ingest);
     state.search = { q, ids: data.places.map((p) => p.id), wide: !!data.wide };
     if (data.wide && data.places.length) {
       // 전국 검색이면 가장 가까운 지점 몇 곳으로 지도 이동 (전국이 다 보이게 축소하지 않음)
@@ -964,7 +1037,7 @@ function bindUI() {
 
 // ---------- 자동 업데이트 ----------
 // 앱을 열거나 다시 볼 때 서버 버전(version.txt)과 비교해서 다르면 새로 불러옴. 배포할 때 둘 다 올릴 것
-const APP_VERSION = '2026-12-22.9'; // 자동 업데이트 확인용 (version.txt와 같게)
+const APP_VERSION = '2026-12-22.10'; // 자동 업데이트 확인용 (version.txt와 같게)
 const APP_LABEL = '콩쥬 콩순 맛집 V1'; // 화면에 보이는 이름과 버전
 async function checkUpdate() {
   try {

@@ -131,7 +131,7 @@ export async function details(id) {
 // 카카오에서 찾은 가게를 구글에서 찾아 영업시간·평점을 붙임 (가게를 눌렀을 때만 1번)
 // knownId: 예전에 찾아둔 구글 가게 id가 있으면 바로 조회
 const squash = (s) => (s || '').toLowerCase().replace(/\s|\(.*?\)|본점|점$/g, '');
-function sameName(a, b) {
+export function sameName(a, b) {
   const x = squash(a), y = squash(b);
   if (!x || !y) return false;
   return x.includes(y) || y.includes(x) || x.slice(0, 3) === y.slice(0, 3);

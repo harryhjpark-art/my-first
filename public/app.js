@@ -772,7 +772,8 @@ async function pickRandom() {
           pick = getPlace(place.id);
         } catch { /* 한도 초과 등: 확인 못 해도 그대로 추천 */ }
         const code = statusOf(pick).code;
-        if (code === 'closed' || code === 'break') { cands = cands.filter((p) => p.id !== pick.id); continue; }
+        // 닫았으면 다시 뽑기. 구글에 영업시간이 없는 곳도 처음 두 번은 다시 뽑아서 문 연 게 확실한 곳을 우선
+        if (code === 'closed' || code === 'break' || (code === 'unknown' && tries < 2)) { cands = cands.filter((p) => p.id !== pick.id); continue; }
       }
       state.picked = true;
       openDetail(pick.id, true);
@@ -1037,7 +1038,7 @@ function bindUI() {
 
 // ---------- 자동 업데이트 ----------
 // 앱을 열거나 다시 볼 때 서버 버전(version.txt)과 비교해서 다르면 새로 불러옴. 배포할 때 둘 다 올릴 것
-const APP_VERSION = '2026-12-22.11'; // 자동 업데이트 확인용 (version.txt와 같게)
+const APP_VERSION = '2026-12-22.12'; // 자동 업데이트 확인용 (version.txt와 같게)
 const APP_LABEL = '콩쥬 콩순 맛집 V1'; // 화면에 보이는 이름과 버전
 async function checkUpdate() {
   try {

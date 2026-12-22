@@ -141,7 +141,7 @@ const refPoint = () => state.me || state.map.getCenter();
 
 function renderClock() {
   const n = new Date();
-  $('#clock').textContent = `${n.getMonth() + 1}/${n.getDate()}(${DAYS[n.getDay()]}) ${String(n.getHours()).padStart(2, '0')}:${String(n.getMinutes()).padStart(2, '0')} 기준`;
+  $('#clock').textContent = `${n.getMonth() + 1}/${n.getDate()}(${DAYS[n.getDay()]}) ${String(n.getHours()).padStart(2, '0')}:${String(n.getMinutes()).padStart(2, '0')} 기준 · v${APP_VERSION.slice(5)}`;
 }
 
 // ---------- 마커 ----------
@@ -876,8 +876,26 @@ function bindUI() {
   setInterval(() => { renderClock(); refresh(); }, 60000);
 }
 
+// ---------- 자동 업데이트 ----------
+// 앱을 열거나 다시 볼 때 서버 버전(version.txt)과 비교해서 다르면 새로 불러옴. 배포할 때 둘 다 올릴 것
+const APP_VERSION = '2026-12-22.1';
+async function checkUpdate() {
+  try {
+    const v = (await (await fetch(`version.txt?t=${Date.now()}`, { cache: 'no-store' })).text()).trim();
+    if (!v || v === APP_VERSION || sessionStorage.getItem('matzip.reloaded') === v) return;
+    sessionStorage.setItem('matzip.reloaded', v); // 무한 새로고침 방지
+    location.reload();
+  } catch { /* 인터넷 안 되면 그냥 사용 */ }
+}
+function startAutoUpdate() {
+  if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+  checkUpdate();
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') checkUpdate(); });
+}
+
 // ---------- 시작 ----------
 (async function init() {
+  startAutoUpdate();
   renderClock();
   // 서버가 없으면(GitHub Pages 등) 무료 모드
   state.config = await api('api/config').catch(() => ({ places: 'free', route: 'free', tile: { lat: 0.004, lng: 0.005 } }));

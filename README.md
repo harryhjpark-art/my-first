@@ -88,3 +88,8 @@ index.html         GitHub Pages 첫 화면 → public/ 으로 이동
 test/              영업시간 테스트
 render.yaml        Render 배포 설정
 ```
+
+## 배포할 때 (자동 업데이트)
+`public/version.txt`와 `public/app.js`의 `APP_VERSION`을 같은 새 값으로 바꿔서 올리면,
+홈 화면 앱이 열리거나 다시 화면에 나올 때 알아서 새 버전을 불러옵니다.
+`public/sw.js`가 항상 서버의 최신 파일을 먼저 받아오고, 인터넷이 안 될 때만 저장본을 씁니다.

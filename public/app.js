@@ -640,6 +640,7 @@ function pickRandom() {
 async function runSearch(q) {
   if (!q) return clearSearch();
   state.tab = 'nearby';
+  if (sheetMode() === 'collapsed') setSheet('normal');
   $('#list').innerHTML = '<li class="empty">검색 중... 🔎</li>';
   try {
     const data = await backend.search(q, state.map.getCenter());
@@ -753,6 +754,17 @@ function startLocation() {
   );
 }
 
+// ---------- 아래 목록 높이 ----------
+const sheetMode = () => ($('#sheet').classList.contains('collapsed') ? 'collapsed' : $('#sheet').classList.contains('expanded') ? 'expanded' : 'normal');
+function setSheet(mode) {
+  const sh = $('#sheet');
+  sh.classList.toggle('collapsed', mode === 'collapsed');
+  sh.classList.toggle('expanded', mode === 'expanded');
+  document.body.classList.toggle('sheet-collapsed', mode === 'collapsed');
+  document.body.classList.toggle('sheet-expanded', mode === 'expanded');
+  $('#sheetToggle').textContent = mode === 'collapsed' ? '▲ 목록 보기' : '▼ 지도 크게';
+}
+
 // ---------- 기타 UI ----------
 let toastTimer;
 function toast(msg) {
@@ -782,6 +794,7 @@ function bindUI() {
     const b = e.target.closest('button');
     if (!b) return;
     state.tab = b.dataset.tab;
+    if (sheetMode() === 'collapsed') setSheet('normal');
     if (state.tab === 'shared') state.map.fitBounds(state.shared.places, mapPadding());
     refresh();
   };
@@ -817,12 +830,24 @@ function bindUI() {
     const li = e.target.closest('.item');
     if (li) openDetail(li.dataset.id);
   };
-  $('#sheetHandle').onclick = () => {
-    const s = $('#sheet');
-    if (s.classList.contains('expanded')) { s.classList.remove('expanded'); s.classList.add('collapsed'); }
-    else if (s.classList.contains('collapsed')) s.classList.remove('collapsed');
-    else s.classList.add('expanded');
-  };
+  // 아래 목록: 손잡이를 아래로 밀면 내려가서 지도가 크게, 위로 밀면 올라옴 (버튼으로도 가능)
+  $('#sheetToggle').onclick = (e) => { e.stopPropagation(); setSheet(sheetMode() === 'collapsed' ? 'normal' : 'collapsed'); };
+  $('#sheetHandle').onclick = () => setSheet({ collapsed: 'normal', normal: 'expanded', expanded: 'normal' }[sheetMode()]);
+  let startY = null;
+  const top = document.querySelector('#sheet');
+  top.addEventListener('touchstart', (e) => {
+    // 손잡이·탭 줄에서 시작한 밀기만 (목록 스크롤은 그대로)
+    startY = e.target.closest('.sheet-top, .tabs') ? e.touches[0].clientY : null;
+  }, { passive: true });
+  top.addEventListener('touchend', (e) => {
+    if (startY == null) return;
+    const dy = e.changedTouches[0].clientY - startY;
+    startY = null;
+    if (Math.abs(dy) < 30) return;
+    const order = ['collapsed', 'normal', 'expanded'];
+    const i = order.indexOf(sheetMode()) + (dy > 0 ? -1 : 1);
+    setSheet(order[Math.max(0, Math.min(2, i))]);
+  });
   state.map.onIdle(() => {
     $('#map').classList.toggle('labels', state.map.getZoom() >= 17);
     onMapIdle();

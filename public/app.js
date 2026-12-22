@@ -170,7 +170,8 @@ function haversine(a, b) {
 }
 const fmtDist = (m) => (m < 1000 ? `${Math.round(m)}m` : `${(m / 1000).toFixed(1)}km`);
 const walkMin = (m) => Math.max(1, Math.round((m * 1.3) / 75));
-const carMin = (m) => Math.max(1, Math.round((m * 1.4) / 333 + 3));
+// 시내(20km까지)는 시속 약 20km, 그 너머는 고속도로 기준 시속 약 70km로 예상
+const carMin = (m) => Math.max(1, Math.round(m <= 20000 ? (m * 1.4) / 333 + 3 : (20000 * 1.4) / 333 + 3 + ((m - 20000) * 1.25) / 1170));
 const fmtMin = (min) => (min < 60 ? `${min}분` : `${Math.floor(min / 60)}시간${min % 60 ? ` ${min % 60}분` : ''}`);
 const refPoint = () => state.me || state.map.getCenter();
 
@@ -963,7 +964,7 @@ function bindUI() {
 
 // ---------- 자동 업데이트 ----------
 // 앱을 열거나 다시 볼 때 서버 버전(version.txt)과 비교해서 다르면 새로 불러옴. 배포할 때 둘 다 올릴 것
-const APP_VERSION = '2026-12-22.8'; // 자동 업데이트 확인용 (version.txt와 같게)
+const APP_VERSION = '2026-12-22.9'; // 자동 업데이트 확인용 (version.txt와 같게)
 const APP_LABEL = '콩쥬 콩순 맛집 V1'; // 화면에 보이는 이름과 버전
 async function checkUpdate() {
   try {

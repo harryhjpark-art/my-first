@@ -1,4 +1,4 @@
-import { createMap } from './map.js';
+import { createMap, loadKakao } from './map.js';
 import { DAYS, openStatus, fromSimple } from './hours.js';
 import { encodeShare, decodeShare, shareLink } from './share.js';
 import * as free from './free.js';
@@ -56,7 +56,8 @@ const state = {
   clearRoute: null,
   lastRoute: null, // { id, from, r } 상세를 다시 그려도 실제 경로 시간 유지
   hint: '',
-  loadError: '', // 식당 불러오기 실패 이유 (목록에 보여줌)
+  loadError: '',
+  gFailed: new Set(), // 이번에 구글 조회를 못 한 가게 (한도 초과 등) → 다음에 앱 열면 다시 시도 // 식당 불러오기 실패 이유 (목록에 보여줌)
 };
 
 const $ = (s) => document.querySelector(s);
@@ -65,17 +66,20 @@ const esc = (s = '') => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<
 const isFree = () => state.config.places === 'free';
 const isGWeb = () => state.config.places === 'google' && state.config.googleWeb; // 서버 없이 브라우저에서 구글
 const isKakao = () => state.config.places === 'kakao';
+// 혼합: 식당 목록·검색은 카카오(무료), 가게를 누르면 그때만 구글에서 영업시간·평점
+const isHybrid = () => state.config.places === 'hybrid';
+const kakaoList = () => isKakao() || isHybrid();
 const backend = {
-  tiles: (keys) => (isGWeb() ? gweb.loadTiles(keys, state.config.tile) : isKakao() ? kakao.loadTiles(keys, state.config.tile) : isFree() ? free.loadTiles(keys, state.config.tile) : api(`api/tiles?tiles=${keys.join(',')}`)),
-  search: (q, at) => (isGWeb() ? gweb.search(q, at) : isKakao() ? kakao.search(q, at) : isFree() ? free.search(q, at) : api(`api/search?q=${encodeURIComponent(q)}&at=${at.lat},${at.lng}`)),
-  details: (id) => (isGWeb() && !/^(kakao|osm|demo)_/.test(id) ? gweb.details(id) : id.startsWith('kakao_') ? kakao.details(id, getPlace(id)) : id.startsWith('osm_') ? free.details(id) : api(`api/place?id=${encodeURIComponent(id)}`)),
+  tiles: (keys) => (isHybrid() ? kakao.loadTiles(keys, state.config.tile) : isGWeb() ? gweb.loadTiles(keys, state.config.tile) : isKakao() ? kakao.loadTiles(keys, state.config.tile) : isFree() ? free.loadTiles(keys, state.config.tile) : api(`api/tiles?tiles=${keys.join(',')}`)),
+  search: (q, at) => (isHybrid() ? kakao.search(q, at) : isGWeb() ? gweb.search(q, at) : isKakao() ? kakao.search(q, at) : isFree() ? free.search(q, at) : api(`api/search?q=${encodeURIComponent(q)}&at=${at.lat},${at.lng}`)),
+  details: (id) => (isHybrid() && id.startsWith('kakao_') ? enrichKakao(id) : (isGWeb() || isHybrid()) && !/^(kakao|osm|demo)_/.test(id) ? gweb.details(id) : id.startsWith('kakao_') ? kakao.details(id, getPlace(id)) : id.startsWith('osm_') ? free.details(id) : api(`api/place?id=${encodeURIComponent(id)}`)),
   route: (from, to) => {
     if (['tmap', 'naver', 'demo'].includes(state.config.route)) return api(`api/route?from=${from.lat},${from.lng}&to=${to.lat},${to.lng}`);
     const d = haversine(from, to);
     return free.route(from, to, { walk: { minutes: walkMin(d), source: 'estimate' }, car: { minutes: carMin(d), source: 'estimate' } });
   },
 };
-const canRefresh = (id) => (id.startsWith('kakao_') ? isKakao() : !id.startsWith('demo_') && (id.startsWith('osm_') || state.config.places === 'google'));
+const canRefresh = (id) => (id.startsWith('kakao_') ? kakaoList() : !id.startsWith('demo_') && (id.startsWith('osm_') || state.config.places === 'google'));
 const api = async (url) => {
   const res = await fetch(url);
   const data = await res.json().catch(() => ({}));
@@ -93,7 +97,7 @@ function loadSaved() {
 }
 const persist = () => localStorage.setItem(STORE_KEY, JSON.stringify(state.saved));
 
-const FACT_FIELDS = ['name', 'category', 'typeLabel', 'address', 'fullAddress', 'phone', 'lat', 'lng', 'googleUrl', 'kakaoUrl', 'rating', 'ratingCount', 'price', 'hours', 'source', 'gParking'];
+const FACT_FIELDS = ['googleChecked', 'name', 'category', 'typeLabel', 'address', 'fullAddress', 'phone', 'lat', 'lng', 'googleUrl', 'kakaoUrl', 'rating', 'ratingCount', 'price', 'hours', 'source', 'gParking'];
 const pickFacts = (p) => Object.fromEntries(FACT_FIELDS.filter((k) => p[k] !== undefined).map((k) => [k, p[k]]));
 
 function getPlace(id) {
@@ -125,7 +129,38 @@ function syncSavedFacts(place) {
 }
 
 const periodsOf = (p) => (p?.manualHours ? fromSimple(p.manualHours) : p?.hours?.periods || []);
-const statusOf = (p) => openStatus(periodsOf(p));
+const statusOf = (p) => {
+  if (isHybrid() && p?.source === 'kakao' && !p.googleChecked && !p.manualHours && !p.hours) return { code: 'unknown', text: '눌러서 영업시간 보기', open: null };
+  return openStatus(periodsOf(p));
+};
+
+// ---------- 카카오 가게 + 구글 영업시간 (혼합) ----------
+// 한 번 찾은 구글 정보는 3일 동안 이 기기에 저장 → 같은 가게를 다시 눌러도 구글을 안 부름
+const GCACHE_KEY = 'matzip.gcache';
+const GCACHE_DAYS = 3;
+const loadGCache = () => { try { return JSON.parse(localStorage.getItem(GCACHE_KEY)) || {}; } catch { return {}; } };
+const gcache = loadGCache();
+function saveGCache() {
+  const ids = Object.keys(gcache);
+  if (ids.length > 600) ids.sort((a, b) => gcache[a].at - gcache[b].at).slice(0, ids.length - 600).forEach((k) => delete gcache[k]);
+  try { localStorage.setItem(GCACHE_KEY, JSON.stringify(gcache)); } catch { /* 공간 부족이면 저장 안 함 */ }
+}
+const googleFacts = (g) => g && { rating: g.rating, ratingCount: g.ratingCount, price: g.price, hours: g.hours, gParking: g.gParking, googleUrl: g.googleUrl, ...(g.phone && { phone: g.phone }) };
+const withGoogle = (kp, hit) => ({ ...kp, ...(hit?.facts || {}), googleChecked: true, source: 'kakao' });
+// 목록을 불러올 때: 예전에 찾아둔 정보가 있으면 구글 안 부르고 바로 붙임
+function applyGCache(p) {
+  const hit = gcache[p.id];
+  return hit && Date.now() - hit.at < GCACHE_DAYS * 864e5 ? withGoogle(p, hit) : p;
+}
+async function enrichKakao(id) {
+  const base = state.places.get(id) || getPlace(id);
+  const hit = gcache[id];
+  if (hit && Date.now() - hit.at < GCACHE_DAYS * 864e5) return { place: withGoogle(base, hit) };
+  const g = await gweb.match(base, hit?.gid);
+  gcache[id] = { gid: g?.id || hit?.gid || null, at: Date.now(), facts: googleFacts(g) };
+  saveGCache();
+  return { place: withGoogle(base, gcache[id]) };
+}
 
 // ---------- 거리 / 시간 ----------
 function haversine(a, b) {
@@ -377,10 +412,15 @@ async function loadVisibleTiles() {
     renderList();
     try {
       const data = await backend.tiles(batch);
-      $('#modeNote').textContent = { demo: '⚠️ 데모 데이터', free: '무료 지도 데이터 (OpenStreetMap)', kakao: '카카오맵 데이터', google: '구글 지도 데이터 · 영업시간 자동' }[data.mode] || '';
+      $('#modeNote').textContent = { demo: '⚠️ 데모 데이터', free: '무료 지도 데이터 (OpenStreetMap)', kakao: '카카오맵 데이터', google: '구글 지도 데이터 · 영업시간 자동' }[isHybrid() ? 'hybrid' : data.mode] || (isHybrid() ? '카카오 목록 · 누르면 구글 영업시간' : '');
       for (const [k, places] of Object.entries(data.tiles)) {
         state.loadedTiles.add(k);
-        for (const p of places) { state.places.set(p.id, p); syncSavedFacts(p); }
+        for (const raw of places) {
+          const prev = state.places.get(raw.id);
+          const p = isHybrid() ? (prev?.googleChecked ? prev : applyGCache(raw)) : raw;
+          state.places.set(p.id, p);
+          syncSavedFacts(p);
+        }
       }
       state.loadError = '';
       if (data.errors?.length) toast(data.errors[0]);
@@ -406,13 +446,20 @@ async function openDetail(id, picked = false) {
   document.body.classList.add('detail-open');
 
   // 친구 리스트에서 처음 보는 곳이면 구글에서 최신 정보 가져오기
-  if (!state.places.has(id) && canRefresh(id)) {
+  const needGoogle = isHybrid() && id.startsWith('kakao_') && !place.googleChecked && !state.gFailed.has(id);
+  if (needGoogle || (!state.places.has(id) && canRefresh(id))) {
     backend.details(id).then(({ place: p }) => {
       state.places.set(p.id, p);
       syncSavedFacts(p);
       if (state.selectedId === id) renderDetail(id);
       refresh();
-    }).catch(() => {});
+    }).catch((e) => {
+      if (needGoogle) {
+        toast(e.message);
+        state.gFailed.add(id);
+        if (state.selectedId === id) renderDetail(id);
+      }
+    });
   }
   loadRoute(id);
 }
@@ -444,11 +491,17 @@ function travelHtml(dist, walk, car) {
 function hoursTableHtml(p) {
   if (p.manualHours) return `<div class="hours-text"><div class="today">직접 입력: ${esc(simpleHoursText(p.manualHours))}</div></div>`;
   const lines = p.hours?.text;
+  if (isHybrid() && p.source === 'kakao' && !p.googleChecked && !lines?.length && !p.manualHours) {
+    return state.gFailed.has(p.id)
+      ? `<div class="hint">오늘은 구글 조회 한도를 다 써서 영업시간을 못 가져왔어요. 내일 다시 눌러보세요. <a href="${esc(p.kakaoUrl)}" target="_blank" rel="noopener"><b>카카오맵에서 영업시간 보기 ›</b></a></div>`
+      : '<div class="hint">⏳ 구글에서 영업시간·평점 가져오는 중…</div>';
+  }
+  if (!lines?.length && p.kakaoUrl && isHybrid()) return `<div class="hint">구글에 이 가게 영업시간이 없어요. <a href="${esc(p.kakaoUrl)}" target="_blank" rel="noopener"><b>카카오맵에서 영업시간 보기 ›</b></a><br>확인한 시간을 아래 '영업시간 직접 수정'에 넣어두면 그다음부터 영업 중인지 자동으로 알려드려요.</div>`;
   if (!lines?.length && p.kakaoUrl) return `<div class="hint">카카오 지도 API는 영업시간을 주지 않아요. <a href="${esc(p.kakaoUrl)}" target="_blank" rel="noopener"><b>카카오맵에서 영업시간 보기 ›</b></a><br>확인한 시간을 아래 '영업시간 직접 수정'에 넣어두면 그다음부터 영업 중인지 자동으로 알려드려요.</div>`;
   if (!lines?.length) return `<div class="hint">${p.rawHours ? `등록된 영업시간: ${esc(p.rawHours)}<br>` : ''}영업시간 정보가 없어요. 네이버지도에서 확인하고 아래에서 직접 입력할 수 있어요.</div>`;
   const today = DAYS[new Date().getDay()];
   return `<div class="hours-text">${lines.map((l) => `<div class="${l.startsWith(today) ? 'today' : ''}">${esc(l)}</div>`).join('')}</div>
-    <div class="hint">${{ google: '구글 지도 정보로 자동 업데이트돼요', osm: 'OpenStreetMap 정보로 자동 업데이트돼요' }[p.source] || '데모 데이터'}</div>`;
+    <div class="hint">${p.googleChecked ? '구글 지도 정보로 자동 업데이트돼요' : { google: '구글 지도 정보로 자동 업데이트돼요', osm: 'OpenStreetMap 정보로 자동 업데이트돼요' }[p.source] || '데모 데이터'}</div>`;
 }
 const todayStr = () => new Date().toLocaleDateString('sv'); // 2026-12-21
 function parkingText(p) {
@@ -663,7 +716,12 @@ async function runSearch(q) {
   $('#list').innerHTML = '<li class="empty">검색 중... 🔎</li>';
   try {
     const data = await backend.search(q, state.map.getCenter());
-    data.places.forEach((p) => { state.places.set(p.id, p); syncSavedFacts(p); });
+    data.places.forEach((raw) => {
+      const prev = state.places.get(raw.id);
+      const p = isHybrid() ? (prev?.googleChecked ? prev : applyGCache(raw)) : raw;
+      state.places.set(p.id, p);
+      syncSavedFacts(p);
+    });
     state.search = { q, ids: data.places.map((p) => p.id) };
     if (data.places.length) state.map.fitBounds(data.places, mapPadding());
   } catch (e) {
@@ -733,7 +791,7 @@ function closeShared() {
 async function refreshStaleSaved() {
   const stale = Object.values(state.saved)
     .filter((s) => canRefresh(s.id) && Date.now() - (s.refreshedAt || 0) > REFRESH_AFTER && !state.places.has(s.id))
-    .slice(0, 15);
+    .slice(0, isHybrid() ? 5 : 15);
   for (const s of stale) {
     try {
       const { place } = await backend.details(s.id);
@@ -899,7 +957,7 @@ function bindUI() {
 
 // ---------- 자동 업데이트 ----------
 // 앱을 열거나 다시 볼 때 서버 버전(version.txt)과 비교해서 다르면 새로 불러옴. 배포할 때 둘 다 올릴 것
-const APP_VERSION = '2026-12-22.4'; // 자동 업데이트 확인용 (version.txt와 같게)
+const APP_VERSION = '2026-12-22.5'; // 자동 업데이트 확인용 (version.txt와 같게)
 const APP_LABEL = '콩쥬 콩순 맛집 V1'; // 화면에 보이는 이름과 버전
 async function checkUpdate() {
   try {
@@ -931,6 +989,16 @@ function startAutoUpdate() {
     state.config.places = 'google';
     state.config.googleWeb = true;
     gweb.setDailyLimit(site.googleDailyLimit);
+    // 카카오 키도 있으면 혼합: 식당 목록은 카카오(무료), 영업시간만 구글
+    if (site.kakaoJsKey) {
+      try {
+        await loadKakao(site.kakaoJsKey);
+        state.config.places = 'hybrid';
+        gweb.setDailyLimit(site.googleTapLimit || 30, '. 가게 목록과 검색은 계속 돼요');
+      } catch {
+        toast('카카오 키를 확인해 주세요. 지금은 구글로만 불러와요');
+      }
+    }
   } else if (state.map.kind === 'kakao') state.config.places = 'kakao';
   else if (kakaoKey || webGoogleKey) toast('지도를 불러오지 못했어요. 키와 허용 도메인을 확인해 주세요');
   window.gm_authFailure = () => toast('구글 키 인증 실패: 키의 허용 웹사이트와 API 사용 설정을 확인해 주세요');

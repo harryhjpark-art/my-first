@@ -22,9 +22,9 @@ export async function createMap(el, { googleMapsKey, kakaoKey, center, mode }) {
   return new DemoMap(el, center);
 }
 
-function loadKakao(key) {
+export function loadKakao(key) {
   return new Promise((resolve, reject) => {
-    if (window.kakao?.maps?.Map) return resolve();
+    if (window.kakao?.maps?.services) return resolve();
     const timer = setTimeout(() => reject(new Error('카카오맵 로드 시간 초과 (키 / 도메인 등록 확인)')), 10000);
     const s = document.createElement('script');
     s.src = `https://dapi.kakao.com/v2/maps/sdk.js?appkey=${encodeURIComponent(key)}&libraries=services&autoload=false`;

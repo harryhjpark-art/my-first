@@ -12,13 +12,14 @@ const places = async () => (lib ||= await window.google.maps.importLibrary('plac
 
 // 요금 보호: 이 기기에서 하루에 부르는 횟수 제한 (구글 콘솔 할당량도 꼭 같이 설정)
 let dailyLimit = 200;
-export function setDailyLimit(n) { if (n > 0) dailyLimit = n; }
+let limitNote = '';
+export function setDailyLimit(n, note = '') { if (n > 0) dailyLimit = n; limitNote = note; }
 function spend() {
   const today = new Date().toLocaleDateString('sv');
   let u;
   try { u = JSON.parse(localStorage.getItem('matzip.gcalls')) || {}; } catch { u = {}; }
   if (u.day !== today) u = { day: today, count: 0 };
-  if (u.count >= dailyLimit) throw new Error(`오늘 구글 검색 한도(${dailyLimit}회)를 다 썼어요. 내일 다시 불러와요`);
+  if (u.count >= dailyLimit) throw new Error(`오늘 구글 조회 한도(${dailyLimit}회)를 다 썼어요. 내일 다시 돼요${limitNote}`);
   u.count++;
   try { localStorage.setItem('matzip.gcalls', JSON.stringify(u)); } catch { /* 저장 못 해도 진행 */ }
 }
@@ -123,4 +124,36 @@ export async function details(id) {
   const place = new Place({ id });
   await place.fetchFields({ fields: FIELDS });
   return { place: normalizePlace(place) };
+}
+
+// 카카오에서 찾은 가게를 구글에서 찾아 영업시간·평점을 붙임 (가게를 눌렀을 때만 1번)
+// knownId: 예전에 찾아둔 구글 가게 id가 있으면 바로 조회
+const squash = (s) => (s || '').toLowerCase().replace(/\s|\(.*?\)|본점|점$/g, '');
+function sameName(a, b) {
+  const x = squash(a), y = squash(b);
+  if (!x || !y) return false;
+  return x.includes(y) || y.includes(x) || x.slice(0, 3) === y.slice(0, 3);
+}
+export async function match(hint, knownId) {
+  const { Place } = await places();
+  if (knownId) {
+    spend();
+    const place = new Place({ id: knownId });
+    await place.fetchFields({ fields: FIELDS });
+    return normalizePlace(place);
+  }
+  spend();
+  const { places: found } = await Place.searchByText({
+    textQuery: hint.name,
+    fields: FIELDS,
+    locationBias: { center: { lat: hint.lat, lng: hint.lng }, radius: 200 },
+    maxResultCount: 5,
+    language: 'ko',
+    region: 'kr',
+  });
+  const cands = (found || []).map(normalizePlace).filter((p) => p.lat != null).map((p) => ({ p, d: haversine(hint, p) }));
+  const named = cands.filter((c) => c.d <= 200 && sameName(c.p.name, hint.name)).sort((a, b) => a.d - b.d);
+  if (named.length) return named[0].p;
+  const close = cands.filter((c) => c.d <= 40).sort((a, b) => a.d - b.d);
+  return close[0]?.p || null;
 }

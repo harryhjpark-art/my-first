@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ICIS 브리핑 피드</title>
+<meta name="claude:search" content="A private news-feed reader for daily and weekly petrochemical market briefings. Briefings appear as dated story cards with a lead story on top; tap one to read the full briefing with tables, action items and source links. Filter by daily or weekly, by product tag, or search. Looks like a newspaper app.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:opsz,wght@8..60,600;8..60,700&family=Inter:wght@400;500;600&family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#fff,#10191e);--ink:light-dark(#121212,#eef2f4);--mute:light-dark(#5b6670,#9aa9b3);
+--red:light-dark(#e3120b,#ff4a3d);--slate:light-dark(#2e6f8e,#7fb6d1);--panel:light-dark(#e3ecf0,#182730);
+--rule:light-dark(#d5dde2,#26363f)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Inter,"Noto Sans KR",system-ui,sans-serif;overflow-x:clip}
+h1,h2,.serif{font-family:"Source Serif 4","Noto Sans KR",Georgia,serif}
+button{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--slate);outline-offset:2px}
+.wrap{max-width:1000px;margin:0 auto;padding:0 16px}
+header.top{border-top:6px solid var(--red);border-bottom:1px solid var(--rule)}
+header.top .wrap{display:flex;align-items:center;gap:12px;padding-block:14px;flex-wrap:wrap}
+.tab{background:var(--red);color:#fff;font-weight:700;padding:4px 10px;font-size:14px}
+.brand{font-size:22px;font-weight:700;margin:0}
+.upd{margin-left:auto;color:var(--mute);font-size:13px}
+.lead{padding:28px 0 24px;border-bottom:1px solid var(--rule);cursor:pointer}
+.lead .meta{color:var(--red);font-weight:600;font-size:14px}
+.lead h1{font-size:clamp(28px,5vw,46px);line-height:1.1;margin:8px 0 16px}
+.lead ol{margin:0;padding-left:20px;max-width:70ch}
+.lead li{margin:6px 0}
+.lead .more{display:inline-block;margin-top:16px;color:var(--slate);font-weight:600}
+.bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;padding:16px 0;border-bottom:1px solid var(--rule);position:sticky;top:0;background:var(--bg);z-index:2}
+.seg{display:flex;border:1px solid var(--rule)}
+.seg button{border:0;background:none;padding:0 14px;min-height:44px;cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+#q{flex:1 1 180px;min-height:44px;font-size:16px;padding:0 12px;border:1px solid var(--rule);background:var(--bg);color:var(--ink)}
+.chips{display:flex;gap:6px;overflow-x:auto;padding:12px 0 4px}
+.chips button{flex:none;border:1px solid var(--rule);background:none;border-radius:999px;padding:0 12px;min-height:36px;font-size:14px;cursor:pointer}
+.chips button[aria-pressed=true]{background:var(--slate);border-color:var(--slate);color:#fff}
+#feed{list-style:none;margin:0;padding:0}
+.card{display:grid;grid-template-columns:84px minmax(0,1fr);gap:14px;padding:18px 0;border-bottom:1px solid var(--rule);cursor:pointer}
+.card:hover h2{text-decoration:underline;text-decoration-color:var(--red)}
+.d{font-family:"Source Serif 4",serif;line-height:1}
+.d b{display:block;font-size:34px}
+.d span{font-size:13px;color:var(--mute)}
+.kind{display:inline-block;font-size:12px;font-weight:600;padding:1px 8px;margin-bottom:6px;background:var(--panel)}
+.kind.w{background:var(--red);color:#fff}
+.card h2{font-size:20px;line-height:1.3;margin:0 0 6px}
+.card p{margin:0;color:var(--mute);font-size:15px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.tags{margin-top:8px;display:flex;gap:6px;flex-wrap:wrap}
+.tags span{font-size:12px;color:var(--slate)}
+.dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--red);margin-right:6px;vertical-align:middle}
+.empty{padding:48px 0;color:var(--mute);text-align:center}
+#reader{position:fixed;inset:0;background:var(--bg);z-index:10;overflow:auto;display:none}
+#reader.on{display:block}
+.rhead{position:sticky;top:0;background:var(--bg);border-bottom:1px solid var(--rule);z-index:1}
+.rhead .wrap{display:flex;gap:8px;align-items:center;min-height:56px}
+.rhead button{border:1px solid var(--rule);background:none;min-height:44px;padding:0 14px;cursor:pointer}
+.rhead .sp{flex:1}
+#rbody{contain:paint;overflow:auto;padding:8px 0 64px}
+footer{color:var(--mute);font-size:13px;padding:32px 0}
+@media(prefers-reduced-motion:no-preference){.card,.lead{transition:background .15s}}
+</style>
+</head>
+<body>
+<header class="top"><div class="wrap">
+  <span class="tab">ICIS</span>
+  <p class="brand serif">석유화학 브리핑</p>
+  <span class="upd" id="upd">불러오는 중…</span>
+</div></header>
+
+<main class="wrap">
+  <section class="lead" id="lead" tabindex="0" hidden></section>
+  <div class="bar">
+    <div class="seg" role="group" aria-label="종류">
+      <button data-k="all" aria-pressed="true">전체</button>
+      <button data-k="daily" aria-pressed="false">데일리</button>
+      <button data-k="weekly" aria-pressed="false">주간</button>
+    </div>
+    <input id="q" type="search" placeholder="검색: PP, LyondellBasell, 베트남…" aria-label="검색">
+  </div>
+  <div class="chips" id="chips"></div>
+  <ul id="feed"></ul>
+  <p class="empty" id="empty" hidden></p>
+  <footer>ICIS 구독 기사를 요약·분석한 사내용 브리핑입니다. 원문은 각 브리핑의 ICIS 링크에서 확인하세요.</footer>
+</main>
+
+<div id="reader" role="dialog" aria-modal="true" aria-label="브리핑 본문">
+  <div class="rhead"><div class="wrap">
+    <button id="back">← 목록</button><span class="sp"></span>
+    <button id="prev" aria-label="이전 브리핑">이전</button>
+    <button id="next" aria-label="다음 브리핑">다음</button>
+  </div></div>
+  <div class="wrap"><div id="rbody"></div></div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/marked@15.0.7/marked.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/dompurify@3.5.0/dist/purify.min.js"></script>
+<script>
+{
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const WD = ['일','월','화','수','목','금','토'];
+let all = [], kind = 'all', tag = '', q = '', shown = [];
+let read = {};
+try { read = JSON.parse(localStorage.getItem('icis-read') || '{}'); } catch (e) {}
+const markRead = id => { read[id] = 1; try { localStorage.setItem('icis-read', JSON.stringify(read)); } catch (e) {} };
+
+const parseDate = s => { const [y,m,d] = String(s||'').split('-').map(Number); return new Date(y, (m||1)-1, d||1); };
+const kindLabel = r => r.kind === 'weekly' ? '주간' : '데일리';
+const rid = r => r.id;
+
+function matches(r) {
+  if (kind !== 'all' && r.kind !== kind) return false;
+  if (tag && !(r.tags || []).includes(tag)) return false;
+  if (q) {
+    const hay = [r.title, (r.summary||[]).join(' '), (r.tags||[]).join(' '), r.markdown].join(' ').toLowerCase();
+    if (!hay.includes(q.toLowerCase())) return false;
+  }
+  return true;
+}
+
+function renderLead() {
+  const r = all[0], el = $('lead');
+  if (!r) { el.hidden = true; return; }
+  const dt = parseDate(r.date);
+  el.hidden = false;
+  el.dataset.id = rid(r);
+  el.innerHTML = `<div class="meta">${read[rid(r)] ? '' : '<span class="dot"></span>'}최신 ${esc(kindLabel(r))} · ${dt.getMonth()+1}월 ${dt.getDate()}일 (${WD[dt.getDay()]})</div>
+    <h1>${esc(r.title)}</h1>
+    <ol>${(r.summary||[]).map(s => `<li>${esc(s)}</li>`).join('')}</ol>
+    <span class="more">전문 읽기 →</span>`;
+}
+
+function renderChips() {
+  const count = {};
+  all.forEach(r => (r.tags||[]).forEach(t => count[t] = (count[t]||0) + 1));
+  const tags = Object.keys(count).sort((a,b) => count[b]-count[a]).slice(0, 24);
+  $('chips').innerHTML = tags.map(t => `<button data-t="${esc(t)}" aria-pressed="${t===tag}">${esc(t)}</button>`).join('');
+}
+
+function renderFeed() {
+  shown = all.filter(matches);
+  $('feed').innerHTML = shown.map(r => {
+    const dt = parseDate(r.date);
+    return `<li class="card" tabindex="0" data-id="${esc(rid(r))}">
+      <div class="d"><b>${dt.getDate()}</b><span>${dt.getMonth()+1}월 · ${WD[dt.getDay()]}</span></div>
+      <div><span class="kind ${r.kind==='weekly'?'w':''}">${esc(kindLabel(r))}</span>
+        <h2>${read[rid(r)] ? '' : '<span class="dot" aria-label="안 읽음"></span>'}${esc(r.title)}</h2>
+        <p>${esc((r.summary||[]).slice(1).join(' '))}</p>
+        <div class="tags">${(r.tags||[]).slice(0,6).map(t => `<span>#${esc(t)}</span>`).join('')}</div></div>
+    </li>`;
+  }).join('');
+  const em = $('empty');
+  em.hidden = shown.length > 0;
+  em.textContent = all.length ? '조건에 맞는 브리핑이 없습니다.' : '아직 저장된 브리핑이 없습니다. 다음 데일리 브리핑부터 여기에 쌓입니다.';
+}
+
+function renderAll() { renderLead(); renderChips(); renderFeed(); }
+
+/* reader */
+const host = document.createElement('div');
+$('rbody').appendChild(host);
+const root = host.attachShadow({mode:'open'});
+const RCSS = `<style>
+:host{display:block;color:inherit;font:17px/1.7 Inter,"Noto Sans KR",system-ui,sans-serif}
+h1{font-family:"Source Serif 4","Noto Sans KR",serif;font-size:clamp(26px,4.5vw,40px);line-height:1.15;margin:24px 0 8px}
+h2{font-family:"Source Serif 4","Noto Sans KR",serif;font-size:23px;margin:36px 0 10px;padding-top:12px;border-top:3px solid var(--ink)}
+h3{font-size:18px;margin:24px 0 8px}
+p,li{max-width:72ch}
+a{color:var(--slate);overflow-wrap:anywhere}
+strong{font-weight:600}
+blockquote{margin:16px 0;padding:10px 16px;background:var(--panel);border:0}
+hr{border:0;border-top:1px solid var(--rule);margin:24px 0}
+.tw{overflow-x:auto;margin:12px 0}
+table{border-collapse:collapse;font-size:14px;line-height:1.45;width:100%}
+th{text-align:left;background:var(--panel);font-weight:600}
+th,td{padding:8px 10px;border-bottom:1px solid var(--rule);vertical-align:top}
+td:first-child{white-space:nowrap}
+@media(max-width:600px){table{font-size:13px}th,td{padding:6px}td{min-width:6em}}
+</style>`;
+
+function openReader(id, push = true) {
+  const r = all.find(x => rid(x) === id);
+  if (!r) return;
+  let html = '';
+  if (window.marked && window.DOMPurify) {
+    const raw = marked.parse(String(r.markdown || ''), {gfm: true});
+    html = DOMPurify.sanitize(raw, {FORBID_TAGS:['style','form','input','button','select','textarea'], FORBID_ATTR:['style','color','bgcolor']});
+    html = html.replace(/<table>/g, '<div class="tw"><table>').replace(/<\/table>/g, '</table></div>');
+  } else {
+    const doc = new DOMParser().parseFromString(`<pre>${esc(r.markdown)}</pre>`, 'text/html');
+    html = `<pre style="white-space:pre-wrap">${esc(doc.body.textContent)}</pre>`;
+  }
+  root.innerHTML = RCSS + html;
+  root.querySelectorAll('a[href]').forEach(a => {
+    if (!/^https:\/\//.test(a.getAttribute('href'))) a.removeAttribute('href');
+    else { a.target = '_blank'; a.rel = 'noopener'; }
+  });
+  markRead(id);
+  const list = shown.length ? shown : all;
+  const i = list.findIndex(x => rid(x) === id);
+  $('prev').disabled = i < 0 || i >= list.length - 1;
+  $('next').disabled = i <= 0;
+  $('prev').dataset.id = list[i+1] ? rid(list[i+1]) : '';
+  $('next').dataset.id = list[i-1] ? rid(list[i-1]) : '';
+  $('reader').classList.add('on');
+  $('reader').scrollTop = 0;
+  document.body.style.overflow = 'hidden';
+  if (push && location.hash !== '#' + id) location.hash = id;
+  $('back').focus();
+}
+function closeReader() {
+  $('reader').classList.remove('on');
+  document.body.style.overflow = '';
+  if (location.hash) history.replaceState(null, '', location.pathname + location.search);
+  renderAll();
+}
+function route() {
+  const h = location.hash.slice(1);
+  if (h && all.some(r => rid(r) === h)) openReader(h, false);
+  else if ($('reader').classList.contains('on')) closeReader();
+}
+
+/* events */
+document.querySelector('.seg').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  kind = b.dataset.k;
+  document.querySelectorAll('.seg button').forEach(x => x.setAttribute('aria-pressed', x === b));
+  renderFeed();
+});
+$('chips').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  tag = tag === b.dataset.t ? '' : b.dataset.t;
+  renderChips(); renderFeed();
+});
+$('q').addEventListener('input', e => { q = e.target.value.trim(); renderFeed(); });
+const openFrom = e => { const c = e.target.closest('[data-id]'); if (c && c.dataset.id) openReader(c.dataset.id); };
+$('feed').addEventListener('click', openFrom);
+$('lead').addEventListener('click', openFrom);
+for (const el of [$('feed'), $('lead')]) el.addEventListener('keydown', e => { if (e.key === 'Enter') openFrom(e); });
+$('back').addEventListener('click', closeReader);
+$('prev').addEventListener('click', e => e.currentTarget.dataset.id && openReader(e.currentTarget.dataset.id));
+$('next').addEventListener('click', e => e.currentTarget.dataset.id && openReader(e.currentTarget.dataset.id));
+addEventListener('keydown', e => {
+  if (!$('reader').classList.contains('on')) return;
+  if (e.key === 'Escape') closeReader();
+  if (e.key === 'ArrowLeft' && !$('next').disabled) $('next').click();
+  if (e.key === 'ArrowRight' && !$('prev').disabled) $('prev').click();
+});
+addEventListener('hashchange', route);
+
+/* data */
+const timer = setTimeout(() => { $('upd').textContent = '연결이 늦어지고 있습니다'; }, 10000);
+(async () => {
+  const db = await window.claude?.use?.('db');
+  if (!db) { clearTimeout(timer); $('upd').textContent = '로그인하면 브리핑이 보입니다'; renderAll(); return; }
+  db.collection('reports').orderBy('date', 'desc').limit(200).onSnapshot(snap => {
+    clearTimeout(timer);
+    all = snap.docs.map(d => ({ id: d.id, ...d.data() }))
+      .sort((a,b) => String(b.date).localeCompare(String(a.date)) || (a.kind === 'weekly' ? -1 : 1));
+    const n = all.filter(r => !read[rid(r)]).length;
+    $('upd').textContent = all.length ? `브리핑 ${all.length}건 · 안 읽음 ${n}` : '브리핑 없음';
+    renderAll();
+    if (location.hash) route();
+  }, err => { clearTimeout(timer); $('upd').textContent = '불러오기 실패: ' + (err?.message || err); });
+})();
+}
+</script>
+<script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('input,textarea,select').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
+</body>
+</html>

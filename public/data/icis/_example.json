@@ -21,6 +21,14 @@
       "issue": "유럽 A사 PO 20만t 불가항력, 수 주 예상",
       "impact": "유럽 공급↓, 가격↑",
       "action": "한국 PG 생산사에 Q1 물량 문의"
+    },
+    {
+      "rank": 3,
+      "product": "PET",
+      "issue": "예시: 한 수입국이 특정국산 PET 반덤핑 조사 개시",
+      "impact": "대체 수요↑",
+      "action": "한국 PET 공급 타진",
+      "source": "Reuters"
     }
   ],
   "actions": [
@@ -38,10 +46,38 @@
     }
   ],
   "prices": [
-    { "name": "Brent 2월물", "value": "$90.00/bbl", "change": "+2.50" },
-    { "name": "나프타 CFR Japan", "value": "$840/t", "change": "+10" }
+    {
+      "name": "Brent 2월물",
+      "value": "$90.00/bbl",
+      "change": "+2.50"
+    },
+    {
+      "name": "나프타 CFR Japan",
+      "value": "$840/t",
+      "change": "+10"
+    }
   ],
   "links": [
-    { "title": "예시 기사 제목", "url": "https://subscriber.icis.com/news/" }
+    {
+      "title": "예시 기사 제목",
+      "url": "https://subscriber.icis.com/news/",
+      "source": "ICIS"
+    }
+  ],
+  "news": [
+    {
+      "title": "예시: 아시아 크래커 가동률 하락 전망",
+      "source": "Reuters",
+      "url": "https://www.reuters.com/business/energy/",
+      "product": "에틸렌",
+      "summary": "예시 문장입니다. 나프타 마진 악화로 아시아 크래커 가동률이 1분기에 더 떨어질 수 있다는 내용입니다."
+    },
+    {
+      "title": "예시: 국내 석유화학 구조조정 진행 상황",
+      "source": "연합뉴스",
+      "url": "https://www.yna.co.kr/",
+      "product": "업계",
+      "summary": "예시 문장입니다. 국내 NCC 감축 논의가 어디까지 왔는지 정리한 기사입니다."
+    }
   ]
 }

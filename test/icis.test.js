@@ -13,6 +13,19 @@ test('예시 파일이 형식에 맞음', async () => {
   assert.equal(b.ranking[0].rank, 1);
   assert.equal(b.actions[0].isNew, true);
   assert.equal(b.links[0].url, 'https://subscriber.icis.com/news/');
+  assert.equal(b.ranking[2].source, 'Reuters');
+  assert.equal(b.news.length, 2);
+  assert.equal(b.news[0].source, 'Reuters');
+});
+
+test('news: 제목과 https 링크가 없는 항목은 버림', () => {
+  const b = normalizeBriefing({
+    date: '2026-12-23',
+    summary: ['a'],
+    news: [{ title: '제목', url: 'http://x.example/' }, { url: 'https://x.example/' }, { title: 'ok', url: 'https://x.example/', source: 'Argus' }],
+  });
+  assert.deepEqual(b.news, [{ title: 'ok', source: 'Argus', url: 'https://x.example/', product: '', summary: '' }]);
+  assert.deepEqual(normalizeBriefing({ date: '2026-12-23', summary: ['a'] }).news, []);
 });
 
 test('data/icis 폴더의 모든 YYYYMMDD.json 이 형식에 맞음', async () => {
@@ -40,7 +53,7 @@ test('https가 아닌 링크와 빈 행은 버림, title이 없으면 첫 줄', 
     prices: [{ name: 'Brent' }],
   });
   assert.equal(b.title, '첫 줄');
-  assert.deepEqual(b.links, [{ title: 'https://a.example/', url: 'https://a.example/' }]);
+  assert.deepEqual(b.links, [{ title: 'https://a.example/', url: 'https://a.example/', source: '' }]);
   assert.equal(b.ranking.length, 1);
   assert.equal(b.ranking[0].rank, 2);
   assert.equal(b.prices.length, 0);

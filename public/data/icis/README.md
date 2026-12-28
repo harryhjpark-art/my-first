@@ -19,10 +19,11 @@
 | `date` | ✅ | `"YYYY-MM-DD"`. 파일 이름과 같은 날짜여야 합니다 |
 | `title` | | 신문 헤드라인 한 줄. 없으면 `summary` 첫 줄을 씁니다 |
 | `summary` | ✅ | 핵심 3줄. 문자열 배열 |
-| `ranking` | | 중요도 순위 표. `{ rank, product, issue, impact, action }` 배열 (`action` = S&C 액션) |
+| `ranking` | | 중요도 순위 표. `{ rank, product, issue, impact, action, source }` 배열 (`action` = S&C 액션, `source` = ICIS가 아닌 출처일 때만, 예: `"Reuters"`) |
 | `actions` | | 액션 아이템. `{ who, what, due, isNew }` 배열 (누구에게 / 무엇을 / 언제까지 / 신규 비즈니스면 `true`) |
 | `prices` | | 가격 지표. `{ name, value, change }` 배열. 값은 단위까지 문자열로 (`"$93.90/bbl"`, `"+3.29"`) |
-| `links` | | 기사 링크. `{ title, url }` 배열. `url`은 `https://`로 시작해야 표시됩니다 |
+| `links` | | 기사 링크. `{ title, url, source }` 배열. `url`은 `https://`로 시작해야 표시됩니다 |
+| `news` | | ICIS 밖의 공개 석유화학 뉴스. `{ title, source, url, product, summary }` 배열. "그 밖의 석유화학 뉴스" 칸에 나옵니다. `title`과 `https://` `url`이 있어야 표시됩니다 |
 
 값은 모두 글자 그대로 표시됩니다(HTML·마크다운은 해석하지 않음).
 
@@ -32,6 +33,7 @@
 - 브리핑을 harryhjpark-art/my-first 저장소의 public/data/icis/YYYYMMDD.json 으로 저장합니다.
   형식은 public/data/icis/README.md 와 _example.json 을 따릅니다
   (date, title, summary[3], ranking[{rank,product,issue,impact,action}],
-   actions[{who,what,due,isNew}], prices[{name,value,change}], links[{title,url}]).
+   actions[{who,what,due,isNew}], prices[{name,value,change}], links[{title,url,source}],
+   news[{title,source,url,product,summary}]).
 - 커밋 메시지: "ICIS 브리핑 YYYY-MM-DD"
 ```

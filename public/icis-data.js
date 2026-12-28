@@ -42,6 +42,7 @@ export function normalizeBriefing(raw, key = '') {
     issue: str(r?.issue),
     impact: str(r?.impact),
     action: str(r?.action),
+    source: str(r?.source),
   })).filter((r) => r.product || r.issue);
 
   const actions = arr(raw.actions).map((a) => ({
@@ -57,8 +58,17 @@ export function normalizeBriefing(raw, key = '') {
     change: str(p?.change),
   })).filter((p) => p.name && p.value);
 
-  const links = arr(raw.links).map((l) => ({ title: str(l?.title), url: httpsUrl(l?.url) }))
+  const links = arr(raw.links).map((l) => ({ title: str(l?.title), url: httpsUrl(l?.url), source: str(l?.source) }))
     .filter((l) => l.url).map((l) => ({ ...l, title: l.title || l.url }));
+
+  // ICIS 밖의 공개 석유화학 뉴스 (선택)
+  const news = arr(raw.news).map((n) => ({
+    title: str(n?.title),
+    source: str(n?.source),
+    url: httpsUrl(n?.url),
+    product: str(n?.product),
+    summary: str(n?.summary),
+  })).filter((n) => n.title && n.url);
 
   if (errors.length) throw new Error(errors.join(' / '));
   return {
@@ -70,5 +80,6 @@ export function normalizeBriefing(raw, key = '') {
     actions,
     prices,
     links,
+    news,
   };
 }

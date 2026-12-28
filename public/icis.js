@@ -19,6 +19,9 @@ async function load(key) {
   }
 }
 
+// 출처 표시 (ICIS가 아닌 곳만)
+const src = (s) => (s && !/^icis$/i.test(s) ? ` <span class="src">${esc(s)}</span>` : '');
+
 function dateLabel(iso) {
   const [y, m, d] = iso.split('-').map(Number);
   const dt = new Date(y, m - 1, d);
@@ -44,14 +47,17 @@ function render(b, open) {
     </summary>
     ${b.ranking.length ? '<h3>중요도 순위</h3>' : ''}
     ${table('stack', ['순위', '제품', '이슈', '영향', 'S&C 액션'],
-      b.ranking.map((r) => [esc(r.rank), esc(r.product), esc(r.issue), esc(r.impact), esc(r.action)]))}
+      b.ranking.map((r) => [esc(r.rank), esc(r.product), esc(r.issue) + src(r.source), esc(r.impact), esc(r.action)]))}
     ${b.actions.length ? '<h3>액션 아이템</h3>' : ''}
     ${table('stack', ['누구에게', '무엇을', '언제까지'],
       b.actions.map((a) => [esc(a.who), esc(a.what) + (a.isNew ? '<span class="new">신규</span>' : ''), esc(a.due)]))}
     ${b.prices.length ? '<h3>가격 지표</h3>' : ''}
     ${table('', ['지표', '수치', '변동'], b.prices.map((p) => [esc(p.name), esc(p.value), esc(p.change)]))}
     ${b.links.length ? `<h3>기사 링크</h3><ul class="links">${b.links.map((l) =>
-      `<li><a href="${esc(l.url)}" target="_blank" rel="noopener">${esc(l.title)}</a></li>`).join('')}</ul>` : ''}`;
+      `<li><a href="${esc(l.url)}" target="_blank" rel="noopener">${esc(l.title)}</a>${src(l.source)}</li>`).join('')}</ul>` : ''}
+    ${b.news.length ? `<h3>그 밖의 석유화학 뉴스</h3><ul class="news">${b.news.map((n) =>
+      `<li>${n.product ? `<span class="prod">${esc(n.product)}</span>` : ''}<a href="${esc(n.url)}" target="_blank" rel="noopener">${esc(n.title)}</a>${src(n.source)}
+        ${n.summary ? `<p>${esc(n.summary)}</p>` : ''}</li>`).join('')}</ul>` : ''}`;
   // 브라우저 기본 details는 article 스타일을 안 받으므로 감싸기
   const wrap = document.createElement('article');
   wrap.append(el);

@@ -341,7 +341,7 @@
     return ids.sort((a, b) => (a === myPid ? -1 : b === myPid ? 1 : (members[a].name || '').localeCompare(members[b].name || '')));
   };
   const visiblePids = () => filter === 'all' ? memberOrder() : memberOrder().filter(p => p === filter);
-  const isCouple = () => mode === 'couple' && Object.keys(members).length > 1;
+  const isCouple = () => mode === 'couple';
   const recOf = (pid, k) => (entries[pid] || {})[k];
 
   // ---------- 저장 ----------
@@ -397,8 +397,8 @@
     const weeks = Math.ceil((first.getDay() + lastDay.getDate()) / 7);
     const todayKey = keyOf(today);
     const pids = visiblePids();
-    // 함께 보기일 때는 칩 색 = 사람 색, 한 사람만 볼 때는 칩 색 = 운동 종류 색
-    const byPerson = isCouple() && pids.length > 1;
+    // 커플 모드 '함께 보기'는 칩 색 = 사람 색, 한 사람만 골라 볼 때는 칩 색 = 운동 종류 색
+    const byPerson = isCouple() && filter === 'all';
 
     let html = '';
     for (let i = 0; i < weeks * 7; i++) {

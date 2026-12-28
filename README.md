@@ -93,3 +93,8 @@ render.yaml        Render 배포 설정
 `public/version.txt`와 `public/app.js`의 `APP_VERSION`을 같은 새 값으로 바꿔서 올리면,
 홈 화면 앱이 열리거나 다시 화면에 나올 때 알아서 새 버전을 불러옵니다.
 `public/sw.js`가 항상 서버의 최신 파일을 먼저 받아오고, 인터넷이 안 될 때만 저장본을 씁니다.
+
+## ICIS 데일리 브리핑 화면 (추가 기능)
+`public/icis.html` 에서 ICIS 데일리 석유화학 브리핑을 날짜별로 볼 수 있습니다. 맛집 지도 기능과는 따로 동작합니다.
+브리핑 하루치를 `public/data/icis/YYYYMMDD.json` 으로 저장소에 추가하면 화면에 나옵니다. 형식은 [`public/data/icis/README.md`](public/data/icis/README.md)와 `_example.json` 참고.
+⚠️ 저장소가 공개 상태이면 올린 브리핑을 누구나 볼 수 있으니, 실제 브리핑은 저장소를 비공개로 바꾼 뒤 올리세요.

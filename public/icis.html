@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="theme-color" content="#121212" />
+  <meta name="robots" content="noindex" />
+  <title>ICIS 데일리 브리핑</title>
+  <style>
+    :root { color-scheme: light dark; --bg: #fff; --ink: #121212; --mute: #5b6670; --red: #e3120b; --panel: #eef2f4; --rule: #d5dde2; --link: #2e6f8e; }
+    @media (prefers-color-scheme: dark) { :root { --bg: #10191e; --ink: #eef2f4; --mute: #9aa9b3; --red: #ff4a3d; --panel: #182730; --rule: #26363f; --link: #7fb6d1; } }
+    * { box-sizing: border-box; min-width: 0; }
+    body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.6 system-ui, -apple-system, "Noto Sans KR", sans-serif; overflow-x: clip; }
+    .wrap { max-width: 920px; margin: 0 auto; padding: 0 16px; }
+    header { border-top: 6px solid var(--red); border-bottom: 1px solid var(--rule); }
+    header .wrap { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; padding-block: 14px; }
+    header h1 { font-size: 20px; margin: 0; }
+    header .tag { background: var(--red); color: #fff; font-weight: 700; padding: 2px 8px; font-size: 14px; }
+    header a { margin-left: auto; color: var(--mute); font-size: 14px; }
+    #status { color: var(--mute); font-size: 14px; padding: 12px 0 0; }
+    article { border-bottom: 1px solid var(--rule); padding: 20px 0; }
+    details > summary { list-style: none; cursor: pointer; }
+    details > summary::-webkit-details-marker { display: none; }
+    .date { color: var(--red); font-weight: 600; font-size: 14px; }
+    h2 { font-size: clamp(22px, 4vw, 30px); line-height: 1.2; margin: 4px 0 10px; }
+    h3 { font-size: 17px; margin: 24px 0 8px; padding-top: 10px; border-top: 2px solid var(--ink); }
+    ol.sum { margin: 0; padding-left: 20px; }
+    ol.sum li { margin: 4px 0; max-width: 70ch; }
+    .scroll { overflow-x: auto; }
+    table { border-collapse: collapse; width: 100%; font-size: 14px; line-height: 1.45; }
+    th { text-align: left; background: var(--panel); font-weight: 600; }
+    th, td { padding: 8px; border-bottom: 1px solid var(--rule); vertical-align: top; }
+    td.n { white-space: nowrap; }
+    .new { display: inline-block; background: var(--red); color: #fff; font-size: 12px; font-weight: 600; padding: 0 6px; margin-left: 4px; }
+    ul.links { padding-left: 20px; }
+    ul.links a { color: var(--link); overflow-wrap: anywhere; }
+    .err { color: var(--red); font-size: 14px; }
+    #more { display: block; margin: 24px auto 48px; min-height: 44px; padding: 0 20px; font: inherit; background: none; color: inherit; border: 1px solid var(--rule); cursor: pointer; }
+    @media (max-width: 600px) {
+      .stack thead { display: none; }
+      .stack tr { display: grid; padding: 8px 0; border-bottom: 1px solid var(--rule); }
+      .stack td { border: 0; padding: 2px 0 2px 6.5em; position: relative; }
+      .stack td::before { content: attr(data-l); position: absolute; left: 0; width: 6em; color: var(--mute); font-size: 13px; }
+      .stack td:empty { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <header><div class="wrap">
+    <span class="tag">ICIS</span>
+    <h1>데일리 석유화학 브리핑</h1>
+    <a href="./">맛집 지도로</a>
+  </div></header>
+  <main class="wrap">
+    <p id="status">브리핑을 찾는 중…</p>
+    <div id="list"></div>
+    <button id="more" type="button" hidden>이전 브리핑 더 찾기</button>
+  </main>
+  <script type="module" src="icis.js"></script>
+</body>
+</html>

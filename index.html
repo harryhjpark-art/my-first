@@ -22,6 +22,7 @@
     --line: #ececec;
     --sun: #f2453d;
     --sat: #3b7cf5;
+    --tg: #ff2d55;
   }
   @media (prefers-color-scheme: dark) {
     :root {
@@ -90,6 +91,8 @@
   .meal-dots { position: absolute; top: 6px; right: 3px; display: flex; flex-direction: column; gap: 2px; }
   .meal-dots div { display: flex; gap: 2px; justify-content: flex-end; }
   .meal-dots i { width: 5px; height: 5px; border-radius: 50%; display: block; }
+  .meal-dots .tg { color: var(--tg); font-size: 9px; line-height: 8px; letter-spacing: -1px; }
+  .tg-tag { display: inline-block; font-size: 11px; color: #fff; background: var(--tg); border-radius: 8px; padding: 0 6px; margin-right: 5px; vertical-align: 1px; }
 
   /* 선택한 날 상세 */
   .detail { padding: 16px; border-top: 8px solid var(--bg2); }
@@ -169,7 +172,11 @@
   .weight-wrap { display: flex; align-items: center; gap: 8px; }
   .weight-wrap input { flex: 1; }
   .meal { margin-bottom: 8px; }
-  .meal label { font-size: 13px; color: var(--sub); display: block; margin-bottom: 4px; }
+  .meal label { font-size: 13px; color: var(--sub); display: block; }
+  .meal-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px; min-height: 26px; }
+  .tog { display: none; font-size: 12px; border: 1px solid var(--line); border-radius: 14px; padding: 3px 10px; color: var(--sub); }
+  .tog.show { display: inline-block; }
+  .tog.on { background: var(--tg); border-color: var(--tg); color: #fff; }
   .danger { color: var(--sun); font-size: 14px; padding: 10px 0; width: 100%; }
 
   .menu-list button { display: block; width: 100%; text-align: left; padding: 14px 4px; border-bottom: 1px solid var(--line); font-size: 15px; }
@@ -252,10 +259,10 @@
 
   <fieldset>
     <legend>🍚 식단</legend>
-    <div class="meal"><label for="breakfast">아침</label><textarea id="breakfast" rows="1" placeholder="무엇을 먹었나요?"></textarea></div>
-    <div class="meal"><label for="lunch">점심</label><textarea id="lunch" rows="1" placeholder="무엇을 먹었나요?"></textarea></div>
-    <div class="meal"><label for="dinner">저녁</label><textarea id="dinner" rows="1" placeholder="무엇을 먹었나요?"></textarea></div>
-    <div class="meal"><label for="snack">간식</label><textarea id="snack" rows="1" placeholder="선택"></textarea></div>
+    <div class="meal"><div class="meal-head"><label for="breakfast">아침</label><button type="button" class="tog" data-tog="breakfast">💑 같이 먹음</button></div><textarea id="breakfast" rows="1" placeholder="무엇을 먹었나요?"></textarea></div>
+    <div class="meal"><div class="meal-head"><label for="lunch">점심</label><button type="button" class="tog" data-tog="lunch">💑 같이 먹음</button></div><textarea id="lunch" rows="1" placeholder="무엇을 먹었나요?"></textarea></div>
+    <div class="meal"><div class="meal-head"><label for="dinner">저녁</label><button type="button" class="tog" data-tog="dinner">💑 같이 먹음</button></div><textarea id="dinner" rows="1" placeholder="무엇을 먹었나요?"></textarea></div>
+    <div class="meal"><div class="meal-head"><label for="snack">간식</label><button type="button" class="tog" data-tog="snack">💑 같이 먹음</button></div><textarea id="snack" rows="1" placeholder="선택"></textarea></div>
   </fieldset>
 
   <fieldset>
@@ -282,7 +289,7 @@
   <p class="hint" id="storageHint"></p>
 </div>
 
-<script src="firebase-config.js?v=3"></script>
+<script src="firebase-config.js?v=4"></script>
 <script type="module">
   const FB_VER = '10.12.2';
   const LS_SOLO = 'exercise-calendar-v1';        // 혼자 쓸 때 기록 (예전 버전과 같은 자리)
@@ -343,6 +350,9 @@
   const visiblePids = () => filter === 'all' ? memberOrder() : memberOrder().filter(p => p === filter);
   const isCouple = () => mode === 'couple';
   const recOf = (pid, k) => (entries[pid] || {})[k];
+  const MEAL_KEYS = ['breakfast', 'lunch', 'dinner', 'snack'];
+  const togetherOf = rec => (rec && Array.isArray(rec.together)) ? rec.together.filter(m => rec.meals && rec.meals[m]) : [];
+  const partnersOf = pid => Object.keys(members).filter(p => p !== pid);
 
   // ---------- 저장 ----------
   async function saveRecord(pid, k, rec) {
@@ -412,16 +422,20 @@
       if (k === selected) cls.push('selected');
 
       let inner = `<div class="num">${d.getDate()}</div>`;
-      const dots = [], chips = [], wts = [];
+      const dots = [], chips = [], wts = [], tgMeals = new Set();
       pids.forEach(p => {
         const rec = recOf(p, k);
         if (!rec) return;
         const pc = members[p].color;
-        const meals = ['breakfast', 'lunch', 'dinner'].filter(m => rec.meals && rec.meals[m]).length;
+        const tg = togetherOf(rec);
+        tg.forEach(m => tgMeals.add(m));
+        const meals = ['breakfast', 'lunch', 'dinner'].filter(m => rec.meals && rec.meals[m] && !tg.includes(m)).length;
         if (meals) dots.push(`<div>${`<i style="background:${byPerson ? pc : '#f5a623'}"></i>`.repeat(meals)}</div>`);
         (rec.exercises || []).forEach(e => chips.push({ e, color: byPerson ? pc : colorOf(e.type) }));
         if (rec.weight) wts.push(byPerson ? `<b style="color:${pc}">${rec.weight}</b>` : `${rec.weight}kg`);
       });
+      // 같이 먹은 끼니는 두 사람 것을 합쳐 ♥ 하나로 표시
+      if (tgMeals.size) dots.unshift(`<div class="tg">${'♥'.repeat(tgMeals.size)}</div>`);
       if (dots.length) inner += `<div class="meal-dots">${dots.join('')}</div>`;
       const maxChips = byPerson ? 2 : 2;
       chips.slice(0, maxChips).forEach(({ e, color }) => {
@@ -459,7 +473,7 @@
         if (rec.weight) html += `<div class="row"><div class="label">몸무게</div><div class="val">${rec.weight} kg</div></div>`;
         const ml = rec.meals || {};
         [['breakfast', '아침'], ['lunch', '점심'], ['dinner', '저녁'], ['snack', '간식']].forEach(([k, l]) => {
-          if (ml[k]) html += `<div class="row"><div class="label">${l}</div><div class="val">${esc(ml[k])}</div></div>`;
+          if (ml[k]) html += `<div class="row"><div class="label">${l}</div><div class="val">${togetherOf(rec).includes(k) ? '<span class="tg-tag">💑 같이</span>' : ''}${esc(ml[k])}</div></div>`;
         });
         if (rec.memo) html += `<div class="row"><div class="label">메모</div><div class="val">${esc(rec.memo)}</div></div>`;
         if (showName && rec.updatedBy && rec.updatedBy !== p && members[rec.updatedBy]) {
@@ -519,7 +533,12 @@
       // 둘 다 운동한 날
       const [a, ...rest] = pids;
       const both = [...stats[a].exDays].filter(k => rest.every(p => stats[p].exDays.has(k))).length;
-      html += `<div class="together">💪 이번 달 <b>함께 운동한 날 ${both}일</b></div>`;
+      const prefix = `${viewYear}-${pad(viewMonth + 1)}-`;
+      const meals = new Set();
+      pids.forEach(p => Object.entries(entries[p] || {}).forEach(([k, r]) => {
+        if (k.startsWith(prefix)) togetherOf(r).forEach(m => meals.add(k + m));
+      }));
+      html += `<div class="together">💪 이번 달 <b>함께 운동한 날 ${both}일</b><br>🍽️ <b>함께 먹은 끼니 ${meals.size}번</b></div>`;
     }
 
     pids.forEach(p => {
@@ -544,6 +563,12 @@
   // ---------- 편집 시트 ----------
   let draftEx = [];
   let editPid = myPid;
+  let draftTogether = new Set(), origTogether = new Set();
+  document.querySelectorAll('[data-tog]').forEach(b => b.onclick = () => {
+    const k = b.dataset.tog;
+    if (draftTogether.has(k)) draftTogether.delete(k); else draftTogether.add(k);
+    b.classList.toggle('on', draftTogether.has(k));
+  });
 
   function renderExList() {
     $('exList').innerHTML = draftEx.map((e, i) => `
@@ -592,7 +617,14 @@
     const prev = Object.keys(recs).filter(k => k < selected && recs[k].weight).sort().pop();
     $('weight').placeholder = prev ? `최근 ${recs[prev].weight}kg` : '예: 70.5';
     const ml = rec.meals || {};
-    ['breakfast', 'lunch', 'dinner', 'snack'].forEach(k => $(k).value = ml[k] || '');
+    MEAL_KEYS.forEach(k => $(k).value = ml[k] || '');
+    draftTogether = new Set(togetherOf(rec));
+    origTogether = new Set(draftTogether);
+    const canTogether = isCouple() && partnersOf(pid).length > 0;
+    document.querySelectorAll('[data-tog]').forEach(b => {
+      b.classList.toggle('show', canTogether);
+      b.classList.toggle('on', draftTogether.has(b.dataset.tog));
+    });
     $('memo').value = rec.memo || '';
     $('deleteDay').style.display = recOf(pid, selected) ? '' : 'none';
     openSheet('editSheet');
@@ -603,14 +635,35 @@
       .map(e => ({ type: (e.type || '').trim() || '기타', minutes: Number(e.minutes) || 0, memo: (e.memo || '').trim() }));
     const w = parseFloat($('weight').value);
     const meals = {};
-    ['breakfast', 'lunch', 'dinner', 'snack'].forEach(k => { const v = $(k).value.trim(); if (v) meals[k] = v; });
+    MEAL_KEYS.forEach(k => { const v = $(k).value.trim(); if (v) meals[k] = v; });
     const memo = $('memo').value.trim();
     const rec = {};
     if (exercises.length) rec.exercises = exercises;
     if (w > 0) rec.weight = Math.round(w * 10) / 10;
     if (Object.keys(meals).length) rec.meals = meals;
     if (memo) rec.memo = memo;
+    const tg = [...draftTogether].filter(k => meals[k]);
+    if (tg.length) rec.together = tg;
     await saveRecord(editPid, selected, Object.keys(rec).length ? rec : null);
+
+    // 같이 먹음: 상대 기록에도 같은 메뉴를 넣고, 해제하면 상대 쪽 '같이' 표시만 지움
+    if (isCouple()) {
+      const removed = [...origTogether].filter(k => !tg.includes(k));
+      if (tg.length || removed.length) {
+        for (const p of partnersOf(editPid)) {
+          const cur = recOf(p, selected) || {};
+          const pm = { ...(cur.meals || {}) };
+          let ptg = new Set(togetherOf(cur));
+          tg.forEach(k => { pm[k] = meals[k]; ptg.add(k); });
+          removed.forEach(k => ptg.delete(k));
+          const { updatedBy, updatedAt, ...base } = cur;
+          const next = { ...base, meals: pm };
+          if (ptg.size) next.together = [...ptg]; else delete next.together;
+          if (!Object.keys(pm).length) delete next.meals;
+          await saveRecord(p, selected, Object.keys(next).length ? next : null);
+        }
+      }
+    }
     closeSheets();
     render();
   };

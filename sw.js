@@ -1,5 +1,5 @@
 // 오프라인에서도 열리도록 앱 파일을 캐시합니다 (네트워크 우선, 실패 시 캐시).
-const CACHE = 'exercise-calendar-v3';
+const CACHE = 'exercise-calendar-v4';
 const FILES = ['./', './index.html', './manifest.json', './icon.svg', './icon-180.png', './icon-512.png', './firebase-config.js'];
 
 self.addEventListener('install', e => {
@@ -13,7 +13,7 @@ self.addEventListener('activate', e => {
 self.addEventListener('fetch', e => {
   if (e.request.method !== 'GET' || new URL(e.request.url).origin !== location.origin) return;
   e.respondWith(
-    fetch(e.request)
+    fetch(e.request, { cache: 'no-cache' })
       .then(res => { const copy = res.clone(); caches.open(CACHE).then(c => c.put(e.request, copy)); return res; })
       .catch(() => caches.match(e.request))
   );

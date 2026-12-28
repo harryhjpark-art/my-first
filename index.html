@@ -43,8 +43,8 @@
   button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
 
   /* 헤더 */
+  .top { position: sticky; top: 0; z-index: 5; background: var(--bg); }
   header {
-    position: sticky; top: 0; z-index: 5; background: var(--bg);
     display: flex; align-items: center; justify-content: space-between;
     padding: calc(10px + env(safe-area-inset-top)) 12px 8px;
   }
@@ -53,7 +53,18 @@
   .icon-btn { width: 36px; height: 36px; border-radius: 50%; font-size: 20px; display: grid; place-items: center; }
   .icon-btn:active { background: var(--bg2); }
   .today-btn { border: 1px solid var(--line); border-radius: 16px; padding: 5px 12px; font-size: 13px; }
-  .menu-btn { font-size: 13px; color: var(--sub); padding: 6px 8px; }
+  .menu-btn { font-size: 18px; color: var(--sub); padding: 6px 8px; position: relative; }
+  .menu-btn .badge { position: absolute; top: 4px; right: 2px; width: 7px; height: 7px; border-radius: 50%; background: var(--sun); }
+
+  /* 누구 기록을 볼지 */
+  .filter { display: none; gap: 6px; padding: 0 12px 8px; overflow-x: auto; }
+  .filter.show { display: flex; }
+  .filter button {
+    border: 1px solid var(--line); border-radius: 16px; padding: 5px 12px; font-size: 13px; white-space: nowrap;
+    display: flex; align-items: center; gap: 5px;
+  }
+  .filter button.on { background: var(--text); color: var(--bg); border-color: var(--text); }
+  .pdot { width: 9px; height: 9px; border-radius: 50%; display: inline-block; flex: none; }
 
   /* 달력 */
   .weekdays, .grid { display: grid; grid-template-columns: repeat(7, 1fr); }
@@ -62,7 +73,7 @@
   .weekdays div:last-child, .cell.sat .num { color: var(--sat); }
   .grid { touch-action: pan-y; }
   .cell {
-    min-height: 78px; border-bottom: 1px solid var(--line); padding: 3px 2px;
+    min-height: 80px; border-bottom: 1px solid var(--line); padding: 3px 2px;
     display: flex; flex-direction: column; gap: 2px; overflow: hidden; position: relative;
   }
   .cell.other { opacity: .35; }
@@ -74,33 +85,43 @@
     white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
   }
   .more { font-size: 10px; color: var(--sub); padding-left: 3px; }
-  .wt { font-size: 10px; color: var(--sub); padding-left: 3px; white-space: nowrap; }
-  .meal-dots { position: absolute; top: 6px; right: 4px; display: flex; gap: 2px; }
-  .meal-dots i { width: 5px; height: 5px; border-radius: 50%; background: #f5a623; display: block; }
+  .wt { font-size: 10px; color: var(--sub); padding-left: 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .wt b { font-weight: 600; }
+  .meal-dots { position: absolute; top: 6px; right: 3px; display: flex; flex-direction: column; gap: 2px; }
+  .meal-dots div { display: flex; gap: 2px; justify-content: flex-end; }
+  .meal-dots i { width: 5px; height: 5px; border-radius: 50%; display: block; }
 
   /* 선택한 날 상세 */
   .detail { padding: 16px; border-top: 8px solid var(--bg2); }
-  .detail-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
-  .detail-head h2 { font-size: 17px; margin: 0; }
-  .edit-btn { background: var(--green); color: #fff; border-radius: 18px; padding: 7px 16px; font-size: 14px; font-weight: 600; }
-  .row { display: flex; gap: 10px; padding: 9px 0; border-bottom: 1px solid var(--line); font-size: 14px; }
+  .detail > h2 { font-size: 17px; margin: 0 0 6px; }
+  .person { padding: 10px 0 4px; }
+  .person + .person { border-top: 1px dashed var(--line); margin-top: 6px; }
+  .person-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px; }
+  .person-name { display: flex; align-items: center; gap: 6px; font-weight: 700; font-size: 15px; }
+  .edit-btn { background: var(--green); color: #fff; border-radius: 18px; padding: 6px 14px; font-size: 13px; font-weight: 600; }
+  .edit-btn.ghost { background: none; border: 1px solid var(--line); color: var(--text); }
+  .row { display: flex; gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--line); font-size: 14px; }
   .row:last-child { border-bottom: 0; }
   .row .label { width: 52px; flex: none; color: var(--sub); }
   .row .val { flex: 1; white-space: pre-wrap; word-break: break-all; }
-  .empty { color: var(--sub); font-size: 14px; padding: 20px 0; text-align: center; }
+  .empty { color: var(--sub); font-size: 14px; padding: 10px 0; }
+  .edited-by { font-size: 12px; color: var(--sub); padding-top: 4px; }
   .ex-line { display: flex; align-items: center; gap: 6px; margin-bottom: 3px; }
   .ex-line .dot { width: 8px; height: 8px; border-radius: 50%; flex: none; }
 
   /* 월간 요약 */
   .summary { padding: 16px; border-top: 8px solid var(--bg2); }
   .summary h3 { font-size: 15px; margin: 0 0 10px; }
+  .sum-person { margin-bottom: 16px; }
+  .sum-person h4 { margin: 0 0 8px; font-size: 14px; display: flex; align-items: center; gap: 6px; }
   .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
-  .stat { background: var(--bg2); border-radius: 10px; padding: 10px; text-align: center; }
-  .stat b { display: block; font-size: 18px; margin-top: 2px; }
+  .stat { background: var(--bg2); border-radius: 10px; padding: 10px 4px; text-align: center; }
+  .stat b { display: block; font-size: 17px; margin-top: 2px; }
   .stat span { font-size: 12px; color: var(--sub); }
-  .chart { margin-top: 12px; background: var(--bg2); border-radius: 10px; padding: 10px; }
-  .chart svg { width: 100%; height: 110px; display: block; }
+  .chart { margin-top: 8px; background: var(--bg2); border-radius: 10px; padding: 10px; }
+  .chart svg { width: 100%; height: 90px; display: block; }
   .chart .cap { font-size: 12px; color: var(--sub); margin-bottom: 4px; }
+  .together { background: var(--green-soft); border-radius: 10px; padding: 10px 12px; font-size: 14px; margin-bottom: 14px; }
 
   /* 하단 플로팅 버튼 */
   .fab {
@@ -123,7 +144,8 @@
     position: sticky; top: 0; background: var(--bg); padding: 14px 0 10px;
     display: flex; justify-content: space-between; align-items: center; z-index: 1;
   }
-  .sheet-head h2 { margin: 0; font-size: 17px; }
+  .sheet-head h2 { margin: 0; font-size: 17px; text-align: center; }
+  .sheet-head h2 small { display: block; font-size: 12px; font-weight: 600; margin-top: 2px; }
   .save-btn { color: var(--green); font-weight: 700; font-size: 16px; padding: 4px 8px; }
   .cancel-btn { color: var(--sub); font-size: 16px; padding: 4px 8px; }
   fieldset { border: 0; margin: 0 0 18px; padding: 0; }
@@ -152,21 +174,48 @@
 
   .menu-list button { display: block; width: 100%; text-align: left; padding: 14px 4px; border-bottom: 1px solid var(--line); font-size: 15px; }
   .hint { font-size: 12px; color: var(--sub); line-height: 1.6; margin-top: 12px; }
+
+  /* 커플 설정 */
+  .box { background: var(--bg2); border-radius: 12px; padding: 14px; margin: 12px 0; }
+  .box h3 { margin: 0 0 10px; font-size: 15px; }
+  .box p { margin: 0 0 10px; font-size: 13px; color: var(--sub); line-height: 1.6; }
+  .box input { background: var(--bg); margin-bottom: 8px; }
+  .colors { display: flex; gap: 10px; margin: 4px 0 12px; flex-wrap: wrap; }
+  .colors button { width: 32px; height: 32px; border-radius: 50%; border: 3px solid transparent; }
+  .colors button.on { border-color: var(--text); }
+  .btn { display: block; width: 100%; padding: 12px; border-radius: 10px; font-weight: 700; font-size: 15px; margin-top: 6px; text-align: center; }
+  .btn.primary { background: var(--green); color: #fff; }
+  .btn.line { border: 1px solid var(--line); background: var(--bg); }
+  .btn:disabled { opacity: .5; }
+  .code { font-size: 28px; font-weight: 800; letter-spacing: 4px; text-align: center; padding: 8px 0; font-family: ui-monospace, Menlo, monospace; }
+  .or { text-align: center; color: var(--sub); font-size: 12px; margin: 10px 0; }
+  .member-line { display: flex; align-items: center; gap: 8px; padding: 6px 0; font-size: 15px; }
+  .status { font-size: 13px; text-align: center; padding: 6px 0; color: var(--sub); }
+  .status.err { color: var(--sun); }
+  .toast {
+    position: fixed; left: 50%; bottom: calc(90px + env(safe-area-inset-bottom)); transform: translateX(-50%);
+    background: rgba(30,30,30,.92); color: #fff; padding: 10px 16px; border-radius: 20px; font-size: 14px;
+    z-index: 20; opacity: 0; transition: opacity .2s; pointer-events: none; white-space: nowrap;
+  }
+  .toast.show { opacity: 1; }
 </style>
 </head>
 <body>
 
-<header>
-  <div class="month-nav">
-    <button class="icon-btn" id="prev" aria-label="이전 달">‹</button>
-    <h1 id="title"></h1>
-    <button class="icon-btn" id="next" aria-label="다음 달">›</button>
-  </div>
-  <div>
-    <button class="today-btn" id="todayBtn">오늘</button>
-    <button class="menu-btn" id="menuBtn">☰</button>
-  </div>
-</header>
+<div class="top">
+  <header>
+    <div class="month-nav">
+      <button class="icon-btn" id="prev" aria-label="이전 달">‹</button>
+      <h1 id="title"></h1>
+      <button class="icon-btn" id="next" aria-label="다음 달">›</button>
+    </div>
+    <div>
+      <button class="today-btn" id="todayBtn">오늘</button>
+      <button class="menu-btn" id="menuBtn" aria-label="메뉴">☰</button>
+    </div>
+  </header>
+  <div class="filter" id="filter"></div>
+</div>
 
 <div class="weekdays"><div>일</div><div>월</div><div>화</div><div>수</div><div>목</div><div>금</div><div>토</div></div>
 <div class="grid" id="grid"></div>
@@ -174,9 +223,10 @@
 <section class="detail" id="detail"></section>
 <section class="summary" id="summary"></section>
 
-<button class="fab" id="fab" aria-label="기록하기">+</button>
+<button class="fab" id="fab" aria-label="내 기록하기">+</button>
 
 <div class="backdrop" id="backdrop"></div>
+<div class="toast" id="toast"></div>
 
 <!-- 기록 편집 시트 -->
 <div class="sheet" id="editSheet">
@@ -219,22 +269,25 @@
 <!-- 메뉴 시트 -->
 <div class="sheet" id="menuSheet">
   <div class="sheet-head">
-    <span></span><h2>메뉴</h2><button class="cancel-btn" data-close>닫기</button>
+    <span style="width:48px"></span><h2>메뉴</h2><button class="cancel-btn" data-close>닫기</button>
   </div>
+
+  <div id="couplePanel"></div>
+
   <div class="menu-list">
     <button id="exportBtn">📤 데이터 백업 (파일로 저장)</button>
     <button id="importBtn">📥 백업 파일 불러오기</button>
   </div>
   <input type="file" id="importFile" accept="application/json,.json" hidden>
-  <p class="hint">
-    기록은 이 휴대폰의 브라우저 안에 저장됩니다. 브라우저 데이터를 지우거나 휴대폰을 바꾸기 전에 꼭 백업해 두세요.<br>
-    홈 화면에 추가하면 앱처럼 쓸 수 있어요. (아이폰: 공유 → 홈 화면에 추가 / 안드로이드: 메뉴 → 홈 화면에 추가)
-  </p>
+  <p class="hint" id="storageHint"></p>
 </div>
 
-<script>
-(() => {
-  const STORE_KEY = 'exercise-calendar-v1';
+<script src="firebase-config.js"></script>
+<script type="module">
+  const FB_VER = '10.12.2';
+  const LS_SOLO = 'exercise-calendar-v1';        // 혼자 쓸 때 기록 (예전 버전과 같은 자리)
+  const LS_PROFILE = 'exercise-calendar-couple'; // 커플 연결 정보 {code, pid}
+
   const TYPES = [
     { name: '헬스', color: '#e8553f' },
     { name: '러닝', color: '#03c75a' },
@@ -246,31 +299,96 @@
     { name: '등산', color: '#6b8e23' },
     { name: '기타', color: '#888888' },
   ];
+  const PERSON_COLORS = ['#03c75a', '#ff5c8a', '#3b7cf5', '#f08a24', '#8e5cf0', '#29b6c5'];
   const colorOf = name => (TYPES.find(t => t.name === name) || TYPES[TYPES.length - 1]).color;
 
-  // ---------- 저장소 ----------
-  let data = {};
-  try { data = JSON.parse(localStorage.getItem(STORE_KEY)) || {}; } catch (e) { data = {}; }
-  const persist = () => {
-    try { localStorage.setItem(STORE_KEY, JSON.stringify(data)); }
-    catch (e) { alert('저장에 실패했습니다. 브라우저 저장소를 확인해 주세요.'); }
-  };
-
-  // ---------- 날짜 도우미 ----------
+  // ---------- 도우미 ----------
+  const $ = id => document.getElementById(id);
   const pad = n => String(n).padStart(2, '0');
   const keyOf = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
   const parseKey = k => { const [y, m, d] = k.split('-').map(Number); return new Date(y, m - 1, d); };
   const WD = ['일', '월', '화', '수', '목', '금', '토'];
-  const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const lsGet = (k, def) => { try { return JSON.parse(localStorage.getItem(k)) ?? def; } catch (e) { return def; } };
+  const lsSet = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { return false; } };
+  const randId = (n, chars = 'abcdefghijkmnpqrstuvwxyz23456789') =>
+    Array.from(crypto.getRandomValues(new Uint8Array(n)), b => chars[b % chars.length]).join('');
+  let toastTimer;
+  const toast = msg => {
+    $('toast').textContent = msg; $('toast').classList.add('show');
+    clearTimeout(toastTimer); toastTimer = setTimeout(() => $('toast').classList.remove('show'), 2200);
+  };
+
+  // ---------- 상태 ----------
+  // members: { pid: {name, color} }   entries: { pid: { 'YYYY-MM-DD': rec } }
+  let mode = 'solo';
+  let members = { me: { name: '나', color: PERSON_COLORS[0] } };
+  let myPid = 'me';
+  let entries = { me: lsGet(LS_SOLO, {}) };
+  let profile = lsGet(LS_PROFILE, null);
+  let filter = 'all';
+  let fb = null;                 // { db, fs } 커플 모드일 때
+  let unsubs = [];
+  let connState = '';            // 연결 상태 메시지
 
   const today = new Date();
   let viewYear = today.getFullYear();
   let viewMonth = today.getMonth();
   let selected = keyOf(today);
 
-  const $ = id => document.getElementById(id);
+  const memberOrder = () => {
+    const ids = Object.keys(members);
+    return ids.sort((a, b) => (a === myPid ? -1 : b === myPid ? 1 : (members[a].name || '').localeCompare(members[b].name || '')));
+  };
+  const visiblePids = () => filter === 'all' ? memberOrder() : memberOrder().filter(p => p === filter);
+  const isCouple = () => mode === 'couple' && Object.keys(members).length > 1;
+  const recOf = (pid, k) => (entries[pid] || {})[k];
 
-  // ---------- 달력 그리기 ----------
+  // ---------- 저장 ----------
+  async function saveRecord(pid, k, rec) {
+    if (mode === 'solo') {
+      if (rec) entries.me[k] = rec; else delete entries.me[k];
+      if (!lsSet(LS_SOLO, entries.me)) alert('저장에 실패했습니다. 브라우저 저장소를 확인해 주세요.');
+      return;
+    }
+    const { db, fs } = fb;
+    const ref = fs.doc(db, 'couples', profile.code, 'entries', `${k}_${pid}`);
+    // 화면에 먼저 반영 (오프라인이어도 Firestore가 나중에 올려 줌)
+    entries[pid] = entries[pid] || {};
+    if (rec) {
+      rec = { ...rec, updatedBy: myPid, updatedAt: Date.now() };
+      entries[pid][k] = rec;
+      fs.setDoc(ref, { ...rec, date: k, pid }).catch(e => toast('저장 실패: ' + e.code));
+    } else {
+      delete entries[pid][k];
+      fs.deleteDoc(ref).catch(e => toast('삭제 실패: ' + e.code));
+    }
+  }
+
+  // ---------- 달력 ----------
+  function render() {
+    renderFilter();
+    renderCalendar();
+    renderDetail();
+    renderSummary();
+    $('menuBtn').innerHTML = '☰' + (mode === 'couple' && connState.startsWith('오류') ? '<span class="badge"></span>' : '');
+  }
+
+  function renderFilter() {
+    const el = $('filter');
+    if (!isCouple()) { el.classList.remove('show'); filter = 'all'; return; }
+    el.classList.add('show');
+    const btn = (id, label, color) =>
+      `<button data-f="${id}" class="${filter === id ? 'on' : ''}">${color ? `<span class="pdot" style="background:${color}"></span>` : ''}${esc(label)}</button>`;
+    el.innerHTML = btn('all', '함께 보기') + memberOrder().map(p => btn(p, members[p].name + (p === myPid ? ' (나)' : ''), members[p].color)).join('');
+  }
+  $('filter').addEventListener('click', e => {
+    const b = e.target.closest('[data-f]');
+    if (!b) return;
+    filter = b.dataset.f;
+    render();
+  });
+
   function renderCalendar() {
     $('title').textContent = `${viewYear}.${pad(viewMonth + 1)}`;
     const first = new Date(viewYear, viewMonth, 1);
@@ -278,12 +396,14 @@
     const lastDay = new Date(viewYear, viewMonth + 1, 0);
     const weeks = Math.ceil((first.getDay() + lastDay.getDate()) / 7);
     const todayKey = keyOf(today);
+    const pids = visiblePids();
+    // 함께 보기일 때는 칩 색 = 사람 색, 한 사람만 볼 때는 칩 색 = 운동 종류 색
+    const byPerson = isCouple() && pids.length > 1;
 
     let html = '';
     for (let i = 0; i < weeks * 7; i++) {
       const d = new Date(start); d.setDate(start.getDate() + i);
       const k = keyOf(d);
-      const rec = data[k];
       const cls = ['cell'];
       if (d.getMonth() !== viewMonth) cls.push('other');
       if (d.getDay() === 0) cls.push('sun');
@@ -292,99 +412,138 @@
       if (k === selected) cls.push('selected');
 
       let inner = `<div class="num">${d.getDate()}</div>`;
-      if (rec) {
+      const dots = [], chips = [], wts = [];
+      pids.forEach(p => {
+        const rec = recOf(p, k);
+        if (!rec) return;
+        const pc = members[p].color;
         const meals = ['breakfast', 'lunch', 'dinner'].filter(m => rec.meals && rec.meals[m]).length;
-        if (meals) inner += `<div class="meal-dots">${'<i></i>'.repeat(meals)}</div>`;
-        const ex = rec.exercises || [];
-        ex.slice(0, 2).forEach(e => {
-          inner += `<div class="chip" style="background:${colorOf(e.type)}">${esc(e.type)}${e.minutes ? ' ' + e.minutes + '분' : ''}</div>`;
-        });
-        if (ex.length > 2) inner += `<div class="more">+${ex.length - 2}</div>`;
-        if (rec.weight) inner += `<div class="wt">${rec.weight}kg</div>`;
-      }
+        if (meals) dots.push(`<div>${`<i style="background:${byPerson ? pc : '#f5a623'}"></i>`.repeat(meals)}</div>`);
+        (rec.exercises || []).forEach(e => chips.push({ e, color: byPerson ? pc : colorOf(e.type) }));
+        if (rec.weight) wts.push(byPerson ? `<b style="color:${pc}">${rec.weight}</b>` : `${rec.weight}kg`);
+      });
+      if (dots.length) inner += `<div class="meal-dots">${dots.join('')}</div>`;
+      const maxChips = byPerson ? 2 : 2;
+      chips.slice(0, maxChips).forEach(({ e, color }) => {
+        inner += `<div class="chip" style="background:${color}">${esc(e.type)}${e.minutes ? ' ' + e.minutes + (byPerson ? '' : '분') : ''}</div>`;
+      });
+      if (chips.length > maxChips) inner += `<div class="more">+${chips.length - maxChips}</div>`;
+      if (wts.length) inner += `<div class="wt">${wts.join(' ')}</div>`;
       html += `<div class="${cls.join(' ')}" data-key="${k}">${inner}</div>`;
     }
     $('grid').innerHTML = html;
-    renderDetail();
-    renderSummary();
   }
 
   // ---------- 선택한 날 상세 ----------
   function renderDetail() {
     const d = parseKey(selected);
-    const rec = data[selected];
-    let html = `<div class="detail-head"><h2>${d.getMonth() + 1}월 ${d.getDate()}일 (${WD[d.getDay()]})</h2>
-      <button class="edit-btn" id="editBtn">${rec ? '수정' : '기록하기'}</button></div>`;
-    if (!rec) {
-      html += `<div class="empty">아직 기록이 없어요</div>`;
-    } else {
-      const ex = rec.exercises || [];
-      if (ex.length) {
-        html += `<div class="row"><div class="label">운동</div><div class="val">` +
-          ex.map(e => `<div class="ex-line"><span class="dot" style="background:${colorOf(e.type)}"></span>
-            <span>${esc(e.type)}${e.minutes ? ` · ${e.minutes}분` : ''}${e.memo ? ` · ${esc(e.memo)}` : ''}</span></div>`).join('') +
-          `</div></div>`;
+    let html = `<h2>${d.getMonth() + 1}월 ${d.getDate()}일 (${WD[d.getDay()]})</h2>`;
+    const pids = visiblePids();
+    pids.forEach(p => {
+      const rec = recOf(p, selected);
+      const m = members[p];
+      const showName = isCouple();
+      html += `<div class="person"><div class="person-head">
+        <div class="person-name">${showName ? `<span class="pdot" style="background:${m.color}"></span>${esc(m.name)}${p === myPid ? ' <small style="color:var(--sub);font-weight:400">(나)</small>' : ''}` : ''}</div>
+        <button class="edit-btn ${rec ? 'ghost' : ''}" data-edit="${p}">${rec ? '수정' : '기록하기'}</button></div>`;
+      if (!rec) {
+        html += `<div class="empty">아직 기록이 없어요</div>`;
+      } else {
+        const ex = rec.exercises || [];
+        if (ex.length) {
+          html += `<div class="row"><div class="label">운동</div><div class="val">` +
+            ex.map(e => `<div class="ex-line"><span class="dot" style="background:${colorOf(e.type)}"></span>
+              <span>${esc(e.type)}${e.minutes ? ` · ${e.minutes}분` : ''}${e.memo ? ` · ${esc(e.memo)}` : ''}</span></div>`).join('') +
+            `</div></div>`;
+        }
+        if (rec.weight) html += `<div class="row"><div class="label">몸무게</div><div class="val">${rec.weight} kg</div></div>`;
+        const ml = rec.meals || {};
+        [['breakfast', '아침'], ['lunch', '점심'], ['dinner', '저녁'], ['snack', '간식']].forEach(([k, l]) => {
+          if (ml[k]) html += `<div class="row"><div class="label">${l}</div><div class="val">${esc(ml[k])}</div></div>`;
+        });
+        if (rec.memo) html += `<div class="row"><div class="label">메모</div><div class="val">${esc(rec.memo)}</div></div>`;
+        if (showName && rec.updatedBy && rec.updatedBy !== p && members[rec.updatedBy]) {
+          html += `<div class="edited-by">✏️ ${esc(members[rec.updatedBy].name)}님이 수정했어요</div>`;
+        }
       }
-      if (rec.weight) html += `<div class="row"><div class="label">몸무게</div><div class="val">${rec.weight} kg</div></div>`;
-      const m = rec.meals || {};
-      [['breakfast', '아침'], ['lunch', '점심'], ['dinner', '저녁'], ['snack', '간식']].forEach(([k, l]) => {
-        if (m[k]) html += `<div class="row"><div class="label">${l}</div><div class="val">${esc(m[k])}</div></div>`;
-      });
-      if (rec.memo) html += `<div class="row"><div class="label">메모</div><div class="val">${esc(rec.memo)}</div></div>`;
-    }
+      html += `</div>`;
+    });
     $('detail').innerHTML = html;
-    $('editBtn').onclick = openEditor;
   }
+  $('detail').addEventListener('click', e => {
+    const b = e.target.closest('[data-edit]');
+    if (b) openEditor(b.dataset.edit);
+  });
 
   // ---------- 월간 요약 ----------
-  function renderSummary() {
+  function monthStats(pid) {
     const prefix = `${viewYear}-${pad(viewMonth + 1)}-`;
-    const keys = Object.keys(data).filter(k => k.startsWith(prefix)).sort();
-    let days = 0, minutes = 0;
-    const weights = [];
+    const recs = entries[pid] || {};
+    const keys = Object.keys(recs).filter(k => k.startsWith(prefix)).sort();
+    let minutes = 0; const exDays = new Set(); const weights = [];
     keys.forEach(k => {
-      const r = data[k];
+      const r = recs[k];
       if (r.exercises && r.exercises.length) {
-        days++;
+        exDays.add(k);
         minutes += r.exercises.reduce((s, e) => s + (Number(e.minutes) || 0), 0);
       }
       if (r.weight) weights.push({ day: parseKey(k).getDate(), w: Number(r.weight) });
     });
-    let change = '-';
-    if (weights.length >= 2) {
-      const diff = weights[weights.length - 1].w - weights[0].w;
-      change = (diff > 0 ? '+' : '') + diff.toFixed(1) + 'kg';
-    }
-    const hours = minutes >= 60 ? `${Math.floor(minutes / 60)}시간 ${minutes % 60}분` : `${minutes}분`;
+    return { minutes, exDays, weights };
+  }
 
-    let html = `<h3>${viewMonth + 1}월 요약</h3>
-      <div class="stats">
-        <div class="stat"><span>운동한 날</span><b>${days}일</b></div>
-        <div class="stat"><span>총 운동시간</span><b style="font-size:${minutes >= 600 ? 14 : 18}px">${hours}</b></div>
-        <div class="stat"><span>체중 변화</span><b>${change}</b></div>
-      </div>`;
+  function weightChart(weights, color) {
+    if (weights.length < 2) return '';
+    const lastDate = new Date(viewYear, viewMonth + 1, 0).getDate();
+    const ws = weights.map(p => p.w);
+    let min = Math.min(...ws), max = Math.max(...ws);
+    if (max - min < 1) { min -= .5; max += .5; }
+    const W = 300, H = 90, P = 12;
+    const x = d => P + (d - 1) / (lastDate - 1) * (W - P * 2);
+    const y = w => H - P - (w - min) / (max - min) * (H - P * 2);
+    const pts = weights.map(p => `${x(p.day).toFixed(1)},${y(p.w).toFixed(1)}`).join(' ');
+    const dots = weights.map(p => `<circle cx="${x(p.day).toFixed(1)}" cy="${y(p.w).toFixed(1)}" r="3" fill="${color}"/>`).join('');
+    return `<div class="chart"><div class="cap">몸무게 추이 (최저 ${Math.min(...ws)}kg · 최고 ${Math.max(...ws)}kg)</div>
+      <svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none">
+        <polyline points="${pts}" fill="none" stroke="${color}" stroke-width="2" vector-effect="non-scaling-stroke"/>${dots}
+      </svg></div>`;
+  }
 
-    if (weights.length >= 2) {
-      const lastDate = new Date(viewYear, viewMonth + 1, 0).getDate();
-      const ws = weights.map(p => p.w);
-      let min = Math.min(...ws), max = Math.max(...ws);
-      if (max - min < 1) { min -= .5; max += .5; }
-      const W = 300, H = 100, P = 14;
-      const x = d => P + (d - 1) / (lastDate - 1) * (W - P * 2);
-      const y = w => H - P - (w - min) / (max - min) * (H - P * 2);
-      const pts = weights.map(p => `${x(p.day).toFixed(1)},${y(p.w).toFixed(1)}`).join(' ');
-      const dots = weights.map(p => `<circle cx="${x(p.day).toFixed(1)}" cy="${y(p.w).toFixed(1)}" r="3" fill="#03c75a"/>`).join('');
-      html += `<div class="chart"><div class="cap">몸무게 추이 (최저 ${Math.min(...ws)}kg · 최고 ${Math.max(...ws)}kg)</div>
-        <svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none">
-          <polyline points="${pts}" fill="none" stroke="#03c75a" stroke-width="2" vector-effect="non-scaling-stroke"/>
-          ${dots}
-        </svg></div>`;
+  function renderSummary() {
+    const pids = visiblePids();
+    let html = `<h3>${viewMonth + 1}월 요약</h3>`;
+    const stats = {};
+    pids.forEach(p => stats[p] = monthStats(p));
+
+    if (isCouple() && pids.length > 1) {
+      // 둘 다 운동한 날
+      const [a, ...rest] = pids;
+      const both = [...stats[a].exDays].filter(k => rest.every(p => stats[p].exDays.has(k))).length;
+      html += `<div class="together">💪 이번 달 <b>함께 운동한 날 ${both}일</b></div>`;
     }
+
+    pids.forEach(p => {
+      const { minutes, exDays, weights } = stats[p];
+      let change = '-';
+      if (weights.length >= 2) {
+        const diff = weights[weights.length - 1].w - weights[0].w;
+        change = (diff > 0 ? '+' : '') + diff.toFixed(1) + 'kg';
+      }
+      const hours = minutes >= 60 ? `${Math.floor(minutes / 60)}시간 ${minutes % 60}분` : `${minutes}분`;
+      html += `<div class="sum-person">` +
+        (isCouple() ? `<h4><span class="pdot" style="background:${members[p].color}"></span>${esc(members[p].name)}</h4>` : '') +
+        `<div class="stats">
+          <div class="stat"><span>운동한 날</span><b>${exDays.size}일</b></div>
+          <div class="stat"><span>총 운동시간</span><b style="font-size:${minutes >= 600 ? 13 : 17}px">${hours}</b></div>
+          <div class="stat"><span>체중 변화</span><b>${change}</b></div>
+        </div>${weightChart(weights, members[p].color)}</div>`;
+    });
     $('summary').innerHTML = html;
   }
 
   // ---------- 편집 시트 ----------
   let draftEx = [];
+  let editPid = myPid;
 
   function renderExList() {
     $('exList').innerHTML = draftEx.map((e, i) => `
@@ -418,24 +577,28 @@
     renderExList();
   });
 
-  function openEditor() {
+  function openEditor(pid = myPid) {
+    if (!members[pid]) pid = myPid;
+    editPid = pid;
     const d = parseKey(selected);
-    const rec = data[selected] || {};
-    $('editTitle').textContent = `${d.getMonth() + 1}월 ${d.getDate()}일 (${WD[d.getDay()]})`;
+    const rec = recOf(pid, selected) || {};
+    const m = members[pid];
+    $('editTitle').innerHTML = `${d.getMonth() + 1}월 ${d.getDate()}일 (${WD[d.getDay()]})` +
+      (isCouple() ? `<small style="color:${m.color}">● ${esc(m.name)}${pid === myPid ? ' (나)' : '님의 기록'}</small>` : '');
     draftEx = (rec.exercises || []).map(e => ({ ...e }));
     renderExList();
     $('weight').value = rec.weight || '';
-    // 몸무게가 비어 있으면 가장 최근 기록을 힌트로 보여줌
-    const prev = Object.keys(data).filter(k => k < selected && data[k].weight).sort().pop();
-    $('weight').placeholder = prev ? `최근 ${data[prev].weight}kg` : '예: 70.5';
-    const m = rec.meals || {};
-    ['breakfast', 'lunch', 'dinner', 'snack'].forEach(k => $(k).value = m[k] || '');
+    const recs = entries[pid] || {};
+    const prev = Object.keys(recs).filter(k => k < selected && recs[k].weight).sort().pop();
+    $('weight').placeholder = prev ? `최근 ${recs[prev].weight}kg` : '예: 70.5';
+    const ml = rec.meals || {};
+    ['breakfast', 'lunch', 'dinner', 'snack'].forEach(k => $(k).value = ml[k] || '');
     $('memo').value = rec.memo || '';
-    $('deleteDay').style.display = data[selected] ? '' : 'none';
+    $('deleteDay').style.display = recOf(pid, selected) ? '' : 'none';
     openSheet('editSheet');
   }
 
-  $('saveBtn').onclick = () => {
+  $('saveBtn').onclick = async () => {
     const exercises = draftEx
       .map(e => ({ type: (e.type || '').trim() || '기타', minutes: Number(e.minutes) || 0, memo: (e.memo || '').trim() }));
     const w = parseFloat($('weight').value);
@@ -447,21 +610,20 @@
     if (w > 0) rec.weight = Math.round(w * 10) / 10;
     if (Object.keys(meals).length) rec.meals = meals;
     if (memo) rec.memo = memo;
-    if (Object.keys(rec).length) data[selected] = rec; else delete data[selected];
-    persist();
+    await saveRecord(editPid, selected, Object.keys(rec).length ? rec : null);
     closeSheets();
-    renderCalendar();
+    render();
   };
 
-  $('deleteDay').onclick = () => {
-    if (!confirm('이 날의 기록을 모두 삭제할까요?')) return;
-    delete data[selected];
-    persist();
+  $('deleteDay').onclick = async () => {
+    const who = isCouple() && editPid !== myPid ? `${members[editPid].name}님의 ` : '';
+    if (!confirm(`이 날의 ${who}기록을 모두 삭제할까요?`)) return;
+    await saveRecord(editPid, selected, null);
     closeSheets();
-    renderCalendar();
+    render();
   };
 
-  // ---------- 시트 열고 닫기 ----------
+  // ---------- 시트 ----------
   function openSheet(id) {
     $(id).classList.add('show');
     $(id).scrollTop = 0;
@@ -480,15 +642,15 @@
     viewMonth += delta;
     if (viewMonth < 0) { viewMonth = 11; viewYear--; }
     if (viewMonth > 11) { viewMonth = 0; viewYear++; }
-    renderCalendar();
+    render();
   }
   $('prev').onclick = () => moveMonth(-1);
   $('next').onclick = () => moveMonth(1);
   $('todayBtn').onclick = () => {
     viewYear = today.getFullYear(); viewMonth = today.getMonth(); selected = keyOf(today);
-    renderCalendar();
+    render();
   };
-  $('fab').onclick = openEditor;
+  $('fab').onclick = () => openEditor(filter !== 'all' && members[filter] ? filter : myPid);
 
   let lastTap = { key: null, time: 0 };
   $('grid').addEventListener('click', e => {
@@ -501,13 +663,12 @@
     if (d.getMonth() !== viewMonth || d.getFullYear() !== viewYear) {
       viewYear = d.getFullYear(); viewMonth = d.getMonth();
     }
-    renderCalendar();
-    // 같은 날짜를 한 번 더 누르면 바로 편집
-    if (lastTap.key === k && now - lastTap.time < 2000) openEditor();
+    render();
+    // 같은 날짜를 한 번 더 누르면 바로 (보고 있는 사람 또는 내) 기록 편집
+    if (lastTap.key === k && now - lastTap.time < 2000) openEditor(filter !== 'all' && members[filter] ? filter : myPid);
     lastTap = { key: k, time: now };
   });
 
-  // 좌우로 밀어서 달 이동
   let sx = 0, sy = 0;
   $('grid').addEventListener('touchstart', e => { sx = e.touches[0].clientX; sy = e.touches[0].clientY; }, { passive: true });
   $('grid').addEventListener('touchend', e => {
@@ -515,10 +676,244 @@
     if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 1.5) moveMonth(dx < 0 ? 1 : -1);
   }, { passive: true });
 
+  // ---------- 커플 연결 ----------
+  const fbConfigured = () => !!(window.FIREBASE_CONFIG && window.FIREBASE_CONFIG.apiKey);
+
+  async function loadFirebase() {
+    if (fb) return fb;
+    const base = `https://www.gstatic.com/firebasejs/${FB_VER}`;
+    const [{ initializeApp }, auth, fs] = await Promise.all([
+      import(`${base}/firebase-app.js`), import(`${base}/firebase-auth.js`), import(`${base}/firebase-firestore.js`),
+    ]);
+    const app = initializeApp(window.FIREBASE_CONFIG);
+    let db;
+    try {
+      db = fs.initializeFirestore(app, { localCache: fs.persistentLocalCache({ tabManager: fs.persistentMultipleTabManager() }) });
+    } catch (e) {
+      db = fs.getFirestore(app);
+    }
+    const a = auth.getAuth(app);
+    if (!a.currentUser) await auth.signInAnonymously(a);
+    fb = { db, fs };
+    return fb;
+  }
+
+  function stopListening() { unsubs.forEach(u => u()); unsubs = []; }
+
+  async function startCouple() {
+    connState = '연결 중…';
+    renderCouplePanel();
+    try {
+      const { db, fs } = await loadFirebase();
+      stopListening();
+      mode = 'couple';
+      myPid = profile.pid;
+      members = { [myPid]: { name: profile.name || '나', color: profile.color || PERSON_COLORS[0] } };
+      entries = {};
+      unsubs.push(fs.onSnapshot(fs.doc(db, 'couples', profile.code), snap => {
+        if (!snap.exists()) { connState = '오류: 커플 코드를 찾을 수 없어요'; renderCouplePanel(); render(); return; }
+        members = snap.data().members || {};
+        if (!members[myPid]) { connState = '오류: 이 휴대폰이 커플 목록에 없어요'; }
+        else connState = '연결됨';
+        if (filter !== 'all' && !members[filter]) filter = 'all';
+        renderCouplePanel(); render();
+      }, err => { connState = '오류: ' + err.code; renderCouplePanel(); render(); }));
+      unsubs.push(fs.onSnapshot(fs.collection(db, 'couples', profile.code, 'entries'), snap => {
+        const next = {};
+        snap.forEach(docu => {
+          const { date, pid, ...rec } = docu.data();
+          if (!date || !pid) return;
+          (next[pid] = next[pid] || {})[date] = rec;
+        });
+        entries = next;
+        render();
+      }, err => { connState = '오류: ' + err.code; renderCouplePanel(); render(); }));
+    } catch (e) {
+      console.error(e);
+      connState = '오류: 연결하지 못했어요 (' + (e.code || e.message) + ')';
+      renderCouplePanel();
+    }
+  }
+
+  // 혼자 쓰던 기록을 내 기록으로 올리기 (이미 있는 날짜는 건너뜀)
+  async function uploadSolo(code, pid) {
+    const solo = lsGet(LS_SOLO, {});
+    const keys = Object.keys(solo);
+    if (!keys.length) return 0;
+    const { db, fs } = fb;
+    const existing = await fs.getDocs(fs.collection(db, 'couples', code, 'entries'));
+    const have = new Set(existing.docs.map(d => d.id));
+    let batch = fs.writeBatch(db), n = 0, inBatch = 0;
+    for (const k of keys) {
+      const id = `${k}_${pid}`;
+      if (have.has(id)) continue;
+      batch.set(fs.doc(db, 'couples', code, 'entries', id), { ...solo[k], date: k, pid, updatedBy: pid, updatedAt: Date.now() });
+      n++; inBatch++;
+      if (inBatch >= 400) { await batch.commit(); batch = fs.writeBatch(db); inBatch = 0; }
+    }
+    if (inBatch) await batch.commit();
+    return n;
+  }
+
+  let setupDraft = { name: '', color: PERSON_COLORS[0], joinCode: '', joinMembers: null };
+
+  function colorPicker(sel, attr) {
+    return `<div class="colors">${PERSON_COLORS.map(c =>
+      `<button ${attr}="${c}" class="${c === sel ? 'on' : ''}" style="background:${c}" aria-label="색 선택"></button>`).join('')}</div>`;
+  }
+
+  function renderCouplePanel() {
+    const el = $('couplePanel');
+    $('storageHint').innerHTML = mode === 'couple'
+      ? '커플 모드에서는 기록이 온라인(Firebase)에 저장되어 두 사람 휴대폰에 함께 보여요. 인터넷이 끊겨도 적어 두면 연결될 때 자동으로 올라가요.'
+      : '기록은 이 휴대폰의 브라우저 안에 저장됩니다. 브라우저 데이터를 지우거나 휴대폰을 바꾸기 전에 꼭 백업해 두세요.';
+
+    if (!fbConfigured()) {
+      el.innerHTML = `<div class="box"><h3>💑 커플로 함께 쓰기</h3>
+        <p>준비 중이에요. Firebase 설정을 넣으면 여기서 커플 코드를 만들거나 입력할 수 있어요.</p></div>`;
+      return;
+    }
+
+    if (mode === 'couple' && profile) {
+      const me = members[myPid] || { name: profile.name, color: profile.color };
+      el.innerHTML = `<div class="box"><h3>💑 커플 연결</h3>
+        <div class="status ${connState.startsWith('오류') ? 'err' : ''}">${esc(connState)}</div>
+        <p style="text-align:center;margin:0">커플 코드</p>
+        <div class="code">${esc(profile.code)}</div>
+        <button class="btn line" id="copyCode">코드 복사하기</button>
+        <p style="margin-top:12px">상대방은 운동 캘린더를 열고 ☰ 메뉴 → <b>코드로 참여하기</b>에 이 코드를 입력하면 돼요.</p>
+        <div style="margin:10px 0 4px;font-weight:700;font-size:14px">함께하는 사람</div>
+        ${memberOrder().map(p => `<div class="member-line"><span class="pdot" style="background:${members[p].color}"></span>${esc(members[p].name)}${p === myPid ? ' (나)' : ''}</div>`).join('')}
+        <div style="margin:14px 0 6px;font-weight:700;font-size:14px">내 이름 · 색 바꾸기</div>
+        <input id="myName" value="${esc(me.name)}" maxlength="10">
+        ${colorPicker(me.color, 'data-mycolor')}
+        <button class="btn primary" id="saveMe">저장</button>
+        <button class="btn line" id="leave" style="margin-top:14px;color:var(--sun)">이 휴대폰에서 연결 끊기</button>
+      </div>`;
+      $('copyCode').onclick = async () => {
+        try { await navigator.clipboard.writeText(profile.code); toast('코드를 복사했어요'); }
+        catch (e) { prompt('아래 코드를 길게 눌러 복사하세요', profile.code); }
+      };
+      el.querySelectorAll('[data-mycolor]').forEach(b => b.onclick = () => {
+        el.querySelectorAll('[data-mycolor]').forEach(x => x.classList.remove('on')); b.classList.add('on');
+      });
+      $('saveMe').onclick = async () => {
+        const name = $('myName').value.trim() || '나';
+        const color = el.querySelector('[data-mycolor].on')?.dataset.mycolor || me.color;
+        const { db, fs } = fb;
+        await fs.updateDoc(fs.doc(db, 'couples', profile.code), { [`members.${myPid}`]: { name, color } });
+        profile = { ...profile, name, color }; lsSet(LS_PROFILE, profile);
+        toast('저장했어요');
+      };
+      $('leave').onclick = () => {
+        if (!confirm('이 휴대폰에서 커플 연결을 끊을까요?\n온라인 기록은 지워지지 않고, 같은 코드로 다시 참여할 수 있어요.')) return;
+        stopListening();
+        profile = null; localStorage.removeItem(LS_PROFILE);
+        mode = 'solo'; myPid = 'me'; members = { me: { name: '나', color: PERSON_COLORS[0] } };
+        entries = { me: lsGet(LS_SOLO, {}) }; filter = 'all'; connState = '';
+        renderCouplePanel(); render();
+      };
+      return;
+    }
+
+    // 아직 연결 전
+    const s = setupDraft;
+    let joinPart = '';
+    if (s.joinMembers) {
+      const ids = Object.keys(s.joinMembers);
+      joinPart = `<p>이 커플에 이미 있는 사람이에요. 본인이면 이름을 누르고, 처음 참여하면 아래 <b>새로 참여</b>를 누르세요.</p>
+        ${ids.map(p => `<button class="btn line" data-iam="${p}"><span class="pdot" style="background:${s.joinMembers[p].color}"></span> 나는 ${esc(s.joinMembers[p].name)}이에요</button>`).join('')}
+        <button class="btn primary" id="joinNew" style="margin-top:12px">새로 참여 (위에 적은 이름으로)</button>
+        <button class="btn line" id="joinCancel">취소</button>`;
+    } else {
+      joinPart = `<input id="joinCode" placeholder="커플 코드 8자리" value="${esc(s.joinCode)}" autocapitalize="characters" autocomplete="off" maxlength="12">
+        <button class="btn line" id="joinBtn">코드로 참여하기</button>`;
+    }
+    el.innerHTML = `<div class="box"><h3>💑 커플로 함께 쓰기</h3>
+      <p>둘이 같은 코드로 연결하면 서로의 운동·몸무게·식단을 함께 보고 고칠 수 있어요.</p>
+      <div class="status ${connState.startsWith('오류') ? 'err' : ''}">${esc(connState)}</div>
+      <div style="font-weight:700;font-size:14px;margin-bottom:6px">① 내 이름과 색</div>
+      <input id="setupName" placeholder="예: 민수" value="${esc(s.name)}" maxlength="10">
+      ${colorPicker(s.color, 'data-color')}
+      <div style="font-weight:700;font-size:14px;margin:6px 0">② 연결하기</div>
+      <button class="btn primary" id="createBtn">새 커플 코드 만들기</button>
+      <div class="or">— 상대가 이미 코드를 만들었다면 —</div>
+      ${joinPart}
+    </div>`;
+
+    $('setupName').oninput = e => s.name = e.target.value;
+    el.querySelectorAll('[data-color]').forEach(b => b.onclick = () => { s.color = b.dataset.color; renderCouplePanel(); });
+    const needName = () => {
+      if (!s.name.trim()) { alert('① 내 이름을 먼저 적어 주세요.'); $('setupName').focus(); return true; }
+      return false;
+    };
+    const finish = async (code, pid, name, color) => {
+      profile = { code, pid, name, color };
+      lsSet(LS_PROFILE, profile);
+      const n = await uploadSolo(code, pid).catch(() => 0);
+      setupDraft = { name: '', color: PERSON_COLORS[0], joinCode: '', joinMembers: null };
+      await startCouple();
+      toast(n ? `연결됐어요! 기존 기록 ${n}일치를 올렸어요` : '연결됐어요!');
+    };
+
+    $('createBtn').onclick = async () => {
+      if (needName()) return;
+      connState = '만드는 중…'; renderCouplePanel();
+      try {
+        const { db, fs } = await loadFirebase();
+        const code = randId(8, 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789');
+        const pid = randId(10);
+        await fs.setDoc(fs.doc(db, 'couples', code), {
+          members: { [pid]: { name: s.name.trim(), color: s.color } }, createdAt: Date.now(),
+        });
+        await finish(code, pid, s.name.trim(), s.color);
+      } catch (e) {
+        console.error(e); connState = '오류: 만들지 못했어요 (' + (e.code || e.message) + ')'; renderCouplePanel();
+      }
+    };
+
+    if (s.joinMembers) {
+      el.querySelectorAll('[data-iam]').forEach(b => b.onclick = async () => {
+        const pid = b.dataset.iam; const m = s.joinMembers[pid];
+        await finish(s.joinCode, pid, m.name, m.color);
+      });
+      $('joinNew').onclick = async () => {
+        if (needName()) return;
+        const pid = randId(10);
+        const { db, fs } = fb;
+        try {
+          await fs.updateDoc(fs.doc(db, 'couples', s.joinCode), { [`members.${pid}`]: { name: s.name.trim(), color: s.color } });
+          await finish(s.joinCode, pid, s.name.trim(), s.color);
+        } catch (e) { connState = '오류: 참여하지 못했어요 (' + (e.code || e.message) + ')'; renderCouplePanel(); }
+      };
+      $('joinCancel').onclick = () => { s.joinMembers = null; renderCouplePanel(); };
+    } else {
+      $('joinCode').oninput = e => s.joinCode = e.target.value;
+      $('joinBtn').onclick = async () => {
+        const code = s.joinCode.trim().toUpperCase().replace(/\s/g, '');
+        if (!code) { alert('커플 코드를 입력해 주세요.'); return; }
+        connState = '찾는 중…'; renderCouplePanel();
+        try {
+          const { db, fs } = await loadFirebase();
+          const snap = await fs.getDoc(fs.doc(db, 'couples', code));
+          if (!snap.exists()) { connState = '오류: 그런 코드가 없어요. 다시 확인해 주세요'; renderCouplePanel(); return; }
+          s.joinCode = code;
+          s.joinMembers = snap.data().members || {};
+          connState = '';
+          // 처음 참여하는 사람인데 이름을 이미 적었고, 같은 이름이 없으면 바로 새로 참여할 수 있게 목록 표시
+          renderCouplePanel();
+        } catch (e) {
+          console.error(e); connState = '오류: 찾지 못했어요 (' + (e.code || e.message) + ')'; renderCouplePanel();
+        }
+      };
+    }
+  }
+
   // ---------- 백업 / 복원 ----------
-  $('menuBtn').onclick = () => openSheet('menuSheet');
+  $('menuBtn').onclick = () => { renderCouplePanel(); openSheet('menuSheet'); };
   $('exportBtn').onclick = () => {
-    const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+    const payload = mode === 'couple' ? { version: 2, members, entries } : entries.me;
+    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
     const a = document.createElement('a');
     a.href = URL.createObjectURL(blob);
     a.download = `운동캘린더-백업-${keyOf(new Date())}.json`;
@@ -531,13 +926,25 @@
     if (!f) return;
     try {
       const obj = JSON.parse(await f.text());
-      if (typeof obj !== 'object' || Array.isArray(obj)) throw new Error();
-      const valid = Object.keys(obj).filter(k => /^\d{4}-\d{2}-\d{2}$/.test(k));
-      if (!confirm(`${valid.length}일치 기록을 불러옵니다. 같은 날짜의 기존 기록은 덮어씁니다. 계속할까요?`)) return;
-      valid.forEach(k => data[k] = obj[k]);
-      persist();
-      closeSheets();
-      renderCalendar();
+      if (typeof obj !== 'object' || Array.isArray(obj) || !obj) throw new Error();
+      const jobs = []; // [pid, date, rec]
+      if (obj.version === 2 && obj.entries) {
+        Object.entries(obj.entries).forEach(([pid, recs]) => {
+          const target = members[pid] ? pid : null;
+          if (!target) return;
+          Object.entries(recs).forEach(([k, r]) => /^\d{4}-\d{2}-\d{2}$/.test(k) && jobs.push([target, k, r]));
+        });
+        if (!jobs.length) { alert('이 백업에는 지금 연결된 사람의 기록이 없어요.'); return; }
+      } else {
+        Object.entries(obj).forEach(([k, r]) => /^\d{4}-\d{2}-\d{2}$/.test(k) && jobs.push([myPid, k, r]));
+      }
+      const who = isCouple() && !(obj.version === 2) ? ` (${members[myPid].name}님 기록으로)` : '';
+      if (!confirm(`${jobs.length}개의 기록을 불러옵니다${who}. 같은 날짜의 기존 기록은 덮어씁니다. 계속할까요?`)) return;
+      for (const [pid, k, r] of jobs) {
+        const { updatedBy, updatedAt, date, pid: _p, ...clean } = r || {};
+        await saveRecord(pid, k, clean);
+      }
+      closeSheets(); render();
       alert('불러오기 완료!');
     } catch (err) {
       alert('올바른 백업 파일이 아닙니다.');
@@ -546,12 +953,13 @@
     }
   };
 
-  renderCalendar();
+  // ---------- 시작 ----------
+  render();
+  if (profile && profile.code && fbConfigured()) startCouple();
 
   if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
     navigator.serviceWorker.register('sw.js').catch(() => {});
   }
-})();
 </script>
 </body>
 </html>

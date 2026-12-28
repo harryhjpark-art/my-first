@@ -1,4 +1,4 @@
-// ICIS 데일리 브리핑 화면: public/data/icis/YYYYMMDD.json 파일을 최근 날짜부터 찾아서 보여줌
+// ICIS 브리핑 화면: public/data/icis/YYYYMMDD.json(데일리), YYYYMMDD-weekly.json(주간)을 최근 날짜부터 찾아서 보여줌
 import { DATA_DIR, recentKeys, normalizeBriefing, relevanceLabel } from './icis-data.js';
 
 const PAGE_DAYS = 21; // 한 번에 찾는 날짜 수
@@ -9,14 +9,56 @@ const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '
 let searched = 0; // 지금까지 찾은 날짜 수
 let found = 0;
 
-async function load(key) {
-  const res = await fetch(`${DATA_DIR}${key}.json`, { cache: 'no-cache' }).catch(() => null);
+async function load(name) {
+  const res = await fetch(`${DATA_DIR}${name}.json`, { cache: 'no-cache' }).catch(() => null);
   if (!res || !res.ok) return null; // 그날 파일 없음
   try {
-    return { key, data: normalizeBriefing(await res.json(), key) };
+    return { key: name, data: normalizeBriefing(await res.json(), name.slice(0, 8)) };
   } catch (e) {
-    return { key, error: e.message };
+    return { key: name, error: e.message };
   }
+}
+
+// 원문 링크 묶음: ICIS ICIS …
+const srcLinks = (links) => links.map((u) => ` <a class="icis" href="${esc(u)}" target="_blank" rel="noopener">ICIS</a>`).join('');
+const star = (p) => (p ? '<span class="star" aria-label="파트너사">★</span>' : '');
+
+// 시장 상세: 그룹(품목별 동향, 지역별 시장 …)마다 접을 수 있는 칸
+function sectionsBlock(sections) {
+  if (!sections.length) return '';
+  const groups = [];
+  for (const sec of sections) {
+    let g = groups.find((x) => x.name === sec.group);
+    if (!g) groups.push(g = { name: sec.group, secs: [] });
+    g.secs.push(sec);
+  }
+  return groups.map((g) => {
+    const n = g.secs.reduce((a, sec) => a + sec.items.length, 0);
+    return `<details class="grp" open><summary><h3>${esc(g.name)} <span class="h3sub">${n}건</span></h3></summary>
+      ${g.secs.map((sec) => `${sec.title ? `<h4>${esc(sec.title)}</h4>` : ''}
+        <ul class="items">${sec.items.map((it) => `<li>${it.label ? `<b>${star(it.partner)}${esc(it.label)}</b>${it.text ? ': ' : ''}` : star(it.partner)}${esc(it.text)}${srcLinks(it.links)}</li>`).join('')}</ul>`).join('')}
+    </details>`;
+  }).join('');
+}
+
+// 제조사 현황표: 지역별
+function makersBlock(makers) {
+  if (!makers.length) return '';
+  const regions = [...new Set(makers.map((m) => m.region))];
+  return `<details class="grp" open><summary><h3>제조사 현황 <span class="h3sub">${makers.length}곳 · ★ 파트너사</span></h3></summary>
+    ${regions.map((r) => `<h4>${esc(r)}</h4>${table('stack', ['회사', '내용', '출처'],
+      makers.filter((m) => m.region === r).map((m) => [star(m.partner) + esc(m.company), esc(m.detail), srcLinks(m.links).trim()]))}`).join('')}
+  </details>`;
+}
+
+// 누락 점검 줄
+function coverageLine(c) {
+  if (c.seen == null && c.included == null && !c.note) return '';
+  const parts = [];
+  if (c.seen != null) parts.push(`ICIS 기사 ${c.seen}건 확인`);
+  if (c.included != null) parts.push(`브리핑 반영 ${c.included}건`);
+  if (c.note) parts.push(c.note);
+  return `<p class="cov">${esc(parts.join(' · '))}</p>`;
 }
 
 // 출처 표시 (ICIS가 아닌 곳만)
@@ -106,10 +148,10 @@ function render(b, open) {
   const el = document.createElement('details');
   el.className = 'brief';
   el.open = open;
-  el.id = `d${b.date.replaceAll('-', '')}`;
+  el.id = `${b.kind === 'weekly' ? 'w' : 'd'}${b.date.replaceAll('-', '')}`;
   el.innerHTML = `
     <summary>
-      <div class="date">${esc(dateLabel(b.date))}</div>
+      <div class="date">${b.kind === 'weekly' ? `<span class="wk">주간</span>${esc(b.period || dateLabel(b.date))}` : esc(dateLabel(b.date))}</div>
       <h2>${esc(b.title)}</h2>
       <ol class="sum">${b.summary.map((s) => `<li>${esc(s)}</li>`).join('')}</ol>
       ${open ? '' : hiCount(b.ranking)}
@@ -123,8 +165,11 @@ function render(b, open) {
       b.actions.map((a) => [esc(a.who), esc(a.what) + (a.isNew ? '<span class="new">신규</span>' : ''), esc(a.due)]))}
     ${b.prices.length ? '<h3>가격 지표</h3>' : ''}
     ${table('', ['지표', '수치', '변동'], b.prices.map((p) => [esc(p.name), esc(p.value), esc(p.change)]))}
+    ${sectionsBlock(b.sections)}
+    ${makersBlock(b.makers)}
     ${b.links.length ? `<h3>기사 링크 ${b.links.some((l) => l.relevance) ? '<span class="h3sub">S&C 관련성 높은 순</span>' : ''}</h3><ul class="links">${b.links.map((l) =>
       `<li data-biz="${esc(l.business)}" class="${l.relevance >= 4 ? 'hi' : ''}"><a href="${esc(l.url)}" target="_blank" rel="noopener">${esc(l.title)}</a>${l.business || l.source ? `<div class="meta">${l.relevance >= 4 ? '<span class="dot" aria-label="관련성 높음"></span>' : ''}${l.business ? `<span class="biz sm">${esc(l.business)}</span>` : ''}${src(l.source)}</div>` : ''}</li>`).join('')}</ul>` : ''}
+    ${coverageLine(b.coverage)}
 `;
   // 사업 버튼: 고른 사업의 카드·링크만 보이기
   el.addEventListener('click', (e) => {
@@ -144,7 +189,8 @@ async function more() {
   $('status').textContent = '브리핑을 찾는 중…';
   const keys = recentKeys(new Date(), searched, PAGE_DAYS);
   searched += PAGE_DAYS;
-  const results = (await Promise.all(keys.map(load))).filter(Boolean); // keys가 최신순이라 결과도 최신순
+  const names = keys.flatMap((k) => [`${k}-weekly`, k]); // 같은 날이면 주간을 먼저
+  const results = (await Promise.all(names.map(load))).filter(Boolean); // keys가 최신순이라 결과도 최신순
   for (const r of results) {
     if (r.error) {
       const p = document.createElement('p');

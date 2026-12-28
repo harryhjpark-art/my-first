@@ -1,6 +1,6 @@
-# ICIS 데일리 브리핑 데이터
+# ICIS 브리핑 데이터
 
-브리핑 하루치를 `public/data/icis/YYYYMMDD.json` 파일 하나로 저장소에 추가하면 `public/icis.html` 화면에 나옵니다.
+데일리 브리핑은 `public/data/icis/YYYYMMDD.json`, 주간 브리핑은 `public/data/icis/YYYYMMDD-weekly.json` 파일 하나로 저장소에 추가하면 `public/icis.html` 화면에 나옵니다 (YYYYMMDD = 작성일).
 목록 파일을 따로 고칠 필요는 없습니다. 화면이 최근 날짜의 파일을 차례로 찾아 읽습니다(처음 21일, 더 보기를 누르면 21일씩 더).
 
 - 파일 이름: 한국 날짜 기준 `YYYYMMDD.json` (예: `20261223.json`)
@@ -16,6 +16,8 @@
 | 키 | 필수 | 내용 |
 |---|---|---|
 | `version` | | 형식 버전. 지금은 `1` |
+| `kind` | | `"daily"`(기본) 또는 `"weekly"` |
+| `period` | | 주간일 때 대상 기간. 예: `"2026년 12월 14일(월) ~ 12월 18일(금)"` |
 | `date` | ✅ | `"YYYY-MM-DD"`. 파일 이름과 같은 날짜여야 합니다 |
 | `title` | | 신문 헤드라인 한 줄. 없으면 `summary` 첫 줄을 씁니다 |
 | `summary` | ✅ | 핵심 3줄. 문자열 배열 |
@@ -23,6 +25,9 @@
 | `actions` | | 액션 아이템. `{ who, what, due, isNew }` 배열 (누구에게 / 무엇을 / 언제까지 / 신규 비즈니스면 `true`) |
 | `prices` | | 가격 지표. `{ name, value, change }` 배열. 값은 단위까지 문자열로 (`"$93.90/bbl"`, `"+3.29"`) |
 | `links` | | 기사 링크. `{ title, url, relevance, business }` 배열. `title`은 한글 요약 제목. `url`은 `https://`로 시작해야 표시됩니다. `relevance` 높은 순으로 나옵니다 |
+| `sections` | | **시장 상세** — 빠짐없이 다 넣는 칸. `{ group, title, items: [{ label, text, partner, links }] }` 배열. `group` 예: `"품목별 동향"`, `"지역별 시장"`, `"공급 이벤트 트래커"`, `"제품군별 주간 동향"`, `"다음 주 일정·리스크"`. `title`은 소제목(예: `"GLYCOL"`, `"유럽"`). `partner: true`면 ★ 표시. `links`는 ICIS 원문 주소 배열 |
+| `makers` | | **제조사 현황표**. `{ region, company, detail, partner, links }` 배열. `region` 예: `"한국"`, `"중국"`, `"기타"` |
+| `coverage` | | **누락 점검**. `{ seen, included, note }` — 확인한 ICIS 기사 수, 브리핑에 반영한 기사 수, 제외 기준 |
 | `news` | | (지금은 쓰지 않음) ICIS 밖의 기사용 칸. `{ title, source, url, product, summary, relevance, business, why }` |
 
 ### S&C 관련성 (`relevance`, `business`)

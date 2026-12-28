@@ -113,5 +113,118 @@
       "url": "https://subscriber.icis.com/news/",
       "relevance": 1
     }
-  ]
+  ],
+  "kind": "daily",
+  "sections": [
+    {
+      "group": "품목별 동향",
+      "title": "GLYCOL",
+      "items": [
+        {
+          "label": "MEG(아시아)",
+          "text": "예시: 1월 계약가 소폭 하락, 스팟은 중국 공급 증가로 약세. 화동 재고 감소.",
+          "links": [
+            "https://subscriber.icis.com/news/"
+          ]
+        },
+        {
+          "label": "BDO(유럽)",
+          "text": "예시: 12월 계약 인상. 수입 제한과 공급 타이트가 원인.",
+          "links": [
+            "https://subscriber.icis.com/news/"
+          ]
+        }
+      ]
+    },
+    {
+      "group": "품목별 동향",
+      "title": "PLASTIC",
+      "items": [
+        {
+          "label": "PET(아시아)",
+          "text": "예시: FOB 중국 스팟 반등, 춘절 전 1월 선적 문의 증가.",
+          "links": [
+            "https://subscriber.icis.com/news/"
+          ]
+        },
+        {
+          "label": "EVA",
+          "text": "예시: 한국 A사 1월 셧다운 예정, 대만 B사 클리닝.",
+          "partner": true,
+          "links": [
+            "https://subscriber.icis.com/news/",
+            "https://subscriber.icis.com/news/"
+          ]
+        }
+      ]
+    },
+    {
+      "group": "지역별 시장",
+      "title": "유럽",
+      "items": [
+        {
+          "text": "예시: 프로필렌 12월 계약 하락으로 다운스트림 일제히 약세.",
+          "links": [
+            "https://subscriber.icis.com/news/"
+          ]
+        }
+      ]
+    },
+    {
+      "group": "공급 이벤트 트래커",
+      "title": "",
+      "items": [
+        {
+          "label": "PO / PG — 유럽 A사",
+          "text": "예시: 불가항력 · PO 20만t · 12/16~ 수 주 · 진행 중",
+          "links": [
+            "https://subscriber.icis.com/news/"
+          ]
+        }
+      ]
+    },
+    {
+      "group": "다음 주 일정·리스크",
+      "title": "",
+      "items": [
+        {
+          "label": "계약가",
+          "text": "예시: 유럽 1월 올레핀 계약가 12/31까지 결정"
+        }
+      ]
+    }
+  ],
+  "makers": [
+    {
+      "region": "한국",
+      "company": "예시 화학 A",
+      "detail": "예시: 여수 크래커 정기보수 후 정상 가동",
+      "partner": true,
+      "links": [
+        "https://subscriber.icis.com/news/"
+      ]
+    },
+    {
+      "region": "한국",
+      "company": "예시 화학 B",
+      "detail": "예시: ABS 감산 가동(상업적 이유)",
+      "links": [
+        "https://subscriber.icis.com/news/"
+      ]
+    },
+    {
+      "region": "중국",
+      "company": "예시 플라스틱 C",
+      "detail": "예시: BPA 2호기 설비 고장으로 약 7일 정지",
+      "partner": true,
+      "links": [
+        "https://subscriber.icis.com/news/"
+      ]
+    }
+  ],
+  "coverage": {
+    "seen": 120,
+    "included": 64,
+    "note": "예시: 가격 평가만 있는 기사와 중복 기사는 제외"
+  }
 }

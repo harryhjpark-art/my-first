@@ -18,6 +18,28 @@ test('예시 파일이 형식에 맞음', async () => {
   assert.equal(b.links[0].relevance, 5);
   assert.match(b.links[0].url, /^https:\/\/subscriber\.icis\.com\//);
   assert.equal(b.news.length, 0);
+  assert.equal(b.kind, 'daily');
+  assert.deepEqual([...new Set(b.sections.map((x) => x.group))], ['품목별 동향', '지역별 시장', '공급 이벤트 트래커', '다음 주 일정·리스크']);
+  assert.equal(b.sections[1].items[1].partner, true);
+  assert.equal(b.sections[1].items[1].links.length, 2);
+  assert.equal(b.makers.length, 3);
+  assert.deepEqual([b.coverage.seen, b.coverage.included], [120, 64]);
+});
+
+test('주간 파일, 시장 상세·제조사표·누락 점검 정리', () => {
+  const b = normalizeBriefing({
+    kind: 'weekly', period: '12/14~12/18', date: '2026-12-18', summary: ['a'],
+    sections: [{ items: [{ text: '내용', links: ['https://x.example/', 'http://bad.example/', { url: 'https://y.example/' }] }, {}] }, { group: 'g', items: [] }],
+    makers: [{ company: 'A', detail: 'd' }, { company: 'B' }],
+    coverage: { seen: '447', included: 'x' },
+  }, '20261218');
+  assert.equal(b.kind, 'weekly');
+  assert.equal(b.period, '12/14~12/18');
+  assert.equal(b.sections.length, 1);
+  assert.equal(b.sections[0].group, '시장 상세');
+  assert.deepEqual(b.sections[0].items[0].links, ['https://x.example/', 'https://y.example/']);
+  assert.deepEqual(b.makers, [{ region: '기타', company: 'A', detail: 'd', partner: false, links: [] }]);
+  assert.deepEqual(b.coverage, { seen: 447, included: null, note: '' });
 });
 
 test('관련성: 1~5로 맞추고 없으면 0, 높은 순 정렬', () => {
@@ -45,9 +67,9 @@ test('news: 제목과 https 링크가 없는 항목은 버림', () => {
   assert.deepEqual(normalizeBriefing({ date: '2026-12-23', summary: ['a'] }).news, []);
 });
 
-test('data/icis 폴더의 모든 YYYYMMDD.json 이 형식에 맞음', async () => {
+test('data/icis 폴더의 모든 YYYYMMDD(-weekly).json 이 형식에 맞음', async () => {
   for (const f of await readdir(DIR)) {
-    const m = f.match(/^(\d{8})\.json$/);
+    const m = f.match(/^(\d{8})(-weekly)?\.json$/);
     if (!m) continue;
     const raw = JSON.parse(await readFile(DIR + f, 'utf8'));
     assert.doesNotThrow(() => normalizeBriefing(raw, m[1]), f);

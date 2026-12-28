@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <meta name="theme-color" content="#121212" />
   <meta name="robots" content="noindex" />
-  <title>ICIS 데일리 브리핑</title>
+  <title>ICIS 브리핑</title>
   <style>
     :root { color-scheme: light dark; --bg: #fff; --ink: #121212; --mute: #5b6670; --red: #e3120b; --panel: #eef2f4; --rule: #d5dde2; --link: #2e6f8e; --hibg: #fff5f4; }
     @media (prefers-color-scheme: dark) { :root { --bg: #10191e; --ink: #eef2f4; --mute: #9aa9b3; --red: #ff4a3d; --panel: #182730; --rule: #26363f; --link: #7fb6d1; --hibg: #2a1a1c; } }
@@ -79,6 +79,19 @@
     .bizbar button { flex: none; min-height: 40px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--rule); background: none; color: inherit; font: inherit; font-size: 14px; cursor: pointer; }
     .bizbar button[aria-pressed=true] { background: var(--ink); color: var(--bg); border-color: var(--ink); }
     li[hidden] { display: none !important; }
+    details.grp > summary { cursor: pointer; }
+    details.grp > summary h3 { display: inline; }
+    details.grp > summary::after { content: ' ▾'; color: var(--mute); }
+    details.grp:not([open]) > summary::after { content: ' ▸'; }
+    details.grp { margin-top: 24px; padding-top: 10px; border-top: 2px solid var(--ink); }
+    details.grp h3 { border: 0; padding: 0; margin: 0; }
+    h4 { font-size: 14px; letter-spacing: .02em; color: var(--link); margin: 18px 0 6px; }
+    ul.items { margin: 0; padding-left: 18px; }
+    ul.items li { margin: 6px 0; line-height: 1.55; max-width: 75ch; }
+    a.icis { font-size: 12px; color: var(--link); }
+    .star { color: #d4a300; margin-right: 2px; }
+    .wk { background: var(--ink); color: var(--bg); padding: 0 6px; margin-right: 6px; font-size: 12px; }
+    .cov { margin-top: 16px; color: var(--mute); font-size: 13px; }
     .prod { display: inline-block; background: var(--panel); font-size: 12px; font-weight: 600; padding: 1px 6px; }
     .err { color: var(--red); font-size: 14px; }
     #more { display: block; margin: 24px auto 48px; min-height: 44px; padding: 0 20px; font: inherit; background: none; color: inherit; border: 1px solid var(--rule); cursor: pointer; }
@@ -94,7 +107,7 @@
 <body>
   <header><div class="wrap">
     <span class="tag">ICIS</span>
-    <h1>데일리 석유화학 브리핑</h1>
+    <h1>석유화학 브리핑</h1>
     <a href="./">맛집 지도로</a>
   </div></header>
   <main class="wrap">

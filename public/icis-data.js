@@ -1,5 +1,5 @@
-// ICIS 데일리 브리핑 데이터 형식 (브라우저와 테스트가 같이 씀)
-// 파일 위치: public/data/icis/YYYYMMDD.json  (예: public/data/icis/20261223.json)
+// ICIS 브리핑 데이터 형식 (브라우저와 테스트가 같이 씀)
+// 파일 위치: 데일리 public/data/icis/YYYYMMDD.json, 주간 public/data/icis/YYYYMMDD-weekly.json (YYYYMMDD = 작성일)
 // 형식 설명과 예시: public/data/icis/README.md, public/data/icis/_example.json
 
 export const DATA_DIR = 'data/icis/';
@@ -30,6 +30,7 @@ export function relevanceLabel(r) {
   if (r >= 1) return { level: 'lo', text: '관련성 낮음' };
   return null;
 }
+const urls = (v) => arr(typeof v === 'string' ? [v] : v).map((u) => httpsUrl(typeof u === 'string' ? u : u?.url)).filter(Boolean);
 const httpsUrl = (v) => (typeof v === 'string' && /^https:\/\//.test(v.trim()) ? v.trim() : '');
 
 // 받은 JSON을 화면에 쓸 모양으로 정리. 꼭 필요한 값이 없으면 오류 목록과 함께 throw.
@@ -94,9 +95,37 @@ export function normalizeBriefing(raw, key = '') {
     .sort((a, b) => b.relevance - a.relevance || a.i - b.i)
     .map(({ i, ...n }) => n);
 
+  // 시장 상세 (품목별 동향, 지역별 시장, 공급 이벤트, 일정 등): 그룹 > 소제목 > 항목
+  const sections = arr(raw.sections).map((sec) => ({
+    group: str(sec?.group) || '시장 상세',
+    title: str(sec?.title),
+    items: arr(sec?.items).map((it) => ({
+      label: str(it?.label),
+      text: str(it?.text),
+      partner: it?.partner === true,
+      links: urls(it?.links),
+    })).filter((it) => it.text || it.label),
+  })).filter((sec) => sec.items.length);
+
+  // 제조사 현황표
+  const makers = arr(raw.makers).map((m) => ({
+    region: str(m?.region) || '기타',
+    company: str(m?.company),
+    detail: str(m?.detail),
+    partner: m?.partner === true,
+    links: urls(m?.links),
+  })).filter((m) => m.company && m.detail);
+
+  // 누락 점검: 확인한 ICIS 기사 수 / 브리핑에 반영한 기사 수
+  const cov = raw.coverage && typeof raw.coverage === 'object' ? raw.coverage : {};
+  const count = (v) => (Number.isFinite(Number(v)) && str(v) ? Math.max(0, Math.round(Number(v))) : null);
+  const coverage = { seen: count(cov.seen), included: count(cov.included), note: str(cov.note) };
+
   if (errors.length) throw new Error(errors.join(' / '));
   return {
     version: Number(raw.version) || 1,
+    kind: raw.kind === 'weekly' ? 'weekly' : 'daily',
+    period: str(raw.period),
     date,
     title: str(raw.title) || summary[0],
     summary,
@@ -105,5 +134,8 @@ export function normalizeBriefing(raw, key = '') {
     prices,
     links,
     news,
+    sections,
+    makers,
+    coverage,
   };
 }

@@ -282,7 +282,7 @@
   <p class="hint" id="storageHint"></p>
 </div>
 
-<script src="firebase-config.js?v=2"></script>
+<script src="firebase-config.js?v=3"></script>
 <script type="module">
   const FB_VER = '10.12.2';
   const LS_SOLO = 'exercise-calendar-v1';        // 혼자 쓸 때 기록 (예전 버전과 같은 자리)
@@ -677,6 +677,19 @@
   }, { passive: true });
 
   // ---------- 커플 연결 ----------
+  const withTimeout = (p, ms = 15000) =>
+    Promise.race([p, new Promise((_, rej) => setTimeout(() => rej({ code: 'timeout' }), ms))]);
+  const errMsg = (what, e) => {
+    const c = (e && (e.code || e.message)) || '알 수 없음';
+    let why = '';
+    if (c === 'timeout') why = '서버 응답이 없어요. Firestore 데이터베이스가 만들어졌는지 확인해 주세요';
+    else if (String(c).startsWith('auth/')) why = 'Authentication의 익명 로그인 설정을 확인해 주세요';
+    else if (c === 'permission-denied') why = 'Firestore 규칙이 게시됐는지 확인해 주세요';
+    else if (c === 'not-found' || c === 'failed-precondition') why = 'Firestore 데이터베이스가 아직 없어요';
+    else if (c === 'unavailable') why = '인터넷 연결 또는 Firestore 데이터베이스를 확인해 주세요';
+    return `오류: ${what} — ${why ? why + ' ' : ''}(${c})`;
+  };
+
   const fbConfigured = () => !!(window.FIREBASE_CONFIG && window.FIREBASE_CONFIG.apiKey);
 
   async function loadFirebase() {
@@ -693,7 +706,7 @@
       db = fs.getFirestore(app);
     }
     const a = auth.getAuth(app);
-    if (!a.currentUser) await auth.signInAnonymously(a);
+    if (!a.currentUser) await withTimeout(auth.signInAnonymously(a));
     fb = { db, fs };
     return fb;
   }
@@ -730,7 +743,7 @@
       }, err => { connState = '오류: ' + err.code; renderCouplePanel(); render(); }));
     } catch (e) {
       console.error(e);
-      connState = '오류: 연결하지 못했어요 (' + (e.code || e.message) + ')';
+      connState = errMsg('연결하지 못했어요', e);
       renderCouplePanel();
     }
   }
@@ -863,12 +876,14 @@
         const { db, fs } = await loadFirebase();
         const code = randId(8, 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789');
         const pid = randId(10);
-        await fs.setDoc(fs.doc(db, 'couples', code), {
+        // 먼저 서버에 닿는지 확인 (데이터베이스가 없거나 규칙 문제면 여기서 바로 알 수 있음)
+        await withTimeout(fs.getDocFromServer(fs.doc(db, 'couples', code)));
+        await withTimeout(fs.setDoc(fs.doc(db, 'couples', code), {
           members: { [pid]: { name: s.name.trim(), color: s.color } }, createdAt: Date.now(),
-        });
+        }));
         await finish(code, pid, s.name.trim(), s.color);
       } catch (e) {
-        console.error(e); connState = '오류: 만들지 못했어요 (' + (e.code || e.message) + ')'; renderCouplePanel();
+        console.error(e); connState = errMsg('만들지 못했어요', e); renderCouplePanel();
       }
     };
 
@@ -882,9 +897,9 @@
         const pid = randId(10);
         const { db, fs } = fb;
         try {
-          await fs.updateDoc(fs.doc(db, 'couples', s.joinCode), { [`members.${pid}`]: { name: s.name.trim(), color: s.color } });
+          await withTimeout(fs.updateDoc(fs.doc(db, 'couples', s.joinCode), { [`members.${pid}`]: { name: s.name.trim(), color: s.color } }));
           await finish(s.joinCode, pid, s.name.trim(), s.color);
-        } catch (e) { connState = '오류: 참여하지 못했어요 (' + (e.code || e.message) + ')'; renderCouplePanel(); }
+        } catch (e) { connState = errMsg('참여하지 못했어요', e); renderCouplePanel(); }
       };
       $('joinCancel').onclick = () => { s.joinMembers = null; renderCouplePanel(); };
     } else {
@@ -895,7 +910,7 @@
         connState = '찾는 중…'; renderCouplePanel();
         try {
           const { db, fs } = await loadFirebase();
-          const snap = await fs.getDoc(fs.doc(db, 'couples', code));
+          const snap = await withTimeout(fs.getDocFromServer(fs.doc(db, 'couples', code)));
           if (!snap.exists()) { connState = '오류: 그런 코드가 없어요. 다시 확인해 주세요'; renderCouplePanel(); return; }
           s.joinCode = code;
           s.joinMembers = snap.data().members || {};
@@ -903,7 +918,7 @@
           // 처음 참여하는 사람인데 이름을 이미 적었고, 같은 이름이 없으면 바로 새로 참여할 수 있게 목록 표시
           renderCouplePanel();
         } catch (e) {
-          console.error(e); connState = '오류: 찾지 못했어요 (' + (e.code || e.message) + ')'; renderCouplePanel();
+          console.error(e); connState = errMsg('찾지 못했어요', e); renderCouplePanel();
         }
       };
     }

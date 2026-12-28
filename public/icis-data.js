@@ -21,6 +21,15 @@ export function recentKeys(today, start, count) {
 
 const str = (v) => (typeof v === 'string' ? v.trim() : typeof v === 'number' ? String(v) : '');
 const arr = (v) => (Array.isArray(v) ? v : []);
+// 관련성: 1~5 정수, 없거나 이상하면 0
+const relevanceOf = (v) => { const n = Math.round(Number(v)); return Number.isFinite(n) ? Math.min(5, Math.max(0, n)) : 0; };
+// 관련성 → 표시 이름
+export function relevanceLabel(r) {
+  if (r >= 4) return { level: 'hi', text: '관련성 높음' };
+  if (r === 3) return { level: 'mid', text: '관련성 보통' };
+  if (r >= 1) return { level: 'lo', text: '관련성 낮음' };
+  return null;
+}
 const httpsUrl = (v) => (typeof v === 'string' && /^https:\/\//.test(v.trim()) ? v.trim() : '');
 
 // 받은 JSON을 화면에 쓸 모양으로 정리. 꼭 필요한 값이 없으면 오류 목록과 함께 throw.
@@ -36,6 +45,7 @@ export function normalizeBriefing(raw, key = '') {
   const summary = arr(raw.summary).map(str).filter(Boolean);
   if (!summary.length) errors.push('summary(핵심 3줄)가 비어 있습니다');
 
+  // 중요도 순위: S&C 사업 관련성(relevance) 높은 순, 같으면 rank 순
   const ranking = arr(raw.ranking).map((r, i) => ({
     rank: Number.isFinite(Number(r?.rank)) && str(r?.rank) ? Number(r.rank) : i + 1,
     product: str(r?.product),
@@ -43,7 +53,10 @@ export function normalizeBriefing(raw, key = '') {
     impact: str(r?.impact),
     action: str(r?.action),
     source: str(r?.source),
-  })).filter((r) => r.product || r.issue);
+    relevance: relevanceOf(r?.relevance),
+    business: str(r?.business),
+  })).filter((r) => r.product || r.issue)
+    .sort((a, b) => b.relevance - a.relevance || a.rank - b.rank);
 
   const actions = arr(raw.actions).map((a) => ({
     who: str(a?.who),
@@ -58,17 +71,28 @@ export function normalizeBriefing(raw, key = '') {
     change: str(p?.change),
   })).filter((p) => p.name && p.value);
 
-  const links = arr(raw.links).map((l) => ({ title: str(l?.title), url: httpsUrl(l?.url), source: str(l?.source) }))
-    .filter((l) => l.url).map((l) => ({ ...l, title: l.title || l.url }));
+  // 기사 링크: 관련성 높은 순 (같으면 원래 순서)
+  const links = arr(raw.links).map((l, i) => ({
+    title: str(l?.title), url: httpsUrl(l?.url), source: str(l?.source),
+    relevance: relevanceOf(l?.relevance), business: str(l?.business), i,
+  })).filter((l) => l.url)
+    .sort((a, b) => b.relevance - a.relevance || a.i - b.i)
+    .map(({ i, ...l }) => ({ ...l, title: l.title || l.url }));
 
-  // ICIS 밖의 공개 석유화학 뉴스 (선택)
-  const news = arr(raw.news).map((n) => ({
+  // ICIS 밖의 공개 석유화학 뉴스 (선택). S&C 사업 관련성(relevance 5=가장 높음 ~ 1) 높은 순으로 정렬
+  const news = arr(raw.news).map((n, i) => ({
     title: str(n?.title),
     source: str(n?.source),
     url: httpsUrl(n?.url),
     product: str(n?.product),
     summary: str(n?.summary),
-  })).filter((n) => n.title && n.url);
+    relevance: relevanceOf(n?.relevance),
+    business: str(n?.business),
+    why: str(n?.why),
+    i,
+  })).filter((n) => n.title && n.url)
+    .sort((a, b) => b.relevance - a.relevance || a.i - b.i)
+    .map(({ i, ...n }) => n);
 
   if (errors.length) throw new Error(errors.join(' / '));
   return {

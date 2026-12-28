@@ -1,5 +1,5 @@
 // ICIS 데일리 브리핑 화면: public/data/icis/YYYYMMDD.json 파일을 최근 날짜부터 찾아서 보여줌
-import { DATA_DIR, recentKeys, normalizeBriefing } from './icis-data.js';
+import { DATA_DIR, recentKeys, normalizeBriefing, relevanceLabel } from './icis-data.js';
 
 const PAGE_DAYS = 21; // 한 번에 찾는 날짜 수
 const WD = ['일', '월', '화', '수', '목', '금', '토'];
@@ -34,6 +34,74 @@ function table(cls, head, rows) {
     <tbody>${rows.map((r) => `<tr>${r.map((c, i) => `<td data-l="${esc(head[i])}"${i === 0 ? ' class="n"' : ''}>${c}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
 }
 
+// 관련성 배지 + 사업 + 제품 태그 줄
+function tagRow(x, extra = '') {
+  const lab = relevanceLabel(x.relevance);
+  return `<div class="tagrow">${extra}
+    ${lab ? `<span class="rel ${lab.level}" aria-label="${esc(lab.text)} (${x.relevance}/5)">${esc(lab.text)}<span class="meter">${'<i></i>'.repeat(x.relevance)}${'<b></b>'.repeat(5 - x.relevance)}</span></span>` : ''}
+    ${x.business ? `<span class="biz">${esc(x.business)}</span>` : ''}
+    ${x.product ? `<span class="prod">${esc(x.product)}</span>` : ''}
+  </div>`;
+}
+
+// 중요도 순위: S&C 관련성 높은 순 카드
+function rankingSection(rows, id) {
+  if (!rows.length) return '';
+  const rated = rows.some((r) => r.relevance);
+  const hi = rows.filter((r) => r.relevance >= 4).length;
+  return `<h3>중요도 순위 ${rated ? `<span class="h3sub">S&C 관련성 높은 순${hi ? ` · 높음 ${hi}건` : ''}</span>` : ''}</h3>
+    <ul class="news">${rows.map((r) => {
+      const lab = relevanceLabel(r.relevance);
+      return `<li class="${lab ? lab.level : ''}" data-biz="${esc(r.business)}" id="${id}-r${esc(r.rank)}">
+        ${tagRow(r, `<span class="rk">${esc(r.rank)}위</span>`)}
+        <div class="head">${esc(r.issue)}${src(r.source)}</div>
+        ${r.impact ? `<p><span class="lbl">영향</span>${esc(r.impact)}</p>` : ''}
+        ${r.action ? `<p class="why"><strong>S&C 액션</strong> ${esc(r.action)}</p>` : ''}
+      </li>`;
+    }).join('')}</ul>`;
+}
+
+// 그 밖의 석유화학 뉴스(선택 항목): S&C 관련성 높은 순 카드
+function newsSection(news) {
+  if (!news.length) return '';
+  const hi = news.filter((n) => n.relevance >= 4).length;
+  return `<h3>그 밖의 석유화학 뉴스 <span class="h3sub">S&C 관련성 높은 순${hi ? ` · 높음 ${hi}건` : ''}</span></h3>
+    <ul class="news">${news.map((n) => {
+      const lab = relevanceLabel(n.relevance);
+      return `<li class="${lab ? lab.level : ''}">
+        ${tagRow(n)}
+        <a href="${esc(n.url)}" target="_blank" rel="noopener">${esc(n.title)}</a>
+        ${n.summary ? `<p>${esc(n.summary)}</p>` : ''}
+        ${n.why ? `<p class="why"><strong>S&C 관련</strong> ${esc(n.why)}</p>` : ''}
+        ${n.source ? `<div class="from">출처 ${esc(n.source)}</div>` : ''}
+      </li>`;
+    }).join('')}</ul>`;
+}
+
+// 접힌 브리핑 제목 아래: 관련성 높음 건수
+const hiCount = (rows) => {
+  const n = rows.filter((r) => r.relevance >= 4).length;
+  return n ? `<div class="hicount">S&C 관련성 높음 ${n}건 · 눌러서 펼치기</div>` : '';
+};
+
+// 맨 위 'S&C 우선 확인': 관련성 높음(4~5) 항목만 한 줄씩
+function priorityBox(rows, id) {
+  const top = rows.filter((r) => r.relevance >= 4);
+  if (!top.length) return '';
+  return `<section class="prio"><div class="prio-h">S&C 우선 확인 <b>${top.length}건</b></div>
+    <ul>${top.map((r) => `<li><a href="#${id}-r${esc(r.rank)}">${r.business ? `<span class="biz">${esc(r.business)}</span>` : ''}
+      <span class="t"><b>${esc(r.product)}</b> · ${esc(r.issue)}</span></a></li>`).join('')}</ul></section>`;
+}
+
+// 사업별로 골라 보기 버튼 (사업이 2개 이상일 때만)
+function bizFilter(b) {
+  const names = [...new Set([...b.ranking, ...b.links].map((x) => x.business).filter(Boolean))];
+  if (names.length < 2) return '';
+  return `<div class="bizbar" role="group" aria-label="사업별로 보기">
+    <button type="button" data-f="" aria-pressed="true">전체</button>
+    ${names.map((n) => `<button type="button" data-f="${esc(n)}" aria-pressed="false">${esc(n)}</button>`).join('')}</div>`;
+}
+
 function render(b, open) {
   const el = document.createElement('details');
   el.className = 'brief';
@@ -44,21 +112,28 @@ function render(b, open) {
       <div class="date">${esc(dateLabel(b.date))}</div>
       <h2>${esc(b.title)}</h2>
       <ol class="sum">${b.summary.map((s) => `<li>${esc(s)}</li>`).join('')}</ol>
+      ${open ? '' : hiCount(b.ranking)}
     </summary>
-    ${b.ranking.length ? '<h3>중요도 순위</h3>' : ''}
-    ${table('stack', ['순위', '제품', '이슈', '영향', 'S&C 액션'],
-      b.ranking.map((r) => [esc(r.rank), esc(r.product), esc(r.issue) + src(r.source), esc(r.impact), esc(r.action)]))}
+    ${priorityBox(b.ranking, el.id)}
+    ${bizFilter(b)}
+    ${rankingSection(b.ranking, el.id)}
+    ${newsSection(b.news)}
     ${b.actions.length ? '<h3>액션 아이템</h3>' : ''}
     ${table('stack', ['누구에게', '무엇을', '언제까지'],
       b.actions.map((a) => [esc(a.who), esc(a.what) + (a.isNew ? '<span class="new">신규</span>' : ''), esc(a.due)]))}
     ${b.prices.length ? '<h3>가격 지표</h3>' : ''}
     ${table('', ['지표', '수치', '변동'], b.prices.map((p) => [esc(p.name), esc(p.value), esc(p.change)]))}
-    ${b.links.length ? `<h3>기사 링크</h3><ul class="links">${b.links.map((l) =>
-      `<li><a href="${esc(l.url)}" target="_blank" rel="noopener">${esc(l.title)}</a>${src(l.source)}</li>`).join('')}</ul>` : ''}
-    ${b.news.length ? `<h3>그 밖의 석유화학 뉴스</h3><ul class="news">${b.news.map((n) =>
-      `<li>${n.product ? `<span class="prod">${esc(n.product)}</span>` : ''}<a href="${esc(n.url)}" target="_blank" rel="noopener">${esc(n.title)}</a>${src(n.source)}
-        ${n.summary ? `<p>${esc(n.summary)}</p>` : ''}</li>`).join('')}</ul>` : ''}`;
-  // 브라우저 기본 details는 article 스타일을 안 받으므로 감싸기
+    ${b.links.length ? `<h3>기사 링크 ${b.links.some((l) => l.relevance) ? '<span class="h3sub">S&C 관련성 높은 순</span>' : ''}</h3><ul class="links">${b.links.map((l) =>
+      `<li data-biz="${esc(l.business)}" class="${l.relevance >= 4 ? 'hi' : ''}"><a href="${esc(l.url)}" target="_blank" rel="noopener">${esc(l.title)}</a>${l.business || l.source ? `<div class="meta">${l.relevance >= 4 ? '<span class="dot" aria-label="관련성 높음"></span>' : ''}${l.business ? `<span class="biz sm">${esc(l.business)}</span>` : ''}${src(l.source)}</div>` : ''}</li>`).join('')}</ul>` : ''}
+`;
+  // 사업 버튼: 고른 사업의 카드·링크만 보이기
+  el.addEventListener('click', (e) => {
+    const btn = e.target.closest('.bizbar button');
+    if (!btn) return;
+    const f = btn.dataset.f;
+    el.querySelectorAll('.bizbar button').forEach((x) => x.setAttribute('aria-pressed', String(x === btn)));
+    el.querySelectorAll('li[data-biz]').forEach((li) => { li.hidden = !!f && li.dataset.biz !== f; });
+  });
   const wrap = document.createElement('article');
   wrap.append(el);
   return wrap;

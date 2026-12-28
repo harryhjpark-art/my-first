@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readdir, readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
-import { normalizeBriefing, recentKeys, fileKey } from '../public/icis-data.js';
+import { normalizeBriefing, recentKeys, fileKey, relevanceLabel } from '../public/icis-data.js';
 
 const DIR = fileURLToPath(new URL('../public/data/icis/', import.meta.url));
 
@@ -10,12 +10,29 @@ test('예시 파일이 형식에 맞음', async () => {
   const b = normalizeBriefing(JSON.parse(await readFile(DIR + '_example.json', 'utf8')));
   assert.equal(b.date, '2026-12-23');
   assert.equal(b.summary.length, 3);
-  assert.equal(b.ranking[0].rank, 1);
+  assert.equal(b.ranking[0].rank, 5); // 관련성 5가 맨 위
+  assert.equal(b.ranking[0].relevance, 5);
+  assert.deepEqual(b.ranking.slice(1, 4).map((r) => r.rank), [1, 3, 4]); // 관련성 4끼리는 rank 순
+  assert.equal(b.ranking.at(-1).rank, 6);
   assert.equal(b.actions[0].isNew, true);
-  assert.equal(b.links[0].url, 'https://subscriber.icis.com/news/');
-  assert.equal(b.ranking[2].source, 'Reuters');
-  assert.equal(b.news.length, 2);
-  assert.equal(b.news[0].source, 'Reuters');
+  assert.equal(b.links[0].relevance, 5);
+  assert.match(b.links[0].url, /^https:\/\/subscriber\.icis\.com\//);
+  assert.equal(b.news.length, 0);
+});
+
+test('관련성: 1~5로 맞추고 없으면 0, 높은 순 정렬', () => {
+  const b = normalizeBriefing({
+    date: '2026-12-23',
+    summary: ['a'],
+    ranking: [{ rank: 1, issue: 'a' }, { rank: 2, issue: 'b', relevance: 9 }, { rank: 3, issue: 'c', relevance: '3' }],
+    links: [{ url: 'https://x.example/1' }, { url: 'https://x.example/2', relevance: 4 }],
+  });
+  assert.deepEqual(b.ranking.map((r) => [r.rank, r.relevance]), [[2, 5], [3, 3], [1, 0]]);
+  assert.deepEqual(b.links.map((l) => l.url.at(-1)), ['2', '1']);
+  assert.deepEqual(relevanceLabel(5), { level: 'hi', text: '관련성 높음' });
+  assert.equal(relevanceLabel(3).level, 'mid');
+  assert.equal(relevanceLabel(1).level, 'lo');
+  assert.equal(relevanceLabel(0), null);
 });
 
 test('news: 제목과 https 링크가 없는 항목은 버림', () => {
@@ -24,7 +41,7 @@ test('news: 제목과 https 링크가 없는 항목은 버림', () => {
     summary: ['a'],
     news: [{ title: '제목', url: 'http://x.example/' }, { url: 'https://x.example/' }, { title: 'ok', url: 'https://x.example/', source: 'Argus' }],
   });
-  assert.deepEqual(b.news, [{ title: 'ok', source: 'Argus', url: 'https://x.example/', product: '', summary: '' }]);
+  assert.deepEqual(b.news, [{ title: 'ok', source: 'Argus', url: 'https://x.example/', product: '', summary: '', relevance: 0, business: '', why: '' }]);
   assert.deepEqual(normalizeBriefing({ date: '2026-12-23', summary: ['a'] }).news, []);
 });
 
@@ -53,7 +70,7 @@ test('https가 아닌 링크와 빈 행은 버림, title이 없으면 첫 줄', 
     prices: [{ name: 'Brent' }],
   });
   assert.equal(b.title, '첫 줄');
-  assert.deepEqual(b.links, [{ title: 'https://a.example/', url: 'https://a.example/', source: '' }]);
+  assert.deepEqual(b.links, [{ title: 'https://a.example/', url: 'https://a.example/', source: '', relevance: 0, business: '' }]);
   assert.equal(b.ranking.length, 1);
   assert.equal(b.ranking[0].rank, 2);
   assert.equal(b.prices.length, 0);

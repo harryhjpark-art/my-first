@@ -19,11 +19,21 @@
 | `date` | ✅ | `"YYYY-MM-DD"`. 파일 이름과 같은 날짜여야 합니다 |
 | `title` | | 신문 헤드라인 한 줄. 없으면 `summary` 첫 줄을 씁니다 |
 | `summary` | ✅ | 핵심 3줄. 문자열 배열 |
-| `ranking` | | 중요도 순위 표. `{ rank, product, issue, impact, action, source }` 배열 (`action` = S&C 액션, `source` = ICIS가 아닌 출처일 때만, 예: `"Reuters"`) |
+| `ranking` | | 중요도 순위. `{ rank, product, issue, impact, action, relevance, business }` 배열 (`action` = S&C 액션). 화면에서 **`relevance` 높은 순**으로, 같으면 `rank` 순으로 나옵니다 |
 | `actions` | | 액션 아이템. `{ who, what, due, isNew }` 배열 (누구에게 / 무엇을 / 언제까지 / 신규 비즈니스면 `true`) |
 | `prices` | | 가격 지표. `{ name, value, change }` 배열. 값은 단위까지 문자열로 (`"$93.90/bbl"`, `"+3.29"`) |
-| `links` | | 기사 링크. `{ title, url, source }` 배열. `url`은 `https://`로 시작해야 표시됩니다 |
-| `news` | | ICIS 밖의 공개 석유화학 뉴스. `{ title, source, url, product, summary }` 배열. "그 밖의 석유화학 뉴스" 칸에 나옵니다. `title`과 `https://` `url`이 있어야 표시됩니다 |
+| `links` | | 기사 링크. `{ title, url, relevance, business }` 배열. `title`은 한글 요약 제목. `url`은 `https://`로 시작해야 표시됩니다. `relevance` 높은 순으로 나옵니다 |
+| `news` | | (지금은 쓰지 않음) ICIS 밖의 기사용 칸. `{ title, source, url, product, summary, relevance, business, why }` |
+
+### S&C 관련성 (`relevance`, `business`)
+- `relevance`: S&C 수출 사업과 얼마나 가까운지 1~5 정수. 5·4 = **관련성 높음**(빨간 배지), 3 = 보통, 2·1 = 낮음. 없으면 배지 없이 맨 뒤로.
+  - 5: 주력 수출 제품·주력 거래처에 직접 영향
+  - 4: 주력 제품군·주요 시장의 공급 공백이나 무역 조치 → 바로 오퍼할 수 있는 것
+  - 3: 신규 개발 기회, 전 거래처 공통 리스크(유가·제재·물류)
+  - 2: 원료·인접 제품 동향
+  - 1: 참고 (한국에서 공급하지 않는 제품 등)
+- `business`: 연결되는 S&C 사업 이름. 예: `"폴리부텐"`, `"PIA"`, `"PET / PTA"`, `"EVA"`, `"유럽 거래처"`, `"신규 개발"`, `"전 거래처"`.
+- 화면에 나오는 글은 모두 **한글**로 씁니다. 회사·제품 고유명사(LyondellBasell, LLDPE 등)와 숫자·단위만 원래대로 둡니다.
 
 값은 모두 글자 그대로 표시됩니다(HTML·마크다운은 해석하지 않음).
 
@@ -32,8 +42,8 @@
 ```
 - 브리핑을 harryhjpark-art/my-first 저장소의 public/data/icis/YYYYMMDD.json 으로 저장합니다.
   형식은 public/data/icis/README.md 와 _example.json 을 따릅니다
-  (date, title, summary[3], ranking[{rank,product,issue,impact,action}],
-   actions[{who,what,due,isNew}], prices[{name,value,change}], links[{title,url,source}],
-   news[{title,source,url,product,summary}]).
+  (date, title, summary[3], ranking[{rank,product,issue,impact,action,relevance,business}],
+   actions[{who,what,due,isNew}], prices[{name,value,change}], links[{title,url,relevance,business}]).
+- 모든 글은 한글로 쓰고, relevance(1~5)와 business는 README의 "S&C 관련성" 기준을 따릅니다.
 - 커밋 메시지: "ICIS 브리핑 YYYY-MM-DD"
 ```

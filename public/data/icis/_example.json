@@ -1,0 +1,230 @@
+{
+  "version": 1,
+  "date": "2026-12-23",
+  "title": "예시: 중동 리스크로 유가 상승, 유럽 PO 공급 공백",
+  "summary": [
+    "예시 문장입니다. 중동 해상 리스크로 유가가 올라 중동산 물량 도착이 늦어질 수 있습니다.",
+    "예시 문장입니다. 유럽 PO 설비의 불가항력 선언으로 PG·폴리올 대체 공급 수요가 생겼습니다.",
+    "예시 문장입니다. 수입국의 반덤핑 조치로 한국산 PE·PET 오퍼 기회가 열렸습니다."
+  ],
+  "ranking": [
+    {
+      "rank": 1,
+      "product": "원유 / 전 제품",
+      "issue": "예시: 중동 해상 리스크로 Brent $90대",
+      "impact": "원가↑, 선적 지연↑",
+      "action": "오퍼 유효기간 단축, 운임·보험 재확인",
+      "relevance": 4,
+      "business": "전 거래처"
+    },
+    {
+      "rank": 2,
+      "product": "LLDPE",
+      "issue": "예시: 한 수입국이 특정국산 LLDPE에 잠정 반덤핑관세",
+      "impact": "해당 시장 가격↑, 대체 수요↑",
+      "action": "한국 LLDPE 물량 확인 후 해당 시장 유통사에 오퍼",
+      "relevance": 3,
+      "business": "신규 개발"
+    },
+    {
+      "rank": 3,
+      "product": "PO / PG / 폴리올",
+      "issue": "예시: 유럽 A사 PO 20만t 불가항력, 수 주 예상",
+      "impact": "유럽 공급↓, 가격↑",
+      "action": "한국 PG·폴리올 생산사에 Q1 물량 문의 후 유럽 거래처에 오퍼",
+      "relevance": 4,
+      "business": "유럽 거래처"
+    },
+    {
+      "rank": 4,
+      "product": "PET",
+      "issue": "예시: 동남아 수입국이 특정국산 PET 반덤핑 조사 개시",
+      "impact": "대체 수요↑",
+      "action": "동남아 컨버터에 한국산 PET 공급 타진",
+      "relevance": 4,
+      "business": "PET / PTA"
+    },
+    {
+      "rank": 5,
+      "product": "PET / PTA",
+      "issue": "예시: 유럽 PET 생산 감축, 아시아산 수입원가 상승",
+      "impact": "유럽 PET 공급 빠듯",
+      "action": "유럽 PET 거래처에 Q1 한국산 PET/PTA 오퍼 업데이트",
+      "relevance": 5,
+      "business": "PET / PTA"
+    },
+    {
+      "rank": 6,
+      "product": "메탄올",
+      "issue": "예시: 유럽 Q1 메탄올 계약가 상승",
+      "impact": "유럽 메탄올↑",
+      "action": "모니터링 (한국 생산 없음)",
+      "relevance": 1,
+      "business": ""
+    }
+  ],
+  "actions": [
+    {
+      "who": "한국 PG·폴리올 생산사",
+      "what": "Q1 수출 가능 물량 문의 후 유럽 거래처에 오퍼",
+      "due": "12/30",
+      "isNew": true
+    },
+    {
+      "who": "영업팀 전체",
+      "what": "진행 중인 오퍼 유효기간 단축, 운임·보험 재견적",
+      "due": "오늘",
+      "isNew": false
+    },
+    {
+      "who": "유럽 PET 거래처",
+      "what": "Q1 한국산 PET/PTA 오퍼 업데이트",
+      "due": "12/30",
+      "isNew": false
+    }
+  ],
+  "prices": [
+    {
+      "name": "Brent 2월물",
+      "value": "$90.00/bbl",
+      "change": "+2.50"
+    },
+    {
+      "name": "나프타 CFR Japan",
+      "value": "$840/t",
+      "change": "+10"
+    }
+  ],
+  "links": [
+    {
+      "title": "예시: 유럽 PET 수급 기사",
+      "url": "https://subscriber.icis.com/news/",
+      "relevance": 5,
+      "business": "PET / PTA"
+    },
+    {
+      "title": "예시: 유럽 PO 불가항력 기사",
+      "url": "https://subscriber.icis.com/news/",
+      "relevance": 4,
+      "business": "유럽 거래처"
+    },
+    {
+      "title": "예시: 유럽 메탄올 계약가 기사",
+      "url": "https://subscriber.icis.com/news/",
+      "relevance": 1
+    }
+  ],
+  "kind": "daily",
+  "sections": [
+    {
+      "group": "품목별 동향",
+      "title": "GLYCOL",
+      "items": [
+        {
+          "label": "MEG(아시아)",
+          "text": "예시: 1월 계약가 소폭 하락, 스팟은 중국 공급 증가로 약세. 화동 재고 감소.",
+          "links": [
+            "https://subscriber.icis.com/news/"
+          ]
+        },
+        {
+          "label": "BDO(유럽)",
+          "text": "예시: 12월 계약 인상. 수입 제한과 공급 타이트가 원인.",
+          "links": [
+            "https://subscriber.icis.com/news/"
+          ]
+        }
+      ]
+    },
+    {
+      "group": "품목별 동향",
+      "title": "PLASTIC",
+      "items": [
+        {
+          "label": "PET(아시아)",
+          "text": "예시: FOB 중국 스팟 반등, 춘절 전 1월 선적 문의 증가.",
+          "links": [
+            "https://subscriber.icis.com/news/"
+          ]
+        },
+        {
+          "label": "EVA",
+          "text": "예시: 한국 A사 1월 셧다운 예정, 대만 B사 클리닝.",
+          "partner": true,
+          "links": [
+            "https://subscriber.icis.com/news/",
+            "https://subscriber.icis.com/news/"
+          ]
+        }
+      ]
+    },
+    {
+      "group": "지역별 시장",
+      "title": "유럽",
+      "items": [
+        {
+          "text": "예시: 프로필렌 12월 계약 하락으로 다운스트림 일제히 약세.",
+          "links": [
+            "https://subscriber.icis.com/news/"
+          ]
+        }
+      ]
+    },
+    {
+      "group": "공급 이벤트 트래커",
+      "title": "",
+      "items": [
+        {
+          "label": "PO / PG — 유럽 A사",
+          "text": "예시: 불가항력 · PO 20만t · 12/16~ 수 주 · 진행 중",
+          "links": [
+            "https://subscriber.icis.com/news/"
+          ]
+        }
+      ]
+    },
+    {
+      "group": "다음 주 일정·리스크",
+      "title": "",
+      "items": [
+        {
+          "label": "계약가",
+          "text": "예시: 유럽 1월 올레핀 계약가 12/31까지 결정"
+        }
+      ]
+    }
+  ],
+  "makers": [
+    {
+      "region": "한국",
+      "company": "예시 화학 A",
+      "detail": "예시: 여수 크래커 정기보수 후 정상 가동",
+      "partner": true,
+      "links": [
+        "https://subscriber.icis.com/news/"
+      ]
+    },
+    {
+      "region": "한국",
+      "company": "예시 화학 B",
+      "detail": "예시: ABS 감산 가동(상업적 이유)",
+      "links": [
+        "https://subscriber.icis.com/news/"
+      ]
+    },
+    {
+      "region": "중국",
+      "company": "예시 플라스틱 C",
+      "detail": "예시: BPA 2호기 설비 고장으로 약 7일 정지",
+      "partner": true,
+      "links": [
+        "https://subscriber.icis.com/news/"
+      ]
+    }
+  ],
+  "coverage": {
+    "seen": 120,
+    "included": 64,
+    "note": "예시: 가격 평가만 있는 기사와 중복 기사는 제외"
+  }
+}

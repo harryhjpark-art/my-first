@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="theme-color" content="#121212" />
+  <meta name="robots" content="noindex" />
+  <title>ICIS 브리핑</title>
+  <style>
+    :root { color-scheme: light dark; --bg: #fff; --ink: #121212; --mute: #5b6670; --red: #e3120b; --panel: #eef2f4; --rule: #d5dde2; --link: #2e6f8e; --hibg: #fff5f4; }
+    @media (prefers-color-scheme: dark) { :root { --bg: #10191e; --ink: #eef2f4; --mute: #9aa9b3; --red: #ff4a3d; --panel: #182730; --rule: #26363f; --link: #7fb6d1; --hibg: #2a1a1c; } }
+    * { box-sizing: border-box; min-width: 0; }
+    body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.6 system-ui, -apple-system, "Noto Sans KR", sans-serif; overflow-x: clip; }
+    .wrap { max-width: 920px; margin: 0 auto; padding: 0 16px; }
+    header { border-top: 6px solid var(--red); border-bottom: 1px solid var(--rule); }
+    header .wrap { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; padding-block: 14px; }
+    header h1 { font-size: 20px; margin: 0; }
+    header .tag { background: var(--red); color: #fff; font-weight: 700; padding: 2px 8px; font-size: 14px; }
+    header a { margin-left: auto; color: var(--mute); font-size: 14px; }
+    #status { color: var(--mute); font-size: 14px; padding: 12px 0 0; }
+    article { border-bottom: 1px solid var(--rule); padding: 20px 0; }
+    details > summary { list-style: none; cursor: pointer; }
+    details > summary::-webkit-details-marker { display: none; }
+    .date { color: var(--red); font-weight: 600; font-size: 14px; }
+    h2 { font-size: clamp(22px, 4vw, 30px); line-height: 1.2; margin: 4px 0 10px; }
+    h3 { font-size: 17px; margin: 24px 0 8px; padding-top: 10px; border-top: 2px solid var(--ink); }
+    ol.sum { margin: 0; padding-left: 20px; }
+    ol.sum li { margin: 4px 0; max-width: 70ch; }
+    .scroll { overflow-x: auto; }
+    table { border-collapse: collapse; width: 100%; font-size: 14px; line-height: 1.45; }
+    th { text-align: left; background: var(--panel); font-weight: 600; }
+    th, td { padding: 8px; border-bottom: 1px solid var(--rule); vertical-align: top; }
+    td.n { white-space: nowrap; }
+    .new { display: inline-block; background: var(--red); color: #fff; font-size: 12px; font-weight: 600; padding: 0 6px; margin-left: 4px; }
+    ul.links { list-style: none; padding: 0; margin: 0; }
+    ul.links li { padding: 8px 0; border-bottom: 1px solid var(--rule); }
+    ul.links li.hi a { font-weight: 700; }
+    ul.links .meta { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 4px; font-size: 13px; }
+    ul.links .meta .dot { margin-right: 0; }
+    ul.links a { color: var(--link); overflow-wrap: anywhere; }
+    .src { color: var(--mute); font-size: 13px; }
+    .src::before { content: '· '; }
+    .h3sub { font-size: 13px; font-weight: 500; color: var(--mute); margin-left: 6px; }
+    ul.news { list-style: none; padding: 0; margin: 0; display: grid; gap: 10px; }
+    ul.news li { padding: 12px 14px; border: 1px solid var(--rule); border-left: 5px solid var(--rule); }
+    ul.news li.hi { border-left-color: var(--red); background: var(--hibg); }
+    ul.news li.mid { border-left-color: var(--link); }
+    ul.news a { display: block; color: var(--ink); font-weight: 700; font-size: 17px; line-height: 1.35; margin-top: 6px; overflow-wrap: anywhere; text-decoration: underline; text-decoration-color: var(--rule); text-underline-offset: 3px; }
+    ul.news a:hover { text-decoration-color: var(--link); }
+    ul.news p { margin: 6px 0 0; font-size: 15px; max-width: 70ch; }
+    ul.news .why { background: var(--panel); padding: 6px 10px; }
+    ul.news .why strong { color: var(--red); margin-right: 4px; }
+    .from { margin-top: 6px; color: var(--mute); font-size: 13px; }
+    .tagrow { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+    .rel { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 700; padding: 2px 8px; color: #fff; background: #8a959e; }
+    .rel.hi { background: var(--red); }
+    .rel.mid { background: var(--link); }
+    .meter { display: inline-flex; gap: 2px; }
+    .meter i, .meter b { width: 6px; height: 10px; background: #fff; }
+    .meter b { opacity: .35; }
+    .biz { font-size: 12px; font-weight: 700; padding: 1px 8px; border: 1px solid currentColor; color: var(--link); }
+    ul.news .head { font-weight: 700; font-size: 17px; line-height: 1.4; margin-top: 6px; }
+    .lbl { color: var(--mute); font-size: 13px; margin-right: 8px; }
+    .rk { font-family: Georgia, serif; font-weight: 700; font-size: 15px; margin-right: 2px; }
+    .biz.sm { font-size: 11px; padding: 0 6px; }
+    .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--red); margin-right: 6px; vertical-align: middle; }
+    .prio { margin-top: 16px; border: 2px solid var(--red); padding: 12px 14px; background: var(--hibg); }
+    .prio-h { font-weight: 700; color: var(--red); }
+    .prio-h b { font-size: 18px; }
+    .prio ul { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 6px; }
+    .prio li a { display: block; color: inherit; text-decoration: none; padding: 6px 0; border-top: 1px solid var(--rule); line-height: 1.45; }
+    .prio li:first-child a { border-top: 0; }
+    .prio li .t { display: block; margin-top: 4px; }
+    .prio li a:hover .t { text-decoration: underline; }
+    ul.news li { scroll-margin-top: 16px; }
+    ul.news li:target { outline: 2px solid var(--red); }
+    .hicount { margin-top: 8px; color: var(--red); font-weight: 600; font-size: 14px; }
+    .bizbar { display: flex; gap: 6px; overflow-x: auto; padding: 16px 0 4px; }
+    .bizbar button { flex: none; min-height: 40px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--rule); background: none; color: inherit; font: inherit; font-size: 14px; cursor: pointer; }
+    .bizbar button[aria-pressed=true] { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+    li[hidden] { display: none !important; }
+    details.grp > summary { cursor: pointer; }
+    details.grp > summary h3 { display: inline; }
+    details.grp > summary::after { content: ' ▾'; color: var(--mute); }
+    details.grp:not([open]) > summary::after { content: ' ▸'; }
+    details.grp { margin-top: 24px; padding-top: 10px; border-top: 2px solid var(--ink); }
+    details.grp h3 { border: 0; padding: 0; margin: 0; }
+    h4 { font-size: 14px; letter-spacing: .02em; color: var(--link); margin: 18px 0 6px; }
+    ul.items { margin: 0; padding-left: 18px; }
+    ul.items li { margin: 6px 0; line-height: 1.55; max-width: 75ch; }
+    a.icis { font-size: 12px; color: var(--link); }
+    .star { color: #d4a300; margin-right: 2px; }
+    .wk { background: var(--ink); color: var(--bg); padding: 0 6px; margin-right: 6px; font-size: 12px; }
+    .cov { margin-top: 16px; color: var(--mute); font-size: 13px; }
+    .prod { display: inline-block; background: var(--panel); font-size: 12px; font-weight: 600; padding: 1px 6px; }
+    .err { color: var(--red); font-size: 14px; }
+    #more { display: block; margin: 24px auto 48px; min-height: 44px; padding: 0 20px; font: inherit; background: none; color: inherit; border: 1px solid var(--rule); cursor: pointer; }
+    @media (max-width: 600px) {
+      .stack thead { display: none; }
+      .stack tr { display: grid; padding: 8px 0; border-bottom: 1px solid var(--rule); }
+      .stack td { border: 0; padding: 2px 0 2px 6.5em; position: relative; }
+      .stack td::before { content: attr(data-l); position: absolute; left: 0; width: 6em; color: var(--mute); font-size: 13px; }
+      .stack td:empty { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <header><div class="wrap">
+    <span class="tag">ICIS</span>
+    <h1>석유화학 브리핑</h1>
+    <a href="./">맛집 지도로</a>
+  </div></header>
+  <main class="wrap">
+    <p id="status">브리핑을 찾는 중…</p>
+    <div id="list"></div>
+    <button id="more" type="button" hidden>이전 브리핑 더 찾기</button>
+  </main>
+  <script type="module" src="icis.js"></script>
+</body>
+</html>

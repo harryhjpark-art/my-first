@@ -252,6 +252,9 @@
   .set, .run { display: flex; align-items: center; gap: 6px; margin-bottom: 6px; font-size: 14px; }
   .set .sn { width: 40px; color: var(--sub); font-size: 12px; flex: none; }
   .set input, .run input { width: 76px; flex: none; padding: 8px; text-align: center; }
+  .set { gap: 4px; }
+  .set input { width: 0; flex: 1; min-width: 0; padding: 8px 4px; }
+  .set .x { flex: none; font-size: 12px; }
   .set input { background: var(--bg); }
   .x { color: var(--sub); font-size: 13px; }
   .add-set { font-size: 13px; color: var(--green); padding: 4px 2px; font-weight: 700; }
@@ -390,7 +393,7 @@
   <p class="hint" id="storageHint"></p>
 </div>
 
-<script src="firebase-config.js?v=7"></script>
+<script src="firebase-config.js?v=8"></script>
 <script type="module">
   const FB_VER = '10.12.2';
   const LS_SOLO = 'exercise-calendar-v1';        // 혼자 쓸 때 기록 (예전 버전과 같은 자리)
@@ -443,7 +446,8 @@
     min: runs.reduce((a, r) => a + Number(r.min), 0),
     km: runs.reduce((a, r) => a + Number(r.speed) * Number(r.min) / 60, 0),
   });
-  const fmtSet = st => `${Number(st.kg) ? fmtCups(Number(st.kg)) + 'kg' : '맨몸'}×${Number(st.reps) || 0}`;
+  const setN = st => Math.max(1, parseInt(st.n) || 1);
+  const fmtSet = st => `${Number(st.kg) ? fmtCups(Number(st.kg)) + 'kg' : '맨몸'}×${Number(st.reps) || 0}회${setN(st) > 1 ? ` ${setN(st)}세트` : ''}`;
   const bestSet = l => setsOf(l).reduce((b, st) => (!b || Number(st.kg) > Number(b.kg) ||
     (Number(st.kg) === Number(b.kg) && Number(st.reps) > Number(b.reps))) ? st : b, null);
   const fmtRuns = runs => `${runTotal(runs).km.toFixed(1)}km · ${runs.map(r => `${fmtCups(Number(r.speed))}km/h ${fmtCups(Number(r.min))}분`).join(', ')}`;
@@ -457,7 +461,7 @@
     const k = detailKind(e.type);
     if (k === 'lift') {
       const ls = liftsOf(e); if (!ls.length) return '';
-      const sets = ls.reduce((a, l) => a + setsOf(l).length, 0);
+      const sets = ls.reduce((a, l) => a + setsOf(l).reduce((b, st) => b + setN(st), 0), 0);
       return `${esc(ls[0].name)}${ls.length > 1 ? ` 외 ${ls.length - 1}개` : ''} · ${sets}세트`;
     }
     if (k === 'run') { const r = runsOf(e); if (!r.length) return ''; const t = runTotal(r); return `${t.km.toFixed(1)}km · ${fmtCups(t.min)}분`; }
@@ -1028,11 +1032,12 @@
               <div class="lift-head"><input data-lf="name" value="${esc(l.name)}" placeholder="운동 이름 (예: 풀다운)" list="liftNames" autocomplete="off"><button type="button" class="del" data-dellift="${li}" aria-label="운동 삭제">×</button></div>
               ${last ? `<div class="prev">지난번 ${mdk(last.k)}: ${last.sets.map(fmtSet).join(', ')}</div>` : ''}
               ${(l.sets || []).map((st, si) => `
-                <div class="set" data-si="${si}"><span class="sn">${si + 1}세트</span>
-                  <input type="number" inputmode="decimal" step="0.5" min="0" data-sf="kg" value="${st.kg ?? ''}" placeholder="0"><span class="x">kg ×</span>
-                  <input type="number" inputmode="numeric" min="0" data-sf="reps" value="${st.reps ?? ''}" placeholder="0"><span class="x">회</span>
+                <div class="set" data-si="${si}">
+                  <input type="number" inputmode="decimal" step="0.5" min="0" data-sf="kg" value="${st.kg ?? ''}" placeholder="0"><span class="x">kg×</span>
+                  <input type="number" inputmode="numeric" min="0" data-sf="reps" value="${st.reps ?? ''}" placeholder="0"><span class="x">회×</span>
+                  <input type="number" inputmode="numeric" min="1" data-sf="n" value="${st.n ?? ''}" placeholder="1"><span class="x">세트</span>
                   <button type="button" class="del" data-delset="${si}" aria-label="세트 삭제">−</button></div>`).join('')}
-              <button type="button" class="add-set" data-addset="${li}">+ 세트 추가</button>
+              <button type="button" class="add-set" data-addset="${li}">+ 무게·횟수 다르게 추가</button>
             </div>`;
           }).join('')}
           <button type="button" class="btn line" id="addLift">+ 운동 추가</button>
@@ -1127,7 +1132,7 @@
       const L = dDraft.lifts[Number(d.addset)];
       const last = L.sets[L.sets.length - 1];
       L.sets.push(last ? { ...last } : { kg: '', reps: '' });
-      renderDSheet(`[data-li="${d.addset}"] [data-si="${L.sets.length - 1}"] [data-sf="reps"]`);
+      renderDSheet(`[data-li="${d.addset}"] [data-si="${L.sets.length - 1}"] [data-sf="kg"]`);
     } else if (d.delset !== undefined) {
       dDraft.lifts[t.closest('[data-li]').dataset.li].sets.splice(Number(d.delset), 1);
       renderDSheet();
@@ -1146,7 +1151,7 @@
       e.memo = dDraft.memo.trim();
       const lifts = dDraft.lifts.map(l => ({
         name: (l.name || '').trim(),
-        sets: (l.sets || []).map(x => ({ kg: Math.round((parseFloat(x.kg) || 0) * 10) / 10, reps: parseInt(x.reps) || 0 })).filter(x => x.kg > 0 || x.reps > 0),
+        sets: (l.sets || []).map(x => ({ kg: Math.round((parseFloat(x.kg) || 0) * 10) / 10, reps: parseInt(x.reps) || 0, n: setN(x) })).filter(x => x.kg > 0 || x.reps > 0),
       })).filter(l => l.name);
       if (lifts.length) e.lifts = lifts; else delete e.lifts;
     } else {

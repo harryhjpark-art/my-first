@@ -194,6 +194,16 @@
   .dc.now { box-shadow: inset 0 0 0 1.5px var(--green); }
   .dc.now .dn { color: var(--green); font-weight: 700; }
   .dc.fut { opacity: .45; }
+  .dbars { display: flex; gap: 2px; height: 64px; margin: 2px 2px 8px; }
+  .db { flex: 1; display: flex; flex-direction: column; align-items: center; cursor: pointer; min-width: 0; }
+  .db .bw { flex: 1; width: 100%; display: flex; align-items: flex-end; background: var(--bg); border-radius: 3px; }
+  .db .bf { width: 100%; background: var(--pc); border-radius: 3px; }
+  .db span { font-size: 9px; color: var(--sub); height: 12px; line-height: 12px; }
+  .db.now span { color: var(--green); font-weight: 700; }
+  .db.now .bw { box-shadow: inset 0 0 0 1px var(--green); }
+  .db.fut .bw { opacity: .4; }
+  .dl { display: flex; gap: 10px; font-size: 13px; padding: 6px 4px; border-top: 1px solid var(--line); cursor: pointer; }
+  .dl .dd { width: 62px; flex: none; color: var(--sub); }
   .weight-wrap { display: flex; align-items: center; gap: 8px; }
   .weight-wrap input { flex: 1; }
   .meal { margin-bottom: 8px; }
@@ -398,7 +408,7 @@
   <p class="hint" id="storageHint"></p>
 </div>
 
-<script src="firebase-config.js?v=11"></script>
+<script src="firebase-config.js?v=12"></script>
 <script type="module">
   const FB_VER = '10.12.2';
   const LS_SOLO = 'exercise-calendar-v1';        // 혼자 쓸 때 기록 (예전 버전과 같은 자리)
@@ -728,9 +738,29 @@
     return `<div class="dmonth" style="--pc:${col}"><div class="cap"><span>${label || '🍺 일별 음주'}</span><span>${days ? `<b>${days}일</b> · ${fmtAmount(all)}` : '안 마심'}</span></div>
       <div class="dgrid">${['일','월','화','수','목','금','토'].map(w => `<div class="dw">${w}</div>`).join('')}${cells}</div></div>`;
   }
-  const drinkWeeks = pid => isCouple() && members[pid]
-    ? drinkMonth(pid, viewYear, viewMonth, `<span class="pdot" style="background:${members[pid].color}"></span><b style="color:var(--text)">${esc(members[pid].name)}</b> 일별 음주`, true)
-    : drinkMonth(pid, viewYear, viewMonth);
+  // 달력 요약용: 한 달 날짜별 막대 + 마신 날 목록 (큰 달력과 겹치지 않게)
+  function drinkWeeks(pid) {
+    const y = viewYear, m = viewMonth, last = new Date(y, m + 1, 0).getDate();
+    const recs = entries[pid] || {}, tk = keyOf(today);
+    const col = isCouple() && members[pid] ? members[pid].color : 'var(--drink)';
+    const name = isCouple() && members[pid] ? `<span class="pdot" style="background:${col}"></span><b style="color:var(--text)">${esc(members[pid].name)}</b> ` : '🍺 ';
+    const days = []; const all = [];
+    for (let d = 1; d <= last; d++) {
+      const k = keyOf(new Date(y, m, d)), ds = drinksOf(recs[k]);
+      days.push({ d, k, ds, n: ds.reduce((a, x) => a + Number(x.cups), 0) });
+      all.push(...ds);
+    }
+    const on = days.filter(x => x.ds.length);
+    const max = Math.max(1, ...days.map(x => x.n));
+    const bars = days.map(x => `<div class="db${x.k === tk ? ' now' : ''}${x.k > tk ? ' fut' : ''}" data-go="${x.k}">
+        <div class="bw"><div class="bf" style="height:${x.n ? Math.max(12, x.n / max * 100) : 0}%"></div></div>
+        <span>${x.d === 1 || x.d % 5 === 0 || x.k === tk ? x.d : ''}</span></div>`).join('');
+    const list = on.length ? on.map(x => { const w = WD[new Date(y, m, x.d).getDay()];
+        return `<div class="dl" data-go="${x.k}"><span class="dd">${x.d}일 (${w})</span><span>${x.ds.map(d => `${drinkIcon(d.type)} ${esc(d.type)} ${fmtCups(Number(d.cups))}${unitOf(d)}`).join(' · ')}</span></div>`; }).join('')
+      : '<div class="dl" style="color:var(--sub)">이번 달은 안 마셨어요 👍</div>';
+    return `<div class="dmonth" style="--pc:${col}"><div class="cap"><span>${name}이번 달 음주</span><span>${on.length ? `<b>${on.length}일</b> · ${fmtAmount(all)}` : '0일'}</span></div>
+      ${on.length ? `<div class="dbars">${bars}</div>` : ''}${list}</div>`;
+  }
 
   function renderSummary() {
     const pids = visiblePids();

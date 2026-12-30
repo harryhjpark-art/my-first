@@ -171,10 +171,10 @@
   .ex-item input { padding: 8px; }
   .del { color: var(--sun); font-size: 20px; width: 28px; flex: none; }
   .drink-item { display: flex; gap: 8px; align-items: center; margin-bottom: 8px; }
-  .drink-item .dname { flex: 1; font-size: 15px; }
-  .drink-item input { width: 90px; flex: none; padding: 8px; text-align: center; }
+  .drink-item .dname { flex: 1; font-size: 15px; white-space: nowrap; min-width: 0; }
+  .drink-item input { width: 64px; flex: none; padding: 8px; text-align: center; }
   .units { display: flex; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; flex: none; }
-  .units button { padding: 8px 12px; font-size: 14px; color: var(--sub); }
+  .units button { padding: 8px 10px; font-size: 14px; color: var(--sub); }
   .units button.on { background: var(--drink); color: #fff; font-weight: 700; }
   .drink { font-size: 10px; line-height: 15px; padding: 0 3px; border-radius: 3px; display: flex; flex-wrap: wrap; column-gap: 4px;
     background: rgba(217,138,0,.16); color: var(--drink); font-weight: 600; }
@@ -393,7 +393,7 @@
   <p class="hint" id="storageHint"></p>
 </div>
 
-<script src="firebase-config.js?v=8"></script>
+<script src="firebase-config.js?v=9"></script>
 <script type="module">
   const FB_VER = '10.12.2';
   const LS_SOLO = 'exercise-calendar-v1';        // 혼자 쓸 때 기록 (예전 버전과 같은 자리)
@@ -421,14 +421,15 @@
   const fmtCups = n => (Math.round(n * 10) / 10).toString();
   const drinksOf = rec => (rec && Array.isArray(rec.drinks)) ? rec.drinks.filter(d => Number(d.cups) > 0) : [];
   const cupsOf = rec => drinksOf(rec).reduce((s, d) => s + Number(d.cups), 0);
-  // 단위: 병 / 캔 (맥주는 기본 캔, 나머지는 기본 병)
+  // 단위: 병 / 캔 / 잔 (맥주는 기본 캔, 나머지는 기본 병)
   const defaultUnit = type => type === '맥주' ? '캔' : '병';
-  const unitOf = d => (d.unit === '병' || d.unit === '캔') ? d.unit : defaultUnit(d.type);
+  const UNITS = ['병', '캔', '잔'];
+  const unitOf = d => UNITS.includes(d.unit) ? d.unit : defaultUnit(d.type);
   // [{type, cups, unit}] → "2병 · 3캔"
   const fmtAmount = list => {
     const by = {};
     list.forEach(d => by[unitOf(d)] = (by[unitOf(d)] || 0) + Number(d.cups));
-    return ['병', '캔'].filter(u => by[u]).map(u => fmtCups(by[u]) + u).join(' · ');
+    return UNITS.filter(u => by[u]).map(u => fmtCups(by[u]) + u).join(' · ');
   };
   const mainDrink = rec => drinksOf(rec).slice().sort((a, b) => b.cups - a.cups)[0];
   const PERSON_COLORS = ['#03c75a', '#ff5c8a', '#3b7cf5', '#f08a24', '#8e5cf0', '#29b6c5'];
@@ -791,7 +792,7 @@
       <div class="drink-item" data-i="${i}">
         <span class="dname">${drinkIcon(d.type)} ${esc(d.type)}</span>
         <input type="number" inputmode="decimal" step="0.5" min="0" value="${d.cups ?? ''}" data-f="cups" placeholder="몇 개">
-        <div class="units">${['병', '캔'].map(u => `<button type="button" data-unit="${u}" class="${unitOf(d) === u ? 'on' : ''}">${u}</button>`).join('')}</div>
+        <div class="units">${UNITS.map(u => `<button type="button" data-unit="${u}" class="${unitOf(d) === u ? 'on' : ''}">${u}</button>`).join('')}</div>
         <button class="del" data-del="${i}" aria-label="삭제">×</button>
       </div>`).join('');
   }

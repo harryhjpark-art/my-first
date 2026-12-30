@@ -180,15 +180,19 @@
     background: rgba(217,138,0,.16); color: var(--drink); font-weight: 600; }
   .drink span { white-space: nowrap; }
   .drink b { font-weight: 700; }
-  .dweeks { margin-top: 8px; background: var(--bg2); border-radius: 10px; padding: 10px 12px; }
-  .dweeks .cap { font-size: 12px; color: var(--sub); margin-bottom: 6px; display: flex; justify-content: space-between; }
-  .dweek { display: grid; grid-template-columns: 78px 1fr 52px; gap: 8px; align-items: center; padding: 5px 0; font-size: 13px; border-top: 1px solid var(--line); }
-  .dweek:first-of-type { border-top: 0; }
-  .dweek .range { color: var(--sub); font-size: 12px; }
-  .dweek .bar { height: 8px; border-radius: 4px; background: var(--drink); min-width: 2px; }
-  .dweek .det { font-size: 11px; color: var(--sub); grid-column: 2 / 4; margin-top: -2px; }
-  .dweek .tot { text-align: right; font-weight: 700; color: var(--drink); line-height: 1.25; }
-  .dweek.now .range { color: var(--green); font-weight: 700; }
+  .dmonth { margin-top: 8px; background: var(--bg2); border-radius: 10px; padding: 10px 8px; }
+  .dmonth .cap { font-size: 12px; color: var(--sub); margin: 0 4px 6px; display: flex; justify-content: space-between; gap: 8px; }
+  .dmonth .cap b { color: var(--drink); }
+  .dgrid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 3px; }
+  .dgrid .dw { text-align: center; font-size: 10px; color: var(--sub); }
+  .dc { min-height: 46px; border-radius: 7px; display: flex; flex-direction: column; align-items: center; padding: 2px 0; cursor: pointer; background: var(--bg); }
+  .dc .dn { font-size: 10px; color: var(--sub); line-height: 1.2; }
+  .dc .di { font-size: 15px; line-height: 1.2; }
+  .dc .da { font-size: 10px; font-weight: 700; color: var(--drink); white-space: nowrap; letter-spacing: -.3px; }
+  .dc.on { background: rgba(217,138,0,.18); }
+  .dc.now { box-shadow: inset 0 0 0 1.5px var(--green); }
+  .dc.now .dn { color: var(--green); font-weight: 700; }
+  .dc.fut { opacity: .45; }
   .weight-wrap { display: flex; align-items: center; gap: 8px; }
   .weight-wrap input { flex: 1; }
   .meal { margin-bottom: 8px; }
@@ -393,7 +397,7 @@
   <p class="hint" id="storageHint"></p>
 </div>
 
-<script src="firebase-config.js?v=9"></script>
+<script src="firebase-config.js?v=10"></script>
 <script type="module">
   const FB_VER = '10.12.2';
   const LS_SOLO = 'exercise-calendar-v1';        // 혼자 쓸 때 기록 (예전 버전과 같은 자리)
@@ -699,45 +703,30 @@
       </svg></div>`;
   }
 
-  // 주별 음주: 달력의 주(일~토) 단위로 합계
-  function drinkWeeks(pid) {
-    const first = new Date(viewYear, viewMonth, 1);
-    const start = new Date(first); start.setDate(1 - first.getDay());
-    const lastDay = new Date(viewYear, viewMonth + 1, 0);
-    const weeks = Math.ceil((first.getDay() + lastDay.getDate()) / 7);
+  // 일별 음주: 한 달을 7칸 미니 달력으로 (마신 날만 술 모양 + 양)
+  function drinkMonth(pid, y, m, label) {
+    const first = new Date(y, m, 1), last = new Date(y, m + 1, 0).getDate();
     const recs = entries[pid] || {};
-    const todayKey = keyOf(today);
-    const rows = [];
-    let monthCups = 0, monthDays = 0; const monthAll = [];
-    for (let w = 0; w < weeks; w++) {
-      const ws = new Date(start); ws.setDate(start.getDate() + w * 7);
-      const we = new Date(ws); we.setDate(ws.getDate() + 6);
-      const byType = {}; const all = []; let total = 0, days = 0, now = false;
-      for (let i = 0; i < 7; i++) {
-        const d = new Date(ws); d.setDate(ws.getDate() + i);
-        const k = keyOf(d);
-        if (k === todayKey) now = true;
-        const ds = drinksOf(recs[k]);
-        if (ds.length) days++;
-        ds.forEach(x => {
-          const key = x.type + '|' + unitOf(x);
-          byType[key] = (byType[key] || 0) + Number(x.cups); total += Number(x.cups); all.push(x);
-        });
-        if (d.getMonth() === viewMonth && ds.length) { monthDays++; monthCups += ds.reduce((s, x) => s + Number(x.cups), 0); monthAll.push(...ds); }
+    const tk = keyOf(today);
+    let cells = '', days = 0; const all = [];
+    for (let i = 0; i < first.getDay(); i++) cells += '<div></div>';
+    for (let d = 1; d <= last; d++) {
+      const k = keyOf(new Date(y, m, d));
+      const ds = drinksOf(recs[k]);
+      const cls = (k === tk ? ' now' : '') + (ds.length ? ' on' : '') + (k > tk ? ' fut' : '');
+      let inner = `<span class="dn">${d}</span>`;
+      if (ds.length) {
+        days++; all.push(...ds);
+        const amt = fmtAmount(ds).split(' · ');
+        inner += `<span class="di">${drinkIcon(mainDrink(recs[k]).type)}</span><span class="da">${amt[0]}${amt.length > 1 ? '+' : ''}</span>`;
       }
-      rows.push({ ws, we, byType, total, days, now, all });
+      cells += `<div class="dc${cls}" data-go="${k}">${inner}</div>`;
     }
-    if (!monthCups && !rows.some(r => r.total)) return '';
-    const max = Math.max(...rows.map(r => r.total), 1);
-    const md = d => `${d.getMonth() + 1}/${d.getDate()}`;
-    return `<div class="dweeks"><div class="cap"><span>🍺 주별 음주 <span style="color:var(--green)">(초록 = 이번 주)</span></span><span>이번 달 ${monthDays}일 · ${fmtAmount(monthAll)}</span></div>` +
-      rows.map(r => `<div class="dweek ${r.now ? 'now' : ''}">
-        <div class="range">${md(r.ws)}~${md(r.we)}</div>
-        <div>${r.total ? `<div class="bar" style="width:${(r.total / max * 100).toFixed(0)}%"></div>` : '<span style="color:var(--sub);font-size:12px">안 마심</span>'}</div>
-        <div class="tot">${r.total ? fmtAmount(r.all).replace(' · ', '<br>') : ''}</div>
-        ${r.total ? `<div class="det">${r.days}일 · ${Object.entries(r.byType).map(([k, c]) => { const [t, u] = k.split('|'); return `${drinkIcon(t)}${t} ${fmtCups(c)}${u}`; }).join(' · ')}</div>` : ''}
-      </div>`).join('') + `</div>`;
+    if (!days && !label) return '';
+    return `<div class="dmonth"><div class="cap"><span>${label || '🍺 일별 음주'}</span><span>${days ? `<b>${days}일</b> · ${fmtAmount(all)}` : '안 마심'}</span></div>
+      <div class="dgrid">${['일','월','화','수','목','금','토'].map(w => `<div class="dw">${w}</div>`).join('')}${cells}</div></div>`;
   }
+  const drinkWeeks = pid => drinkMonth(pid, viewYear, viewMonth);
 
   function renderSummary() {
     const pids = visiblePids();
@@ -1268,19 +1257,14 @@
   function renderDrinkLog() {
     const days = logDays(r => drinksOf(r).length);
     if (!days.length) return emptyMsg('아직 술 기록이 없어요');
-    const weekStart = k => { const d = parseKey(k); d.setDate(d.getDate() - d.getDay()); return keyOf(d); };
-    const groups = {};
-    days.forEach(d => (groups[weekStart(d.k)] = groups[weekStart(d.k)] || []).push(d));
-    const tk = keyOf(today);
+    const months = {};
+    days.forEach(d => (months[d.k.slice(0, 7)] = months[d.k.slice(0, 7)] || []).push(d));
     let html = '';
-    Object.keys(groups).sort().reverse().forEach(ws => {
-      const st = parseKey(ws), en = new Date(st); en.setDate(st.getDate() + 6);
-      const per = {}, cnt = {};
-      groups[ws].forEach(({ items }) => items.forEach(({ p, rec }) => { (per[p] = per[p] || []).push(...drinksOf(rec)); cnt[p] = (cnt[p] || 0) + 1; }));
-      const now = tk >= ws && tk <= keyOf(en);
-      html += `<div class="log-week">🍺 ${mdk(ws)} ~ ${mdk(keyOf(en))}${now ? ' · 이번 주' : ''}
-        <div class="wk-sum">${Object.entries(per).map(([p, list]) => `<span>${who(p)}${showWho() ? esc(members[p].name) + ' ' : ''}${cnt[p]}일 · ${fmtAmount(list)}</span>`).join('')}</div></div>`;
-      html += groups[ws].map(({ k, items }) => dayRow(k, items.map(({ p, rec }) =>
+    Object.keys(months).sort().reverse().forEach(mk => {
+      const y = Number(mk.slice(0, 4)), m = Number(mk.slice(5)) - 1;
+      html += `<div class="log-month">${y}년 ${m + 1}월</div>`;
+      html += visiblePids().map(p => drinkMonth(p, y, m, showWho() ? `${who(p)}${esc(members[p].name)}` : '🍺 일별 음주')).join('');
+      html += months[mk].map(({ k, items }) => dayRow(k, items.map(({ p, rec }) =>
         `<div>${who(p)}${drinksOf(rec).map(d => `${drinkIcon(d.type)} ${esc(d.type)} ${fmtCups(Number(d.cups))}${unitOf(d)}`).join(' · ')}</div>`).join(''))).join('');
     });
     return html;
@@ -1310,6 +1294,12 @@
       render();
       setTimeout(() => $('detail').scrollIntoView({ behavior: 'smooth' }), 50);
     }
+  });
+
+  $('summary').addEventListener('click', e => {
+    const g = e.target.closest('[data-go]'); if (!g) return;
+    selected = g.dataset.go; render();
+    setTimeout(() => $('detail').scrollIntoView({ behavior: 'smooth' }), 50);
   });
 
   // ---------- 달력 조작 ----------

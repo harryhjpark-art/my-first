@@ -173,19 +173,21 @@
   .drink-item { display: flex; gap: 8px; align-items: center; margin-bottom: 8px; }
   .drink-item .dname { flex: 1; font-size: 15px; }
   .drink-item input { width: 90px; flex: none; padding: 8px; text-align: center; }
-  .drink-item .unit { font-size: 14px; color: var(--sub); }
+  .units { display: flex; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; flex: none; }
+  .units button { padding: 8px 12px; font-size: 14px; color: var(--sub); }
+  .units button.on { background: var(--drink); color: #fff; font-weight: 700; }
   .drink { font-size: 10px; line-height: 15px; padding: 0 3px; border-radius: 3px; display: flex; flex-wrap: wrap; column-gap: 4px;
     background: rgba(217,138,0,.16); color: var(--drink); font-weight: 600; }
   .drink span { white-space: nowrap; }
   .drink b { font-weight: 700; }
   .dweeks { margin-top: 8px; background: var(--bg2); border-radius: 10px; padding: 10px 12px; }
   .dweeks .cap { font-size: 12px; color: var(--sub); margin-bottom: 6px; display: flex; justify-content: space-between; }
-  .dweek { display: grid; grid-template-columns: 78px 1fr 44px; gap: 8px; align-items: center; padding: 5px 0; font-size: 13px; border-top: 1px solid var(--line); }
+  .dweek { display: grid; grid-template-columns: 78px 1fr 52px; gap: 8px; align-items: center; padding: 5px 0; font-size: 13px; border-top: 1px solid var(--line); }
   .dweek:first-of-type { border-top: 0; }
   .dweek .range { color: var(--sub); font-size: 12px; }
   .dweek .bar { height: 8px; border-radius: 4px; background: var(--drink); min-width: 2px; }
   .dweek .det { font-size: 11px; color: var(--sub); grid-column: 2 / 4; margin-top: -2px; }
-  .dweek .tot { text-align: right; font-weight: 700; color: var(--drink); }
+  .dweek .tot { text-align: right; font-weight: 700; color: var(--drink); line-height: 1.25; }
   .dweek.now .range { color: var(--green); font-weight: 700; }
   .weight-wrap { display: flex; align-items: center; gap: 8px; }
   .weight-wrap input { flex: 1; }
@@ -313,7 +315,7 @@
   <p class="hint" id="storageHint"></p>
 </div>
 
-<script src="firebase-config.js?v=5"></script>
+<script src="firebase-config.js?v=6"></script>
 <script type="module">
   const FB_VER = '10.12.2';
   const LS_SOLO = 'exercise-calendar-v1';        // 혼자 쓸 때 기록 (예전 버전과 같은 자리)
@@ -341,6 +343,15 @@
   const fmtCups = n => (Math.round(n * 10) / 10).toString();
   const drinksOf = rec => (rec && Array.isArray(rec.drinks)) ? rec.drinks.filter(d => Number(d.cups) > 0) : [];
   const cupsOf = rec => drinksOf(rec).reduce((s, d) => s + Number(d.cups), 0);
+  // 단위: 병 / 캔 (맥주는 기본 캔, 나머지는 기본 병)
+  const defaultUnit = type => type === '맥주' ? '캔' : '병';
+  const unitOf = d => (d.unit === '병' || d.unit === '캔') ? d.unit : defaultUnit(d.type);
+  // [{type, cups, unit}] → "2병 · 3캔"
+  const fmtAmount = list => {
+    const by = {};
+    list.forEach(d => by[unitOf(d)] = (by[unitOf(d)] || 0) + Number(d.cups));
+    return ['병', '캔'].filter(u => by[u]).map(u => fmtCups(by[u]) + u).join(' · ');
+  };
   const mainDrink = rec => drinksOf(rec).slice().sort((a, b) => b.cups - a.cups)[0];
   const PERSON_COLORS = ['#03c75a', '#ff5c8a', '#3b7cf5', '#f08a24', '#8e5cf0', '#29b6c5'];
   const colorOf = name => (TYPES.find(t => t.name === name) || TYPES[TYPES.length - 1]).color;
@@ -479,12 +490,12 @@
       });
       if (chips.length > maxChips) inner += `<div class="more">+${chips.length - maxChips}</div>`;
       if (wts.length) inner += `<div class="wt">${wts.join(' ')}</div>`;
-      // 술: 사람마다 가장 많이 마신 술 모양 + 총 잔 수
+      // 술: 사람마다 가장 많이 마신 술 모양 + 총 병/캔 수
       const dr = pids.map(p => {
         const rec = recOf(p, k); const c = cupsOf(rec);
         if (!c) return '';
         const icon = drinkIcon(mainDrink(rec).type);
-        return `<span>${byPerson ? `${icon}<b style="color:${members[p].color}">${fmtCups(c)}</b>` : `${icon}${fmtCups(c)}잔`}</span>`;
+        return `<span>${byPerson ? `${icon}<b style="color:${members[p].color}">${fmtCups(c)}</b>` : `${icon}${fmtAmount(drinksOf(rec)).replace(' · ', ' ')}`}</span>`;
       }).filter(Boolean);
       if (dr.length) inner += `<div class="drink">${dr.join('')}</div>`;
       html += `<div class="${cls.join(' ')}" data-key="${k}">${inner}</div>`;
@@ -516,7 +527,7 @@
         }
         if (rec.weight) html += `<div class="row"><div class="label">몸무게</div><div class="val">${rec.weight} kg</div></div>`;
         const dks = drinksOf(rec);
-        if (dks.length) html += `<div class="row"><div class="label">술</div><div class="val">${dks.map(d => `${drinkIcon(d.type)} ${esc(d.type)} ${fmtCups(Number(d.cups))}잔`).join(' · ')}<span style="color:var(--sub)"> (총 ${fmtCups(cupsOf(rec))}잔)</span></div></div>`;
+        if (dks.length) html += `<div class="row"><div class="label">술</div><div class="val">${dks.map(d => `${drinkIcon(d.type)} ${esc(d.type)} ${fmtCups(Number(d.cups))}${unitOf(d)}`).join(' · ')}${dks.length > 1 ? `<span style="color:var(--sub)"> (총 ${fmtAmount(dks)})</span>` : ''}</div></div>`;
         const ml = rec.meals || {};
         [['breakfast', '아침'], ['lunch', '점심'], ['dinner', '저녁'], ['snack', '간식']].forEach(([k, l]) => {
           if (ml[k]) html += `<div class="row"><div class="label">${l}</div><div class="val">${togetherOf(rec).includes(k) ? '<span class="tg-tag">💑 같이</span>' : ''}${esc(ml[k])}</div></div>`;
@@ -578,31 +589,34 @@
     const recs = entries[pid] || {};
     const todayKey = keyOf(today);
     const rows = [];
-    let monthCups = 0, monthDays = 0;
+    let monthCups = 0, monthDays = 0; const monthAll = [];
     for (let w = 0; w < weeks; w++) {
       const ws = new Date(start); ws.setDate(start.getDate() + w * 7);
       const we = new Date(ws); we.setDate(ws.getDate() + 6);
-      const byType = {}; let total = 0, days = 0, now = false;
+      const byType = {}; const all = []; let total = 0, days = 0, now = false;
       for (let i = 0; i < 7; i++) {
         const d = new Date(ws); d.setDate(ws.getDate() + i);
         const k = keyOf(d);
         if (k === todayKey) now = true;
         const ds = drinksOf(recs[k]);
         if (ds.length) days++;
-        ds.forEach(x => { byType[x.type] = (byType[x.type] || 0) + Number(x.cups); total += Number(x.cups); });
-        if (d.getMonth() === viewMonth && ds.length) { monthDays++; monthCups += ds.reduce((s, x) => s + Number(x.cups), 0); }
+        ds.forEach(x => {
+          const key = x.type + '|' + unitOf(x);
+          byType[key] = (byType[key] || 0) + Number(x.cups); total += Number(x.cups); all.push(x);
+        });
+        if (d.getMonth() === viewMonth && ds.length) { monthDays++; monthCups += ds.reduce((s, x) => s + Number(x.cups), 0); monthAll.push(...ds); }
       }
-      rows.push({ ws, we, byType, total, days, now });
+      rows.push({ ws, we, byType, total, days, now, all });
     }
     if (!monthCups && !rows.some(r => r.total)) return '';
     const max = Math.max(...rows.map(r => r.total), 1);
     const md = d => `${d.getMonth() + 1}/${d.getDate()}`;
-    return `<div class="dweeks"><div class="cap"><span>🍺 주별 음주 <span style="color:var(--green)">(초록 = 이번 주)</span></span><span>이번 달 ${monthDays}일 · ${fmtCups(monthCups)}잔</span></div>` +
+    return `<div class="dweeks"><div class="cap"><span>🍺 주별 음주 <span style="color:var(--green)">(초록 = 이번 주)</span></span><span>이번 달 ${monthDays}일 · ${fmtAmount(monthAll)}</span></div>` +
       rows.map(r => `<div class="dweek ${r.now ? 'now' : ''}">
         <div class="range">${md(r.ws)}~${md(r.we)}</div>
         <div>${r.total ? `<div class="bar" style="width:${(r.total / max * 100).toFixed(0)}%"></div>` : '<span style="color:var(--sub);font-size:12px">안 마심</span>'}</div>
-        <div class="tot">${r.total ? fmtCups(r.total) + '잔' : ''}</div>
-        ${r.total ? `<div class="det">${r.days}일 · ${Object.entries(r.byType).map(([t, c]) => `${drinkIcon(t)}${t} ${fmtCups(c)}`).join(' · ')}</div>` : ''}
+        <div class="tot">${r.total ? fmtAmount(r.all).replace(' · ', '<br>') : ''}</div>
+        ${r.total ? `<div class="det">${r.days}일 · ${Object.entries(r.byType).map(([k, c]) => { const [t, u] = k.split('|'); return `${drinkIcon(t)}${t} ${fmtCups(c)}${u}`; }).join(' · ')}</div>` : ''}
       </div>`).join('') + `</div>`;
   }
 
@@ -658,8 +672,8 @@
     $('drinkList').innerHTML = draftDrinks.map((d, i) => `
       <div class="drink-item" data-i="${i}">
         <span class="dname">${drinkIcon(d.type)} ${esc(d.type)}</span>
-        <input type="number" inputmode="decimal" step="0.5" min="0" value="${d.cups ?? ''}" data-f="cups" placeholder="몇 잔">
-        <span class="unit">잔</span>
+        <input type="number" inputmode="decimal" step="0.5" min="0" value="${d.cups ?? ''}" data-f="cups" placeholder="몇 개">
+        <div class="units">${['병', '캔'].map(u => `<button type="button" data-unit="${u}" class="${unitOf(d) === u ? 'on' : ''}">${u}</button>`).join('')}</div>
         <button class="del" data-del="${i}" aria-label="삭제">×</button>
       </div>`).join('');
   }
@@ -668,7 +682,7 @@
     const b = e.target.closest('[data-drink]');
     if (!b) return;
     let i = draftDrinks.findIndex(d => d.type === b.dataset.drink);
-    if (i < 0) { draftDrinks.push({ type: b.dataset.drink, cups: 1 }); renderDrinkList(); i = draftDrinks.length - 1; }
+    if (i < 0) { draftDrinks.push({ type: b.dataset.drink, cups: 1, unit: defaultUnit(b.dataset.drink) }); renderDrinkList(); i = draftDrinks.length - 1; }
     const inp = $('drinkList').querySelectorAll('input')[i];
     inp.focus(); inp.select();
   });
@@ -677,6 +691,13 @@
     if (item) draftDrinks[item.dataset.i].cups = e.target.value;
   });
   $('drinkList').addEventListener('click', e => {
+    const ub = e.target.closest('[data-unit]');
+    if (ub) {
+      const item = ub.closest('.drink-item');
+      draftDrinks[item.dataset.i].unit = ub.dataset.unit;
+      item.querySelectorAll('[data-unit]').forEach(x => x.classList.toggle('on', x === ub));
+      return;
+    }
     const b = e.target.closest('[data-del]');
     if (!b) return;
     draftDrinks.splice(Number(b.dataset.del), 1);
@@ -754,7 +775,7 @@
     const memo = $('memo').value.trim();
     const rec = {};
     if (exercises.length) rec.exercises = exercises;
-    const drinks = draftDrinks.map(d => ({ type: d.type, cups: Math.round((parseFloat(d.cups) || 0) * 10) / 10 })).filter(d => d.cups > 0);
+    const drinks = draftDrinks.map(d => ({ type: d.type, cups: Math.round((parseFloat(d.cups) || 0) * 10) / 10, unit: unitOf(d) })).filter(d => d.cups > 0);
     if (drinks.length) rec.drinks = drinks;
     if (w > 0) rec.weight = Math.round(w * 10) / 10;
     if (Object.keys(meals).length) rec.meals = meals;

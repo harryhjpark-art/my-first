@@ -23,6 +23,7 @@
     --sun: #f2453d;
     --sat: #3b7cf5;
     --tg: #ff2d55;
+    --drink: #d98a00;
   }
   @media (prefers-color-scheme: dark) {
     :root {
@@ -169,6 +170,23 @@
   .ex-item .memo { flex: 1.5; }
   .ex-item input { padding: 8px; }
   .del { color: var(--sun); font-size: 20px; width: 28px; flex: none; }
+  .drink-item { display: flex; gap: 8px; align-items: center; margin-bottom: 8px; }
+  .drink-item .dname { flex: 1; font-size: 15px; }
+  .drink-item input { width: 90px; flex: none; padding: 8px; text-align: center; }
+  .drink-item .unit { font-size: 14px; color: var(--sub); }
+  .drink { font-size: 10px; line-height: 15px; padding: 0 3px; border-radius: 3px; display: flex; flex-wrap: wrap; column-gap: 4px;
+    background: rgba(217,138,0,.16); color: var(--drink); font-weight: 600; }
+  .drink span { white-space: nowrap; }
+  .drink b { font-weight: 700; }
+  .dweeks { margin-top: 8px; background: var(--bg2); border-radius: 10px; padding: 10px 12px; }
+  .dweeks .cap { font-size: 12px; color: var(--sub); margin-bottom: 6px; display: flex; justify-content: space-between; }
+  .dweek { display: grid; grid-template-columns: 78px 1fr 44px; gap: 8px; align-items: center; padding: 5px 0; font-size: 13px; border-top: 1px solid var(--line); }
+  .dweek:first-of-type { border-top: 0; }
+  .dweek .range { color: var(--sub); font-size: 12px; }
+  .dweek .bar { height: 8px; border-radius: 4px; background: var(--drink); min-width: 2px; }
+  .dweek .det { font-size: 11px; color: var(--sub); grid-column: 2 / 4; margin-top: -2px; }
+  .dweek .tot { text-align: right; font-weight: 700; color: var(--drink); }
+  .dweek.now .range { color: var(--green); font-weight: 700; }
   .weight-wrap { display: flex; align-items: center; gap: 8px; }
   .weight-wrap input { flex: 1; }
   .meal { margin-bottom: 8px; }
@@ -266,6 +284,12 @@
   </fieldset>
 
   <fieldset>
+    <legend>🍺 술</legend>
+    <div class="types" id="drinkBtns"></div>
+    <div id="drinkList"></div>
+  </fieldset>
+
+  <fieldset>
     <legend>📝 메모</legend>
     <textarea id="memo" rows="2" placeholder="컨디션, 느낀 점 등"></textarea>
   </fieldset>
@@ -289,7 +313,7 @@
   <p class="hint" id="storageHint"></p>
 </div>
 
-<script src="firebase-config.js?v=4"></script>
+<script src="firebase-config.js?v=5"></script>
 <script type="module">
   const FB_VER = '10.12.2';
   const LS_SOLO = 'exercise-calendar-v1';        // 혼자 쓸 때 기록 (예전 버전과 같은 자리)
@@ -306,6 +330,18 @@
     { name: '등산', color: '#6b8e23' },
     { name: '기타', color: '#888888' },
   ];
+  const DRINKS = [
+    { name: '맥주', icon: '🍺' },
+    { name: '소주', icon: '🍶' },
+    { name: '양주', icon: '🥃' },
+    { name: '와인', icon: '🍷' },
+    { name: '막걸리', icon: '🥛' },
+  ];
+  const drinkIcon = name => (DRINKS.find(d => d.name === name) || DRINKS[0]).icon;
+  const fmtCups = n => (Math.round(n * 10) / 10).toString();
+  const drinksOf = rec => (rec && Array.isArray(rec.drinks)) ? rec.drinks.filter(d => Number(d.cups) > 0) : [];
+  const cupsOf = rec => drinksOf(rec).reduce((s, d) => s + Number(d.cups), 0);
+  const mainDrink = rec => drinksOf(rec).slice().sort((a, b) => b.cups - a.cups)[0];
   const PERSON_COLORS = ['#03c75a', '#ff5c8a', '#3b7cf5', '#f08a24', '#8e5cf0', '#29b6c5'];
   const colorOf = name => (TYPES.find(t => t.name === name) || TYPES[TYPES.length - 1]).color;
 
@@ -443,6 +479,14 @@
       });
       if (chips.length > maxChips) inner += `<div class="more">+${chips.length - maxChips}</div>`;
       if (wts.length) inner += `<div class="wt">${wts.join(' ')}</div>`;
+      // 술: 사람마다 가장 많이 마신 술 모양 + 총 잔 수
+      const dr = pids.map(p => {
+        const rec = recOf(p, k); const c = cupsOf(rec);
+        if (!c) return '';
+        const icon = drinkIcon(mainDrink(rec).type);
+        return `<span>${byPerson ? `${icon}<b style="color:${members[p].color}">${fmtCups(c)}</b>` : `${icon}${fmtCups(c)}잔`}</span>`;
+      }).filter(Boolean);
+      if (dr.length) inner += `<div class="drink">${dr.join('')}</div>`;
       html += `<div class="${cls.join(' ')}" data-key="${k}">${inner}</div>`;
     }
     $('grid').innerHTML = html;
@@ -471,6 +515,8 @@
             `</div></div>`;
         }
         if (rec.weight) html += `<div class="row"><div class="label">몸무게</div><div class="val">${rec.weight} kg</div></div>`;
+        const dks = drinksOf(rec);
+        if (dks.length) html += `<div class="row"><div class="label">술</div><div class="val">${dks.map(d => `${drinkIcon(d.type)} ${esc(d.type)} ${fmtCups(Number(d.cups))}잔`).join(' · ')}<span style="color:var(--sub)"> (총 ${fmtCups(cupsOf(rec))}잔)</span></div></div>`;
         const ml = rec.meals || {};
         [['breakfast', '아침'], ['lunch', '점심'], ['dinner', '저녁'], ['snack', '간식']].forEach(([k, l]) => {
           if (ml[k]) html += `<div class="row"><div class="label">${l}</div><div class="val">${togetherOf(rec).includes(k) ? '<span class="tg-tag">💑 같이</span>' : ''}${esc(ml[k])}</div></div>`;
@@ -523,6 +569,43 @@
       </svg></div>`;
   }
 
+  // 주별 음주: 달력의 주(일~토) 단위로 합계
+  function drinkWeeks(pid) {
+    const first = new Date(viewYear, viewMonth, 1);
+    const start = new Date(first); start.setDate(1 - first.getDay());
+    const lastDay = new Date(viewYear, viewMonth + 1, 0);
+    const weeks = Math.ceil((first.getDay() + lastDay.getDate()) / 7);
+    const recs = entries[pid] || {};
+    const todayKey = keyOf(today);
+    const rows = [];
+    let monthCups = 0, monthDays = 0;
+    for (let w = 0; w < weeks; w++) {
+      const ws = new Date(start); ws.setDate(start.getDate() + w * 7);
+      const we = new Date(ws); we.setDate(ws.getDate() + 6);
+      const byType = {}; let total = 0, days = 0, now = false;
+      for (let i = 0; i < 7; i++) {
+        const d = new Date(ws); d.setDate(ws.getDate() + i);
+        const k = keyOf(d);
+        if (k === todayKey) now = true;
+        const ds = drinksOf(recs[k]);
+        if (ds.length) days++;
+        ds.forEach(x => { byType[x.type] = (byType[x.type] || 0) + Number(x.cups); total += Number(x.cups); });
+        if (d.getMonth() === viewMonth && ds.length) { monthDays++; monthCups += ds.reduce((s, x) => s + Number(x.cups), 0); }
+      }
+      rows.push({ ws, we, byType, total, days, now });
+    }
+    if (!monthCups && !rows.some(r => r.total)) return '';
+    const max = Math.max(...rows.map(r => r.total), 1);
+    const md = d => `${d.getMonth() + 1}/${d.getDate()}`;
+    return `<div class="dweeks"><div class="cap"><span>🍺 주별 음주 <span style="color:var(--green)">(초록 = 이번 주)</span></span><span>이번 달 ${monthDays}일 · ${fmtCups(monthCups)}잔</span></div>` +
+      rows.map(r => `<div class="dweek ${r.now ? 'now' : ''}">
+        <div class="range">${md(r.ws)}~${md(r.we)}</div>
+        <div>${r.total ? `<div class="bar" style="width:${(r.total / max * 100).toFixed(0)}%"></div>` : '<span style="color:var(--sub);font-size:12px">안 마심</span>'}</div>
+        <div class="tot">${r.total ? fmtCups(r.total) + '잔' : ''}</div>
+        ${r.total ? `<div class="det">${r.days}일 · ${Object.entries(r.byType).map(([t, c]) => `${drinkIcon(t)}${t} ${fmtCups(c)}`).join(' · ')}</div>` : ''}
+      </div>`).join('') + `</div>`;
+  }
+
   function renderSummary() {
     const pids = visiblePids();
     let html = `<h3>${viewMonth + 1}월 요약</h3>`;
@@ -555,7 +638,7 @@
           <div class="stat"><span>운동한 날</span><b>${exDays.size}일</b></div>
           <div class="stat"><span>총 운동시간</span><b style="font-size:${minutes >= 600 ? 13 : 17}px">${hours}</b></div>
           <div class="stat"><span>체중 변화</span><b>${change}</b></div>
-        </div>${weightChart(weights, members[p].color)}</div>`;
+        </div>${weightChart(weights, members[p].color)}${drinkWeeks(p)}</div>`;
     });
     $('summary').innerHTML = html;
   }
@@ -568,6 +651,36 @@
     const k = b.dataset.tog;
     if (draftTogether.has(k)) draftTogether.delete(k); else draftTogether.add(k);
     b.classList.toggle('on', draftTogether.has(k));
+  });
+
+  let draftDrinks = [];
+  function renderDrinkList() {
+    $('drinkList').innerHTML = draftDrinks.map((d, i) => `
+      <div class="drink-item" data-i="${i}">
+        <span class="dname">${drinkIcon(d.type)} ${esc(d.type)}</span>
+        <input type="number" inputmode="decimal" step="0.5" min="0" value="${d.cups ?? ''}" data-f="cups" placeholder="몇 잔">
+        <span class="unit">잔</span>
+        <button class="del" data-del="${i}" aria-label="삭제">×</button>
+      </div>`).join('');
+  }
+  $('drinkBtns').innerHTML = DRINKS.map(d => `<button class="type-btn" data-drink="${d.name}">${d.icon} ${d.name}</button>`).join('');
+  $('drinkBtns').addEventListener('click', e => {
+    const b = e.target.closest('[data-drink]');
+    if (!b) return;
+    let i = draftDrinks.findIndex(d => d.type === b.dataset.drink);
+    if (i < 0) { draftDrinks.push({ type: b.dataset.drink, cups: 1 }); renderDrinkList(); i = draftDrinks.length - 1; }
+    const inp = $('drinkList').querySelectorAll('input')[i];
+    inp.focus(); inp.select();
+  });
+  $('drinkList').addEventListener('input', e => {
+    const item = e.target.closest('.drink-item');
+    if (item) draftDrinks[item.dataset.i].cups = e.target.value;
+  });
+  $('drinkList').addEventListener('click', e => {
+    const b = e.target.closest('[data-del]');
+    if (!b) return;
+    draftDrinks.splice(Number(b.dataset.del), 1);
+    renderDrinkList();
   });
 
   function renderExList() {
@@ -612,6 +725,8 @@
       (isCouple() ? `<small style="color:${m.color}">● ${esc(m.name)}${pid === myPid ? ' (나)' : '님의 기록'}</small>` : '');
     draftEx = (rec.exercises || []).map(e => ({ ...e }));
     renderExList();
+    draftDrinks = drinksOf(rec).map(d => ({ ...d }));
+    renderDrinkList();
     $('weight').value = rec.weight || '';
     const recs = entries[pid] || {};
     const prev = Object.keys(recs).filter(k => k < selected && recs[k].weight).sort().pop();
@@ -639,6 +754,8 @@
     const memo = $('memo').value.trim();
     const rec = {};
     if (exercises.length) rec.exercises = exercises;
+    const drinks = draftDrinks.map(d => ({ type: d.type, cups: Math.round((parseFloat(d.cups) || 0) * 10) / 10 })).filter(d => d.cups > 0);
+    if (drinks.length) rec.drinks = drinks;
     if (w > 0) rec.weight = Math.round(w * 10) / 10;
     if (Object.keys(meals).length) rec.meals = meals;
     if (memo) rec.memo = memo;

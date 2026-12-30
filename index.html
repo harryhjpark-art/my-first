@@ -39,7 +39,7 @@
   html, body { margin: 0; background: var(--bg); color: var(--text); }
   body {
     font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", sans-serif;
-    padding-bottom: calc(80px + env(safe-area-inset-bottom));
+    padding-bottom: calc(150px + env(safe-area-inset-bottom));
     max-width: 640px; margin: 0 auto;
   }
   button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
@@ -129,7 +129,7 @@
 
   /* 하단 플로팅 버튼 */
   .fab {
-    position: fixed; right: max(16px, calc(50% - 304px)); bottom: calc(20px + env(safe-area-inset-bottom));
+    position: fixed; right: max(16px, calc(50% - 304px)); bottom: calc(76px + env(safe-area-inset-bottom));
     width: 56px; height: 56px; border-radius: 50%; background: var(--green); color: #fff;
     font-size: 30px; box-shadow: 0 4px 12px rgba(0,0,0,.25); z-index: 6;
   }
@@ -220,11 +220,66 @@
   .status { font-size: 13px; text-align: center; padding: 6px 0; color: var(--sub); }
   .status.err { color: var(--sun); }
   .toast {
-    position: fixed; left: 50%; bottom: calc(90px + env(safe-area-inset-bottom)); transform: translateX(-50%);
+    position: fixed; left: 50%; bottom: calc(146px + env(safe-area-inset-bottom)); transform: translateX(-50%);
     background: rgba(30,30,30,.92); color: #fff; padding: 10px 16px; border-radius: 20px; font-size: 14px;
     z-index: 20; opacity: 0; transition: opacity .2s; pointer-events: none; white-space: nowrap;
   }
   .toast.show { opacity: 1; }
+  [hidden] { display: none !important; }
+  .detail { scroll-margin-top: 110px; }
+
+  /* 아래 탭 */
+  .tabs {
+    position: fixed; left: 0; right: 0; bottom: 0; margin: 0 auto; max-width: 640px; z-index: 7;
+    display: flex; background: var(--bg); border-top: 1px solid var(--line); padding-bottom: env(safe-area-inset-bottom);
+  }
+  .tabs button { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 1px; padding: 6px 0 5px; font-size: 11px; color: var(--sub); }
+  .tabs .ti { font-size: 21px; line-height: 26px; filter: grayscale(1); opacity: .55; }
+  .tabs button.on { color: var(--text); font-weight: 700; }
+  .tabs button.on .ti { filter: none; opacity: 1; }
+
+  /* 운동 상세 */
+  .ex-wrap { margin-bottom: 10px; }
+  .ex-wrap .ex-item { margin-bottom: 4px; }
+  .ex-detail { width: 100%; text-align: left; font-size: 13px; padding: 8px 12px; border-radius: 10px; background: var(--green-soft); }
+  .ex-detail b { color: var(--green); }
+  .ex-sub { font-size: 12px; color: var(--sub); margin: 0 0 3px 14px; line-height: 1.5; }
+  .sheet2 { z-index: 13; max-height: 88vh; min-height: 60vh; box-shadow: 0 -8px 28px rgba(0,0,0,.35); }
+  .lift { background: var(--bg2); border-radius: 12px; padding: 10px; margin-bottom: 10px; }
+  .lift-head { display: flex; gap: 6px; align-items: center; margin-bottom: 6px; }
+  .lift-head input { background: var(--bg); font-weight: 600; }
+  .lift .prev { font-size: 12px; color: var(--sub); margin: -2px 0 6px 2px; }
+  .set, .run { display: flex; align-items: center; gap: 6px; margin-bottom: 6px; font-size: 14px; }
+  .set .sn { width: 40px; color: var(--sub); font-size: 12px; flex: none; }
+  .set input, .run input { width: 76px; flex: none; padding: 8px; text-align: center; }
+  .set input { background: var(--bg); }
+  .x { color: var(--sub); font-size: 13px; }
+  .add-set { font-size: 13px; color: var(--green); padding: 4px 2px; font-weight: 700; }
+  .run-total { background: var(--green-soft); border-radius: 10px; padding: 10px 12px; font-size: 14px; margin-top: 10px; }
+  .chips { display: flex; gap: 6px; overflow-x: auto; padding: 2px 0 8px; scrollbar-width: none; }
+  .chips::-webkit-scrollbar { display: none; }
+  .chip-btn { border: 1px solid var(--line); border-radius: 16px; padding: 5px 12px; font-size: 13px; white-space: nowrap; flex: none; }
+  .chip-btn.on { background: var(--green); border-color: var(--green); color: #fff; font-weight: 700; }
+  .prev-btn { display: block; width: 100%; text-align: left; font-size: 13px; padding: 9px 12px; border-radius: 10px; border: 1px dashed var(--green); color: var(--green); margin: 4px 0; font-weight: 600; }
+
+  /* 모아보기 */
+  .log { padding: 4px 16px 16px; }
+  .log-month { font-size: 13px; color: var(--sub); font-weight: 700; margin: 18px 0 2px; }
+  .log-day { display: flex; gap: 12px; padding: 11px 0; border-bottom: 1px solid var(--line); cursor: pointer; }
+  .log-date { width: 44px; flex: none; font-size: 15px; font-weight: 700; line-height: 1.3; }
+  .log-date small { display: block; color: var(--sub); font-weight: 400; font-size: 12px; }
+  .log-body { flex: 1; min-width: 0; font-size: 14px; line-height: 1.55; word-break: break-all; }
+  .log-body > div + div { margin-top: 2px; }
+  .log-line { display: flex; gap: 6px; align-items: baseline; }
+  .log-line .dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; flex: none; align-self: center; }
+  .log-body .pdot { margin-right: 5px; vertical-align: 1px; }
+  .log-line .pdot { align-self: center; margin-right: 0; }
+  .log-card .pdot, .wk-sum .pdot { margin-right: 5px; }
+  .ml { color: var(--sub); font-size: 12px; width: 26px; flex: none; }
+  .log-card { background: var(--bg2); border-radius: 12px; padding: 12px; margin: 6px 0 4px; font-size: 14px; line-height: 1.7; }
+  .log-week { background: rgba(217,138,0,.13); border-radius: 10px; padding: 8px 12px; margin: 16px 0 2px; font-size: 13px; font-weight: 700; color: var(--drink); }
+  .wk-sum { display: flex; flex-wrap: wrap; gap: 2px 14px; font-weight: 600; margin-top: 2px; color: var(--text); font-size: 14px; }
+  .best { color: var(--green); font-weight: 700; }
 </style>
 </head>
 <body>
@@ -244,11 +299,21 @@
   <div class="filter" id="filter"></div>
 </div>
 
+<main id="calView">
 <div class="weekdays"><div>일</div><div>월</div><div>화</div><div>수</div><div>목</div><div>금</div><div>토</div></div>
 <div class="grid" id="grid"></div>
 
 <section class="detail" id="detail"></section>
 <section class="summary" id="summary"></section>
+</main>
+<main id="logView" class="log" hidden></main>
+
+<nav class="tabs" id="tabs">
+  <button data-tab="cal" class="on"><span class="ti">📅</span>달력</button>
+  <button data-tab="ex"><span class="ti">🏋️</span>운동</button>
+  <button data-tab="food"><span class="ti">🍚</span>식단</button>
+  <button data-tab="drink"><span class="ti">🍺</span>술</button>
+</nav>
 
 <button class="fab" id="fab" aria-label="내 기록하기">+</button>
 
@@ -299,6 +364,16 @@
   <button class="danger" id="deleteDay">이 날 기록 전체 삭제</button>
 </div>
 
+<!-- 운동 상세 시트 (기록 시트 위에 한 겹 더) -->
+<div class="sheet sheet2" id="detailSheet">
+  <div class="sheet-head">
+    <button class="cancel-btn" id="dCancel">취소</button>
+    <h2 id="dTitle"></h2>
+    <button class="save-btn" id="dDone">완료</button>
+  </div>
+  <div id="dBody"></div>
+</div>
+
 <!-- 메뉴 시트 -->
 <div class="sheet" id="menuSheet">
   <div class="sheet-head">
@@ -315,7 +390,7 @@
   <p class="hint" id="storageHint"></p>
 </div>
 
-<script src="firebase-config.js?v=6"></script>
+<script src="firebase-config.js?v=7"></script>
 <script type="module">
   const FB_VER = '10.12.2';
   const LS_SOLO = 'exercise-calendar-v1';        // 혼자 쓸 때 기록 (예전 버전과 같은 자리)
@@ -356,12 +431,46 @@
   const PERSON_COLORS = ['#03c75a', '#ff5c8a', '#3b7cf5', '#f08a24', '#8e5cf0', '#29b6c5'];
   const colorOf = name => (TYPES.find(t => t.name === name) || TYPES[TYPES.length - 1]).color;
 
+  // ---------- 운동 상세 ----------
+  const LIFT_TYPES = ['헬스'];
+  const RUN_TYPES = ['러닝', '걷기', '자전거'];
+  const BODY_PARTS = ['가슴', '등', '하체', '어깨', '팔', '복근', '전신'];
+  const detailKind = t => LIFT_TYPES.includes(t) ? 'lift' : RUN_TYPES.includes(t) ? 'run' : null;
+  const setsOf = l => (l.sets || []).filter(s => Number(s.kg) > 0 || Number(s.reps) > 0);
+  const liftsOf = e => Array.isArray(e && e.lifts) ? e.lifts.filter(l => (l.name || '').trim()) : [];
+  const runsOf = e => Array.isArray(e && e.runs) ? e.runs.filter(r => Number(r.speed) > 0 && Number(r.min) > 0) : [];
+  const runTotal = runs => ({
+    min: runs.reduce((a, r) => a + Number(r.min), 0),
+    km: runs.reduce((a, r) => a + Number(r.speed) * Number(r.min) / 60, 0),
+  });
+  const fmtSet = st => `${Number(st.kg) ? fmtCups(Number(st.kg)) + 'kg' : '맨몸'}×${Number(st.reps) || 0}`;
+  const bestSet = l => setsOf(l).reduce((b, st) => (!b || Number(st.kg) > Number(b.kg) ||
+    (Number(st.kg) === Number(b.kg) && Number(st.reps) > Number(b.reps))) ? st : b, null);
+  const fmtRuns = runs => `${runTotal(runs).km.toFixed(1)}km · ${runs.map(r => `${fmtCups(Number(r.speed))}km/h ${fmtCups(Number(r.min))}분`).join(', ')}`;
+  const exSubLines = e => {
+    const k = detailKind(e.type);
+    if (k === 'lift') return liftsOf(e).map(l => `<div class="ex-sub">${esc(l.name)} · ${setsOf(l).map(fmtSet).join(', ') || '세트 없음'}</div>`).join('');
+    if (k === 'run') { const r = runsOf(e); return r.length ? `<div class="ex-sub">${fmtRuns(r)}</div>` : ''; }
+    return '';
+  };
+  const exSummary = e => {
+    const k = detailKind(e.type);
+    if (k === 'lift') {
+      const ls = liftsOf(e); if (!ls.length) return '';
+      const sets = ls.reduce((a, l) => a + setsOf(l).length, 0);
+      return `${esc(ls[0].name)}${ls.length > 1 ? ` 외 ${ls.length - 1}개` : ''} · ${sets}세트`;
+    }
+    if (k === 'run') { const r = runsOf(e); if (!r.length) return ''; const t = runTotal(r); return `${t.km.toFixed(1)}km · ${fmtCups(t.min)}분`; }
+    return '';
+  };
+
   // ---------- 도우미 ----------
   const $ = id => document.getElementById(id);
   const pad = n => String(n).padStart(2, '0');
   const keyOf = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
   const parseKey = k => { const [y, m, d] = k.split('-').map(Number); return new Date(y, m - 1, d); };
   const WD = ['일', '월', '화', '수', '목', '금', '토'];
+  const mdk = k => { const d = parseKey(k); return `${d.getMonth() + 1}/${d.getDate()}`; };
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const lsGet = (k, def) => { try { return JSON.parse(localStorage.getItem(k)) ?? def; } catch (e) { return def; } };
   const lsSet = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { return false; } };
@@ -423,11 +532,16 @@
   }
 
   // ---------- 달력 ----------
+  let tab = 'cal', logEx = 'all', logLift = '';
   function render() {
     renderFilter();
-    renderCalendar();
-    renderDetail();
-    renderSummary();
+    document.querySelectorAll('#tabs [data-tab]').forEach(b => b.classList.toggle('on', b.dataset.tab === tab));
+    const cal = tab === 'cal';
+    $('calView').hidden = !cal; $('logView').hidden = cal; $('fab').hidden = !cal;
+    ['prev', 'next'].forEach(id => $(id).style.display = cal ? '' : 'none');
+    $('todayBtn').style.visibility = cal ? '' : 'hidden';
+    if (cal) { renderCalendar(); renderDetail(); renderSummary(); }
+    else renderLog();
     $('menuBtn').innerHTML = '☰' + (mode === 'couple' && connState.startsWith('오류') ? '<span class="badge"></span>' : '');
   }
 
@@ -522,7 +636,7 @@
         if (ex.length) {
           html += `<div class="row"><div class="label">운동</div><div class="val">` +
             ex.map(e => `<div class="ex-line"><span class="dot" style="background:${colorOf(e.type)}"></span>
-              <span>${esc(e.type)}${e.minutes ? ` · ${e.minutes}분` : ''}${e.memo ? ` · ${esc(e.memo)}` : ''}</span></div>`).join('') +
+              <span>${esc(e.type)}${e.minutes ? ` · ${e.minutes}분` : ''}${e.memo ? ` · ${esc(e.memo)}` : ''}</span></div>${exSubLines(e)}`).join('') +
             `</div></div>`;
         }
         if (rec.weight) html += `<div class="row"><div class="label">몸무게</div><div class="val">${rec.weight} kg</div></div>`;
@@ -705,13 +819,19 @@
   });
 
   function renderExList() {
-    $('exList').innerHTML = draftEx.map((e, i) => `
+    $('exList').innerHTML = draftEx.map((e, i) => {
+      const kind = detailKind(e.type);
+      const sum = exSummary(e);
+      return `<div class="ex-wrap">
       <div class="ex-item" data-i="${i}">
         <input class="name" value="${esc(e.type)}" data-f="type" placeholder="종류" style="border-left:4px solid ${colorOf(e.type)}">
         <input class="min" type="number" inputmode="numeric" value="${e.minutes || ''}" data-f="minutes" placeholder="분">
-        <input class="memo" value="${esc(e.memo || '')}" data-f="memo" placeholder="메모 (예: 5km)">
+        <input class="memo" value="${esc(e.memo || '')}" data-f="memo" placeholder="${kind === 'lift' ? '제목 (예: 등)' : '메모'}">
         <button class="del" data-del="${i}" aria-label="삭제">×</button>
-      </div>`).join('');
+      </div>
+      ${kind ? `<button type="button" class="ex-detail" data-detail="${i}">📋 ${sum ? `<b>${sum}</b> · 고치기` : (kind === 'lift' ? '운동·무게·횟수 자세히 적기' : '속도·시간 자세히 적기')} ›</button>` : ''}
+      </div>`;
+    }).join('');
   }
 
   $('typeBtns').innerHTML = TYPES.map(t =>
@@ -729,7 +849,12 @@
     if (!item) return;
     draftEx[item.dataset.i][e.target.dataset.f] = e.target.value;
   });
+  $('exList').addEventListener('change', e => {
+    if (e.target.dataset.f === 'type') renderExList();
+  });
   $('exList').addEventListener('click', e => {
+    const dt = e.target.closest('[data-detail]');
+    if (dt) { openDetail(Number(dt.dataset.detail)); return; }
     const b = e.target.closest('[data-del]');
     if (!b) return;
     draftEx.splice(Number(b.dataset.del), 1);
@@ -744,7 +869,7 @@
     const m = members[pid];
     $('editTitle').innerHTML = `${d.getMonth() + 1}월 ${d.getDate()}일 (${WD[d.getDay()]})` +
       (isCouple() ? `<small style="color:${m.color}">● ${esc(m.name)}${pid === myPid ? ' (나)' : '님의 기록'}</small>` : '');
-    draftEx = (rec.exercises || []).map(e => ({ ...e }));
+    draftEx = (rec.exercises || []).map(e => JSON.parse(JSON.stringify(e)));
     renderExList();
     draftDrinks = drinksOf(rec).map(d => ({ ...d }));
     renderDrinkList();
@@ -767,8 +892,13 @@
   }
 
   $('saveBtn').onclick = async () => {
-    const exercises = draftEx
-      .map(e => ({ type: (e.type || '').trim() || '기타', minutes: Number(e.minutes) || 0, memo: (e.memo || '').trim() }));
+    const exercises = draftEx.map(e => {
+      const o = { type: (e.type || '').trim() || '기타', minutes: Number(e.minutes) || 0, memo: (e.memo || '').trim() };
+      const k = detailKind(o.type);
+      if (k === 'lift' && liftsOf(e).length) o.lifts = liftsOf(e).map(l => ({ name: l.name.trim(), sets: setsOf(l) }));
+      if (k === 'run' && runsOf(e).length) o.runs = runsOf(e);
+      return o;
+    });
     const w = parseFloat($('weight').value);
     const meals = {};
     MEAL_KEYS.forEach(k => { const v = $(k).value.trim(); if (v) meals[k] = v; });
@@ -825,8 +955,356 @@
     $('backdrop').classList.remove('show');
     document.activeElement && document.activeElement.blur();
   }
-  $('backdrop').onclick = closeSheets;
+  $('backdrop').onclick = () => { if ($('detailSheet').classList.contains('show')) closeDetail(); else closeSheets(); };
   document.querySelectorAll('[data-close]').forEach(b => b.onclick = closeSheets);
+
+  // ---------- 운동 상세 시트 ----------
+  let dIdx = -1, dDraft = null, dKind = null;
+
+  // 이 사람의 헬스 기록 모음: 종목별 지난번 세트, 지난 운동들, 자주 한 종목
+  function liftHistory(pid) {
+    const recs = entries[pid] || {};
+    const lastByName = {}, count = {}, sessions = [];
+    Object.keys(recs).sort().forEach(k => {
+      (recs[k].exercises || []).forEach(e => {
+        if (detailKind(e.type) !== 'lift') return;
+        const ls = liftsOf(e);
+        if (k < selected && ls.length) sessions.push({ k, memo: (e.memo || '').trim(), lifts: ls });
+        ls.forEach(l => { count[l.name] = (count[l.name] || 0) + 1; if (k < selected) lastByName[l.name] = { k, sets: setsOf(l) }; });
+      });
+    });
+    return { lastByName, sessions, names: Object.keys(count).sort((a, b) => count[b] - count[a]) };
+  }
+  function prevSession(h) {
+    const title = dDraft.memo.trim();
+    if (title) return [...h.sessions].reverse().find(x => x.memo === title) || null;
+    return h.sessions[h.sessions.length - 1] || null;
+  }
+
+  function openDetail(i) {
+    dIdx = i;
+    const e = draftEx[i];
+    dKind = detailKind(e.type);
+    dDraft = { memo: e.memo || '', lifts: JSON.parse(JSON.stringify(e.lifts || [])), runs: JSON.parse(JSON.stringify(e.runs || [])) };
+    if (dKind === 'lift' && !dDraft.lifts.length) dDraft.lifts.push({ name: '', sets: [{ kg: '', reps: '' }] });
+    if (dKind === 'run' && !dDraft.runs.length) dDraft.runs.push({ speed: '', min: '' });
+    $('dTitle').textContent = `${e.type} 자세히`;
+    renderDSheet();
+    $('detailSheet').classList.add('show');
+    $('detailSheet').scrollTop = 0;
+  }
+  function closeDetail() {
+    $('detailSheet').classList.remove('show');
+    document.activeElement && document.activeElement.blur();
+  }
+
+  // 다시 그린 뒤에도 입력하던 칸에 커서를 돌려놓기 위한 위치 표시
+  function focusPath(el) {
+    if (!el || !$('dBody').contains(el)) return null;
+    if (el.id) return '#' + el.id;
+    const li = el.closest('[data-li]'), si = el.closest('[data-si]'), ri = el.closest('[data-ri]');
+    if (el.dataset.sf) return `[data-li="${li.dataset.li}"] [data-si="${si.dataset.si}"] [data-sf="${el.dataset.sf}"]`;
+    if (el.dataset.lf) return `[data-li="${li.dataset.li}"] [data-lf]`;
+    if (el.dataset.rf) return `[data-ri="${ri.dataset.ri}"] [data-rf="${el.dataset.rf}"]`;
+    return null;
+  }
+
+  function renderDSheet(focusSel) {
+    const b = $('dBody');
+    if (dKind === 'lift') {
+      const h = liftHistory(editPid);
+      const parts = dDraft.memo.split(/[,\s]+/).filter(Boolean);
+      const prev = prevSession(h);
+      b.innerHTML = `
+        <fieldset><legend>제목</legend>
+          <input id="dMemo" value="${esc(dDraft.memo)}" placeholder="예: 등">
+          <div class="chips" style="margin-top:8px;flex-wrap:wrap">${BODY_PARTS.map(x => `<button type="button" class="chip-btn ${parts.includes(x) ? 'on' : ''}" data-part="${x}">${x}</button>`).join('')}</div>
+          ${prev ? `<button type="button" class="prev-btn" id="loadPrev">↺ 지난번 ${prev.memo ? `'${esc(prev.memo)}' ` : ''}운동 그대로 불러오기 (${mdk(prev.k)} · ${prev.lifts.length}개)</button>` : ''}
+        </fieldset>
+        <fieldset><legend>운동 · 무게 · 횟수</legend>
+          ${dDraft.lifts.map((l, li) => {
+            const last = h.lastByName[(l.name || '').trim()];
+            return `<div class="lift" data-li="${li}">
+              <div class="lift-head"><input data-lf="name" value="${esc(l.name)}" placeholder="운동 이름 (예: 풀다운)" list="liftNames" autocomplete="off"><button type="button" class="del" data-dellift="${li}" aria-label="운동 삭제">×</button></div>
+              ${last ? `<div class="prev">지난번 ${mdk(last.k)}: ${last.sets.map(fmtSet).join(', ')}</div>` : ''}
+              ${(l.sets || []).map((st, si) => `
+                <div class="set" data-si="${si}"><span class="sn">${si + 1}세트</span>
+                  <input type="number" inputmode="decimal" step="0.5" min="0" data-sf="kg" value="${st.kg ?? ''}" placeholder="0"><span class="x">kg ×</span>
+                  <input type="number" inputmode="numeric" min="0" data-sf="reps" value="${st.reps ?? ''}" placeholder="0"><span class="x">회</span>
+                  <button type="button" class="del" data-delset="${si}" aria-label="세트 삭제">−</button></div>`).join('')}
+              <button type="button" class="add-set" data-addset="${li}">+ 세트 추가</button>
+            </div>`;
+          }).join('')}
+          <button type="button" class="btn line" id="addLift">+ 운동 추가</button>
+          ${h.names.length ? `<div style="font-size:12px;color:var(--sub);margin:14px 0 6px">자주 한 운동 · 누르면 지난번 무게로 추가돼요</div>
+            <div class="chips" style="flex-wrap:wrap">${h.names.slice(0, 15).map(n => `<button type="button" class="chip-btn" data-addname="${esc(n)}">${esc(n)}</button>`).join('')}</div>` : ''}
+        </fieldset>
+        <datalist id="liftNames">${h.names.map(n => `<option value="${esc(n)}">`).join('')}</datalist>`;
+    } else {
+      b.innerHTML = `
+        <p class="hint" style="margin:0 0 10px">구간마다 속도와 시간을 적으면 거리가 자동으로 계산돼요.</p>
+        ${dDraft.runs.map((r, ri) => `
+          <div class="run" data-ri="${ri}">
+            <input type="number" inputmode="decimal" step="0.1" min="0" data-rf="speed" value="${r.speed ?? ''}" placeholder="속도"><span class="x">km/h ×</span>
+            <input type="number" inputmode="decimal" min="0" data-rf="min" value="${r.min ?? ''}" placeholder="분"><span class="x">분</span>
+            <button type="button" class="del" data-delrun="${ri}" aria-label="구간 삭제">×</button></div>`).join('')}
+        <button type="button" class="btn line" id="addRun">+ 구간 추가</button>
+        <div class="run-total" id="runTotal"></div>`;
+      updateRunTotal();
+    }
+    if (focusSel) { const el = b.querySelector(focusSel); if (el) el.focus(); }
+  }
+  function updateRunTotal() {
+    const el = $('runTotal'); if (!el) return;
+    const rs = runsOf({ runs: dDraft.runs });
+    if (!rs.length) { el.textContent = '속도와 시간을 넣으면 거리가 계산돼요'; return; }
+    const t = runTotal(rs);
+    el.innerHTML = `총 <b>${fmtCups(t.min)}분</b> · <b>${t.km.toFixed(2)}km</b> · 평균 ${(t.km / t.min * 60).toFixed(1)}km/h`;
+  }
+  // 구조가 바뀌는 변경은 다시 그리고, 입력 중이던 칸으로 커서를 돌려놓음
+  const reDSheet = () => setTimeout(() => renderDSheet(focusPath(document.activeElement)), 0);
+
+  $('dBody').addEventListener('input', e => {
+    const t = e.target;
+    if (t.id === 'dMemo') {
+      dDraft.memo = t.value;
+      const parts = t.value.split(/[,\s]+/).filter(Boolean);
+      $('dBody').querySelectorAll('[data-part]').forEach(x => x.classList.toggle('on', parts.includes(x.dataset.part)));
+      return;
+    }
+    const lift = t.closest('[data-li]');
+    if (lift) {
+      const L = dDraft.lifts[lift.dataset.li];
+      if (t.dataset.lf) L.name = t.value;
+      if (t.dataset.sf) L.sets[t.closest('[data-si]').dataset.si][t.dataset.sf] = t.value;
+      return;
+    }
+    const run = t.closest('[data-ri]');
+    if (run) { dDraft.runs[run.dataset.ri][t.dataset.rf] = t.value; updateRunTotal(); }
+  });
+  $('dBody').addEventListener('change', e => {
+    const t = e.target;
+    if (t.id === 'dMemo') { reDSheet(); return; }
+    if (t.dataset.lf) {
+      // 운동 이름을 적으면: 지난번 기록을 보여 주고, 세트가 비어 있으면 지난번 무게·횟수로 채움
+      const L = dDraft.lifts[t.closest('[data-li]').dataset.li];
+      L.name = t.value.trim();
+      const last = liftHistory(editPid).lastByName[L.name];
+      if (last && !setsOf(L).length) L.sets = last.sets.map(x => ({ ...x }));
+      reDSheet();
+    }
+  });
+  $('dBody').addEventListener('click', e => {
+    const t = e.target.closest('button'); if (!t) return;
+    const d = t.dataset;
+    if (d.part) {
+      let parts = dDraft.memo.split(/[,\s]+/).filter(Boolean);
+      parts = parts.includes(d.part) ? parts.filter(x => x !== d.part) : [...parts, d.part];
+      dDraft.memo = parts.join(', ');
+      renderDSheet();
+    } else if (t.id === 'loadPrev') {
+      const prev = prevSession(liftHistory(editPid));
+      if (!prev) return;
+      if (dDraft.lifts.some(l => (l.name || '').trim()) && !confirm('지금 적은 운동을 지우고 지난번 운동으로 채울까요?')) return;
+      dDraft.lifts = prev.lifts.map(l => ({ name: l.name, sets: setsOf(l).map(x => ({ ...x })) }));
+      if (!dDraft.memo.trim() && prev.memo) dDraft.memo = prev.memo;
+      renderDSheet();
+      toast('지난번 운동을 불러왔어요. 숫자만 고치세요');
+    } else if (t.id === 'addLift') {
+      dDraft.lifts.push({ name: '', sets: [{ kg: '', reps: '' }] });
+      renderDSheet(`[data-li="${dDraft.lifts.length - 1}"] [data-lf]`);
+    } else if (d.addname) {
+      const last = liftHistory(editPid).lastByName[d.addname];
+      const empty = dDraft.lifts.findIndex(l => !(l.name || '').trim() && !setsOf(l).length);
+      const item = { name: d.addname, sets: last ? last.sets.map(x => ({ ...x })) : [{ kg: '', reps: '' }] };
+      if (empty >= 0) dDraft.lifts[empty] = item; else dDraft.lifts.push(item);
+      renderDSheet();
+      toast(`${d.addname} 추가됐어요`);
+    } else if (d.dellift !== undefined) {
+      dDraft.lifts.splice(Number(d.dellift), 1);
+      renderDSheet();
+    } else if (d.addset !== undefined) {
+      const L = dDraft.lifts[Number(d.addset)];
+      const last = L.sets[L.sets.length - 1];
+      L.sets.push(last ? { ...last } : { kg: '', reps: '' });
+      renderDSheet(`[data-li="${d.addset}"] [data-si="${L.sets.length - 1}"] [data-sf="reps"]`);
+    } else if (d.delset !== undefined) {
+      dDraft.lifts[t.closest('[data-li]').dataset.li].sets.splice(Number(d.delset), 1);
+      renderDSheet();
+    } else if (t.id === 'addRun') {
+      dDraft.runs.push({ speed: '', min: '' });
+      renderDSheet(`[data-ri="${dDraft.runs.length - 1}"] [data-rf="speed"]`);
+    } else if (d.delrun !== undefined) {
+      dDraft.runs.splice(Number(d.delrun), 1);
+      renderDSheet();
+    }
+  });
+  $('dCancel').onclick = closeDetail;
+  $('dDone').onclick = () => {
+    const e = draftEx[dIdx];
+    if (dKind === 'lift') {
+      e.memo = dDraft.memo.trim();
+      const lifts = dDraft.lifts.map(l => ({
+        name: (l.name || '').trim(),
+        sets: (l.sets || []).map(x => ({ kg: Math.round((parseFloat(x.kg) || 0) * 10) / 10, reps: parseInt(x.reps) || 0 })).filter(x => x.kg > 0 || x.reps > 0),
+      })).filter(l => l.name);
+      if (lifts.length) e.lifts = lifts; else delete e.lifts;
+    } else {
+      const runs = dDraft.runs.map(r => ({ speed: Math.round((parseFloat(r.speed) || 0) * 10) / 10, min: Math.round((parseFloat(r.min) || 0) * 10) / 10 }))
+        .filter(r => r.speed > 0 && r.min > 0);
+      if (runs.length) {
+        e.runs = runs;
+        if (!Number(e.minutes)) e.minutes = Math.round(runTotal(runs).min);
+      } else delete e.runs;
+    }
+    closeDetail();
+    renderExList();
+  };
+
+  // ---------- 모아보기 (운동 / 식단 / 술) ----------
+  const showWho = () => isCouple() && visiblePids().length > 1;
+  const who = p => showWho() ? `<span class="pdot" style="background:${members[p].color}"></span>` : '';
+  const emptyMsg = m => `<div class="empty" style="text-align:center;padding:48px 0">${m}</div>`;
+  const dayRow = (k, body) => { const d = parseKey(k); return `<div class="log-day" data-go="${k}"><div class="log-date">${mdk(k)}<small>${WD[d.getDay()]}요일</small></div><div class="log-body">${body}</div></div>`; };
+  // 보이는 사람들의 기록 중 조건에 맞는 날짜들 (최신순)
+  function logDays(pred) {
+    const map = {};
+    visiblePids().forEach(p => Object.entries(entries[p] || {}).forEach(([k, rec]) => { if (pred(rec)) (map[k] = map[k] || []).push({ p, rec }); }));
+    return Object.keys(map).sort().reverse().map(k => ({ k, items: map[k] }));
+  }
+  function withMonths(days, rowFn) {
+    let html = '', cur = '';
+    days.forEach(d => {
+      const m = d.k.slice(0, 7);
+      if (m !== cur) { cur = m; html += `<div class="log-month">${Number(m.slice(0, 4))}년 ${Number(m.slice(5))}월</div>`; }
+      html += rowFn(d);
+    });
+    return html;
+  }
+
+  function renderExLog() {
+    const types = new Set(), liftCount = {};
+    visiblePids().forEach(p => Object.values(entries[p] || {}).forEach(r => (r.exercises || []).forEach(e => {
+      types.add(e.type);
+      if (detailKind(e.type) === 'lift') liftsOf(e).forEach(l => liftCount[l.name] = (liftCount[l.name] || 0) + 1);
+    })));
+    if (logEx !== 'all' && !types.has(logEx)) logEx = 'all';
+    const liftNames = Object.keys(liftCount).sort((a, b) => liftCount[b] - liftCount[a]);
+    if (logLift && (logEx !== '헬스' || !liftCount[logLift])) logLift = '';
+    const typeList = ['all', ...TYPES.map(t => t.name).filter(t => types.has(t)), ...[...types].filter(t => !TYPES.some(x => x.name === t))];
+    let html = `<div class="chips" style="margin-top:6px">${typeList.map(t => `<button class="chip-btn ${logEx === t ? 'on' : ''}" data-lex="${esc(t)}">${t === 'all' ? '전체' : esc(t)}</button>`).join('')}</div>`;
+    if (logEx === '헬스' && liftNames.length) {
+      html += `<div class="chips"><span style="font-size:12px;color:var(--sub);align-self:center;flex:none;margin-right:2px">종목별</span>${['', ...liftNames].map(n => `<button class="chip-btn ${logLift === n ? 'on' : ''}" data-llift="${esc(n)}">${n ? esc(n) : '전체'}</button>`).join('')}</div>`;
+    }
+
+    if (logLift) {
+      // 한 종목만: 날짜별 세트 + 최고 기록
+      const days = logDays(r => (r.exercises || []).some(e => detailKind(e.type) === 'lift' && liftsOf(e).some(l => l.name === logLift)));
+      const best = {};
+      days.forEach(({ k, items }) => items.forEach(({ p, rec }) => rec.exercises.forEach(e => liftsOf(e).filter(l => l.name === logLift).forEach(l => {
+        const b = bestSet(l);
+        if (b && (!best[p] || Number(b.kg) > Number(best[p].s.kg) || (Number(b.kg) === Number(best[p].s.kg) && Number(b.reps) > Number(best[p].s.reps)))) best[p] = { s: b, k };
+      }))));
+      html += `<div class="log-card">🏋️ <b>${esc(logLift)}</b> · ${days.length}번 기록` +
+        Object.entries(best).map(([p, c]) => `<br>${who(p)}${showWho() ? esc(members[p].name) + ' ' : ''}최고 <span class="best">${fmtSet(c.s)}</span> <span style="color:var(--sub);font-size:12px">(${mdk(c.k)})</span>`).join('') + `</div>`;
+      html += withMonths(days, ({ k, items }) => dayRow(k, items.map(({ p, rec }) =>
+        rec.exercises.flatMap(e => liftsOf(e).filter(l => l.name === logLift)).map(l => {
+          const b = bestSet(l);
+          return `<div>${who(p)}${setsOf(l).map(st => st === b ? `<span class="best">${fmtSet(st)}</span>` : fmtSet(st)).join(', ') || '세트 없음'}</div>`;
+        }).join('')).join('')));
+      return html;
+    }
+
+    const match = e => logEx === 'all' || e.type === logEx;
+    const days = logDays(r => (r.exercises || []).some(match));
+    if (!days.length) return html + emptyMsg('아직 운동 기록이 없어요');
+    if (logEx !== 'all') {
+      // 종류 하나: 사람별 횟수·시간(·거리)
+      const lines = visiblePids().map(p => {
+        let n = 0, min = 0, km = 0;
+        Object.values(entries[p] || {}).forEach(r => (r.exercises || []).filter(match).forEach(e => { n++; min += Number(e.minutes) || 0; km += runTotal(runsOf(e)).km; }));
+        if (!n) return '';
+        const hrs = min >= 60 ? `${Math.floor(min / 60)}시간 ${min % 60}분` : `${min}분`;
+        return `<div>${who(p)}${showWho() ? esc(members[p].name) + ' · ' : ''}<b>${n}번</b> · ${hrs}${km ? ` · <b>${km.toFixed(1)}km</b>` : ''}</div>`;
+      }).join('');
+      html += `<div class="log-card">${lines}</div>`;
+    }
+    html += withMonths(days, ({ k, items }) => dayRow(k, items.map(({ p, rec }) => rec.exercises.filter(match).map(e =>
+      `<div class="log-line">${who(p)}<span class="dot" style="background:${colorOf(e.type)}"></span><span><b>${esc(e.type)}</b>${e.minutes ? ` ${e.minutes}분` : ''}${e.memo ? ` · ${esc(e.memo)}` : ''}</span></div>${exSubLines(e)}`
+    ).join('')).join('')));
+    return html;
+  }
+
+  function renderFoodLog() {
+    const days = logDays(r => r.weight || (r.meals && Object.keys(r.meals).length));
+    if (!days.length) return emptyMsg('아직 식단·몸무게 기록이 없어요');
+    const card = visiblePids().map(p => {
+      const ks = Object.keys(entries[p] || {}).sort().filter(k => entries[p][k].weight);
+      if (!ks.length) return '';
+      const first = Number(entries[p][ks[0]].weight), last = Number(entries[p][ks[ks.length - 1]].weight), diff = last - first;
+      return `<div>${who(p)}${showWho() ? esc(members[p].name) + ' · ' : ''}지금 <b>${last}kg</b> <span style="color:var(--sub);font-size:12px">(${mdk(ks[ks.length - 1])})</span>` +
+        (ks.length > 1 ? ` · 처음(${mdk(ks[0])})보다 <b>${diff > 0 ? '+' : ''}${diff.toFixed(1)}kg</b>` : '') + `</div>`;
+    }).join('');
+    let html = card ? `<div class="log-card" style="margin-top:10px">⚖️ <b>몸무게</b>${card}</div>` : '';
+    const ML = [['breakfast', '아침'], ['lunch', '점심'], ['dinner', '저녁'], ['snack', '간식']];
+    html += withMonths(days, ({ k, items }) => dayRow(k, items.map(({ p, rec }) => {
+      const tg = togetherOf(rec);
+      let out = '';
+      if (rec.weight) out += `<div>${who(p)}⚖️ <b>${rec.weight}kg</b></div>`;
+      ML.forEach(([m, l]) => {
+        if (rec.meals && rec.meals[m]) out += `<div class="log-line">${who(p)}<span class="ml">${l}</span><span>${tg.includes(m) ? '<span class="tg-tag">💑 같이</span>' : ''}${esc(rec.meals[m])}</span></div>`;
+      });
+      return out;
+    }).join('')));
+    return html;
+  }
+
+  function renderDrinkLog() {
+    const days = logDays(r => drinksOf(r).length);
+    if (!days.length) return emptyMsg('아직 술 기록이 없어요');
+    const weekStart = k => { const d = parseKey(k); d.setDate(d.getDate() - d.getDay()); return keyOf(d); };
+    const groups = {};
+    days.forEach(d => (groups[weekStart(d.k)] = groups[weekStart(d.k)] || []).push(d));
+    const tk = keyOf(today);
+    let html = '';
+    Object.keys(groups).sort().reverse().forEach(ws => {
+      const st = parseKey(ws), en = new Date(st); en.setDate(st.getDate() + 6);
+      const per = {}, cnt = {};
+      groups[ws].forEach(({ items }) => items.forEach(({ p, rec }) => { (per[p] = per[p] || []).push(...drinksOf(rec)); cnt[p] = (cnt[p] || 0) + 1; }));
+      const now = tk >= ws && tk <= keyOf(en);
+      html += `<div class="log-week">🍺 ${mdk(ws)} ~ ${mdk(keyOf(en))}${now ? ' · 이번 주' : ''}
+        <div class="wk-sum">${Object.entries(per).map(([p, list]) => `<span>${who(p)}${showWho() ? esc(members[p].name) + ' ' : ''}${cnt[p]}일 · ${fmtAmount(list)}</span>`).join('')}</div></div>`;
+      html += groups[ws].map(({ k, items }) => dayRow(k, items.map(({ p, rec }) =>
+        `<div>${who(p)}${drinksOf(rec).map(d => `${drinkIcon(d.type)} ${esc(d.type)} ${fmtCups(Number(d.cups))}${unitOf(d)}`).join(' · ')}</div>`).join(''))).join('');
+    });
+    return html;
+  }
+
+  function renderLog() {
+    $('title').textContent = { ex: '운동 기록', food: '식단 · 몸무게', drink: '술 기록' }[tab];
+    $('logView').innerHTML = tab === 'ex' ? renderExLog() : tab === 'food' ? renderFoodLog() : renderDrinkLog();
+  }
+  $('tabs').addEventListener('click', e => {
+    const b = e.target.closest('[data-tab]');
+    if (!b || b.dataset.tab === tab) return;
+    tab = b.dataset.tab;
+    window.scrollTo(0, 0);
+    render();
+  });
+  $('logView').addEventListener('click', e => {
+    const c = e.target.closest('[data-lex]');
+    if (c) { logEx = c.dataset.lex; logLift = ''; render(); return; }
+    const l = e.target.closest('[data-llift]');
+    if (l) { logLift = l.dataset.llift; render(); return; }
+    const g = e.target.closest('[data-go]');
+    if (g) {
+      // 목록에서 날짜를 누르면 달력의 그 날짜로 이동
+      const k = g.dataset.go, d = parseKey(k);
+      selected = k; viewYear = d.getFullYear(); viewMonth = d.getMonth(); tab = 'cal';
+      render();
+      setTimeout(() => $('detail').scrollIntoView({ behavior: 'smooth' }), 50);
+    }
+  });
 
   // ---------- 달력 조작 ----------
   function moveMonth(delta) {

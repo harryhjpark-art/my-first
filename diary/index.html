@@ -96,6 +96,8 @@ label.ck{display:flex;align-items:center;gap:10px;min-height:44px}label.ck input
 /* 이모티콘을 분홍 톤으로. 진한 버튼 위에서는 밝게 */
 .pk,.big b,.hab .nm>b,#hP b{display:inline-block;filter:grayscale(1) contrast(.85) brightness(.74) sepia(1) hue-rotate(298deg) saturate(3.4) brightness(1.1)}.big b,.hab .nm>b,#hP b{display:block}
 [aria-pressed=true]>.pk,.big [aria-pressed=true] b{filter:grayscale(1) brightness(1.5) sepia(1) hue-rotate(290deg) saturate(1.3) brightness(1.15)}#hP .own b{filter:none}
+.st{width:1.25em;height:1.25em;vertical-align:-.25em;display:inline-block}.big .st{width:38px;height:38px;display:block;margin:0 auto 3px}.day .st{width:17px;height:17px;vertical-align:top}
+.big [data-f=love][aria-pressed=true]{background:#ffd0dd;color:var(--ink);box-shadow:inset 0 0 0 3px #e3174f}.big [data-f=fight][aria-pressed=true]{background:#e2d8f7;color:var(--ink);box-shadow:inset 0 0 0 3px #7450b8}.big [data-f=made][aria-pressed=true]{background:#fff0bd;color:var(--ink);box-shadow:inset 0 0 0 3px #e59a00}
 .mi{width:1.25em;height:1.25em;vertical-align:-.25em;display:inline-block}.moods .mi{width:42px;height:42px;display:block;margin:0 auto 2px}.day .mi{width:18px;height:18px;vertical-align:top}
 /* lists */
 ul{list-style:none;margin:0;padding:0}
@@ -116,7 +118,7 @@ dialog form,dialog .stack{display:grid;gap:14px}
 .code{font:30px/1.3 Jua,sans-serif;letter-spacing:.12em;color:var(--hot);background:var(--bg);border-radius:16px;text-align:center;padding:8px;user-select:all;-webkit-user-select:all}
 .gate .code{background:#fff;margin:10px 0}
 .gate{background:var(--sun);border-radius:22px;padding:16px 18px;margin-bottom:16px}
-@media(max-width:374px){nav button{font-size:15px;padding:0}.hb7 button{font-size:13px}.moods{gap:2px}.moods button{letter-spacing:-.07em;white-space:nowrap}}
+@media(max-width:374px){#cal .card>.row.sp:first-child,#cal .card>.row.sp:first-child .row{flex-wrap:nowrap}#ym{font-size:19px;white-space:nowrap}#now{padding:0 12px}#cal .card{padding:14px 10px}.week,.grid{gap:3px}.day .st{width:15px;height:15px}.day .k{font-size:11px;max-width:36px;line-height:16px}.day .mi{width:16px;height:16px}nav button{font-size:15px;padding:0}.hb7 button{font-size:13px}.moods{gap:2px}.moods button{letter-spacing:-.07em;white-space:nowrap}}
 @media(max-width:699px){nav{position:fixed;top:auto;bottom:0;left:0;right:0;padding-bottom:env(safe-area-inset-bottom)}nav button[aria-current=page]{border-radius:14px;margin:4px 0;min-height:44px}main{padding-bottom:calc(96px + env(safe-area-inset-bottom))}html{scroll-padding-top:10px}#bar{bottom:calc(68px + env(safe-area-inset-bottom))}}
 @media(min-width:600px){.notes{grid-template-columns:1fr 1fr}.two{grid-template-columns:1fr 1fr}.day{min-height:92px;font-size:18px}.day .m{height:22px}.day .k{font-size:15px;max-width:64px;max-height:44px;line-height:21px}.hero .wrap{min-height:270px}}
 @media(min-width:940px){.hero .wrap{min-height:350px;justify-content:center}.cal{grid-template-columns:minmax(0,1.25fr) minmax(0,1fr)}.day{min-height:104px}}
@@ -148,7 +150,7 @@ dialog form,dialog .stack{display:grid;gap:14px}
  <div class="cols cal">
  <div class="card"><div class="row sp"><button class="ic" id="prev" aria-label="이전 달">◀</button><div class="row"><h2 id="ym"></h2><button class="btn l" id="now">오늘</button></div><button class="ic" id="nextm" aria-label="다음 달">▶</button></div>
   <div class="week" aria-hidden="true"><span>일</span><span>월</span><span>화</span><span>수</span><span>목</span><span>금</span><span>토</span></div><div class="grid" id="grid"></div>
-  <div class="key"><span><i></i>데이트한 날</span><span id="keyLove"><span class="pk">❤️</span> 사랑</span><span><span class="pk">😤</span> 다툼</span><span><span class="pk">🤝</span> 화해</span><span><span class="pk">⭐</span> 기념일</span></div></div>
+  <div class="key"><span><i></i>데이트한 날</span><span id="keyLove"><span data-st="love"></span> 사랑</span><span><span data-st="fight"></span> 다툼</span><span><span data-st="made"></span> 화해</span><span><span class="pk">⭐</span> 기념일</span></div></div>
  <div class="card stack" id="panel">
   <div class="row sp"><h2 id="dTitle"></h2><span class="sub" id="saved" role="status"></span></div>
   <div class="evs" id="evs"></div>
@@ -222,6 +224,11 @@ const fc=f=>Object.hasOwn(CH,f)?`<svg class="fc" viewBox="0 0 100 100" role="img
 const ln=(d,w=5)=>`<path d="${d}" fill="none" stroke="#4a1430" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`,ht=(x,y)=>`<path d="M${x} ${y+11}c-16-10-14-22-6-22 3 0 5 2 6 5 1-3 3-5 6-5 8 0 10 12-6 22z" fill="#d42767"/>`,dot=(y=48,q=6)=>`<circle cx="32" cy="${y}" r="${q}" fill="#4a1430"/><circle cx="68" cy="${y}" r="${q}" fill="#4a1430"/>`;
 const MF={love:['#ffa3c2',ht(31,45)+ht(69,45)+ln('M37 66q13 13 26 0')],happy:['#ffb0cb',ln('M24 50q8-11 16 0M60 50q8-11 16 0M37 64q13 13 26 0')],fun:['#ff97ba',ln('M24 40l13 8-13 8M76 40l-13 8 13 8')+'<path d="M34 64h32q-2 19-16 19T34 64z" fill="#4a1430"/><path d="M41 77q9-6 18 0-4 6-9 6t-9-6z" fill="#ff5c8f"/>'],calm:['#ffc4d8',ln('M24 47q8 9 16 0M60 47q8 9 16 0M42 67q8 6 16 0')],miss:['#ffb0cb',dot(50,11)+'<circle cx="36" cy="46" r="4" fill="#fff"/><circle cx="72" cy="46" r="4" fill="#fff"/><circle cx="29" cy="55" r="2.5" fill="#fff"/><circle cx="65" cy="55" r="2.5" fill="#fff"/>'+ln('M42 75q8-8 16 0M22 33l12-5M78 33l-12-5')],soso:['#ffcfdf',dot()+ln('M38 69h24')],tired:['#f3bdd3',ln('M24 50h16M60 50h16')+'<ellipse cx="50" cy="71" rx="7" ry="8" fill="#4a1430"/>'+ln('M72 10h16L72 27h16',5)],sad:['#f7a8c6',dot(50)+ln('M39 74q11-11 22 0M22 38l13-5M78 38l-13-5')+'<path d="M70 60q11 15 0 18-11-3 0-18z" fill="#fff" stroke="#e77fa6" stroke-width="2"/>'],angry:['#f0507f',dot(53)+ln('M20 36l18 9M80 36l-18 9M38 74q12-10 24 0',6)],sick:['#f6c9da',ln('M25 42l12 12M37 42L25 54M63 42l12 12M75 42L63 54')+'<path d="M28 63q22-8 44 0v14q-22 16-44 0z" fill="#fff" stroke="#e77fa6" stroke-width="3"/><path d="M36 72h28" stroke="#ffc4d6" stroke-width="3"/>']};
 const mi=k=>Object.hasOwn(MF,k)?`<svg class="mi" viewBox="0 0 100 100" aria-hidden="true"><path d="M50 7C80 7 95 28 95 55S78 95 50 95 5 82 5 55 20 7 50 7z" fill="${MF[k][0]}"/><path d="M22 27q9-11 20-12" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" opacity=".6"/><ellipse cx="17" cy="63" rx="8" ry="5" fill="#f0507f" opacity=".45"/><ellipse cx="83" cy="63" rx="8" ry="5" fill="#f0507f" opacity=".45"/>${MF[k][1]}</svg>`:'',pk=e=>`<span class="pk">${esc(e)}</span>`;
+/* 사랑·다툼·화해는 색과 모양으로 구분한다: 빨간 하트, 보라 먹구름, 노란 해 */
+const ST={love:'<path d="M50 92C4 62 6 14 32 14c10 0 16 7 18 15 2-8 8-15 18-15 26 0 28 48-18 78z" fill="#e3174f"/><path d="M21 40q0-11 10-13" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round" opacity=".8"/>',
+fight:'<path d="M26 74a20 20 0 0 1-3-40A27 27 0 0 1 74 28a23 23 0 0 1 2 46z" fill="#7450b8"/><path d="M30 41l14 8M70 41l-14 8" stroke="#fff" stroke-width="6" stroke-linecap="round"/><path d="M40 63q10-8 20 0" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round"/><path d="M52 70L38 86h11l-4 13 17-18H51l7-11z" fill="#ffc21a"/>',
+made:'<g stroke="#f09a00" stroke-width="9" stroke-linecap="round"><path d="M50 7v6M50 87v6M7 50h6M87 50h6M20 20l4 4M76 76l4 4M80 20l-4 4M24 76l-4 4"/></g><circle cx="50" cy="50" r="29" fill="#ffc928"/><path d="M34 46q5-7 10 0M56 46q5-7 10 0M38 58q12 12 24 0" fill="none" stroke="#6b3a00" stroke-width="5" stroke-linecap="round"/>'};
+const st=k=>`<svg class="st" viewBox="0 0 100 100" aria-hidden="true">${ST[k]}</svg>`;
 const FACES=[...Object.keys(CH),'🐰','🐻','🐱','🐶','🦊','🐼','🐥','🐹','🦁','🐸','🐷','🦄'];
 const FIX={'01-01':'새해 첫날','02-14':'밸런타인데이','03-01':'삼일절','03-14':'화이트데이','05-05':'어린이날','05-08':'어버이날','06-06':'현충일','08-15':'광복절','10-03':'개천절','10-09':'한글날','11-11':'빼빼로데이','12-25':'크리스마스'};
 const Q=['오늘 상대에게 가장 고마웠던 순간은?','첫인상은 어땠어요?','우리가 처음 만난 날, 가장 기억나는 장면은?','요즘 나를 가장 웃게 하는 상대의 습관은?','함께 꼭 다시 가고 싶은 곳은?','상대에게 듣고 싶은 말 한마디는?','내가 사랑받는다고 느끼는 순간은?','힘든 날, 어떻게 해주면 좋아요?','상대의 목소리가 가장 좋을 때는?','같이 배워보고 싶은 것은?','1년 뒤 우리는 어떤 모습일까요?','상대를 색깔로 표현한다면?','우리 노래를 하나 고른다면?','하루를 통째로 함께 쓴다면 뭘 할까요?','상대가 해준 음식이나 골라준 메뉴 중 최고는?','싸웠을 때 먼저 듣고 싶은 말은?','상대에게 배운 점은?','함께 살면 꼭 지키고 싶은 규칙은?','몰래 감동받았던 일은?','상대의 옷차림 중 가장 좋아하는 것은?','요즘 내 가장 큰 고민은?','우리만 아는 농담은?','다음 데이트에서 하고 싶은 것은?','상대와 닮아가는 점은?','받았던 선물 중 가장 기억에 남는 것은?','혼자만의 시간이 필요할 때 어떻게 알려줄까요?','어릴 때의 상대를 만난다면 해주고 싶은 말은?','상대가 가장 멋져 보였던 순간은?','같이 보고 싶은 영화나 드라마는?','오늘 하루를 세 단어로 말하면?','우리 여행에서 최고의 순간은?','상대의 가족이나 친구에게 고마웠던 일은?','요즘 상대가 애쓰고 있다고 느끼는 점은?','비 오는 날 같이 하고 싶은 것은?','내가 더 잘해주고 싶은 부분은?','우리 사이에서 절대 변하지 않았으면 하는 것은?'];
@@ -290,12 +297,12 @@ function gate(m,l){$('gate').hidden=!ready||!!(m&&l);if($('gate').hidden)return;
 const url=()=>location.href.split('#')[0]+'#join='+code;
 async function share(){const t=`우리 커플 일기장이야 💕 링크를 열거나 코드 ${code} 를 넣어줘`;try{if(navigator.share)return await navigator.share({title:'커플 일기장',text:t,url:url()});await navigator.clipboard.writeText(t+'\n'+url());bar('초대 링크를 복사했어요.','확인',()=>bar())}catch(e){if(e.name!=='AbortError')bar('코드를 길게 눌러 복사해 주세요.','확인',()=>bar())}}
 const act=k=>k==='share'?share():k==='link'?openLink():k==='new'&&openJoin();
-function marks(d){const A=allActs();return[...(d.love&&!hideLove?['❤️']:[]),...(d.fight?['😤']:[]),...(d.fight&&d.made?['🤝']:[]),...on(d.acts).map(k=>A[k]?.[0]||'✨')]}
+function marks(d){const A=allActs();return[...(d.love&&!hideLove?[st('love')]:[]),...(d.fight?[st('fight')]:[]),...(d.fight&&d.made?[st('made')]:[]),...on(d.acts).map(k=>pk(A[k]?.[0]||'✨'))]}
 function drawCal(m,l){const[y,mo]=ym.split('-').map(Number),first=new Date(y,mo-1,1).getDay(),n=new Date(y,mo,0).getDate(),t=today();let h='<span></span>'.repeat(first);
  $('ym').textContent=`${y}년 ${mo}월`;$('keyLove').hidden=hideLove;
  for(let i=1;i<=n;i++){const s=ym+'-'+p2(i),d=get('days/'+s)||{},w=(first+i-1)%7,ev=events(s),k=marks(d),max=k.length>4?3:4,mo1=mi(diary(m?.id,s).mood),mo2=mi(diary(l?.id,s).mood);
   const lab=[nice(s),...ev,d.date?(s>t?'데이트 예정':'데이트'):'',d.love&&!hideLove?'사랑':'',d.fight?'다툼':'',...on(d.acts).map(x=>allActs()[x]?.[1])].filter(Boolean).join(', ');
-  h+=`<button class="day${d.date?' date':''}${s===t?' today':''}${s===sel?' sel':''}${w===0?' sun':w===6?' sat':''}" data-f="${s}" aria-label="${esc(lab)}"${s===sel?' aria-current="date"':''}><span class="n">${i}</span>${ev.length?'<span class="ev pk">⭐</span>':''}<span class="m">${mo1}${mo2}</span><span class="k">${k.length?pk(k.slice(0,max).join('')):''}${k.length>max?'+'+(k.length-max):''}</span></button>`}
+  h+=`<button class="day${d.date?' date':''}${s===t?' today':''}${s===sel?' sel':''}${w===0?' sun':w===6?' sat':''}" data-f="${s}" aria-label="${esc(lab)}"${s===sel?' aria-current="date"':''}><span class="n">${i}</span>${ev.length?'<span class="ev pk">⭐</span>':''}<span class="m">${mo1}${mo2}</span><span class="k">${k.slice(0,max).join('')}${k.length>max?'+'+(k.length-max):''}</span></button>`}
  put('grid',h)}
 /* 한 달 전과 작년(재작년…) 같은 날 중 기록이 있는 날만 보여준다 */
 function drawAgo(){const t=today(),[y,mo,d]=t.split('-').map(Number),o=[];
@@ -307,7 +314,7 @@ const mapLink=v=>{const q=(v||'').trim();$('map').hidden=!q;$('map').href='https
 function drawDay(m,l){const t=today(),fut=sel>t,d=get('days/'+sel)||{},A=allActs(),my=diary(m?.id,sel),hs=diary(l?.id,sel);
  $('panel').inert=!m;$('panel').style.opacity=m?1:.55;
  $('dTitle').textContent=nice(sel);const ev=[...events(sel),...(FIX[sel.slice(5)]?[FIX[sel.slice(5)]]:[]),...(fut?[dd(sel)]:[])];$('evs').hidden=!ev.length;put('evs',ev.map(x=>`<span>${esc(x)}</span>`).join(''));
- put('big',btn('date',d.date,`<b>💑</b>${fut?'데이트 예정':'데이트'}`)+(fut?'':(hideLove?'':btn('love',d.love,'<b>❤️</b>사랑'))+btn('fight',d.fight,'<b>😤</b>싸웠어')+(d.fight?btn('made',d.made,'<b>🤝</b>화해했어'):'')));
+ put('big',btn('date',d.date,`<b>💑</b>${fut?'데이트 예정':'데이트'}`)+(fut?'':(hideLove?'':btn('love',d.love,st('love')+'사랑'))+btn('fight',d.fight,st('fight')+'싸웠어')+(d.fight?btn('made',d.made,st('made')+'화해했어'):'')));
  $('actH').textContent=fut?'같이 할 것':'같이 한 것';
  put('acts',Object.entries(A).map(([k,v])=>btn(k,d.acts?.[k],pk(v[0])+' '+esc(v[1]))).join('')+`<button type="button" class="chip" data-f="+" aria-expanded="${adding}">＋ 직접 추가</button>`);$('actForm').hidden=!adding;
  val('place',d.place);mapLink($('place').value);$('past').hidden=fut;if(fut)return;
@@ -445,6 +452,7 @@ async function start(){render();let p;try{p=JSON.parse(ls.get('coupleDiary.profi
 let tx,ty;$('grid').addEventListener('touchstart',e=>{tx=e.touches[0].clientX;ty=e.touches[0].clientY},{passive:true});$('grid').addEventListener('touchend',e=>{const x=e.changedTouches[0].clientX-tx,y=e.changedTouches[0].clientY-ty;if(Math.abs(x)>60&&Math.abs(x)>Math.abs(y)*1.5)move(x<0?1:-1)},{passive:true});
 addEventListener('visibilitychange',()=>{if(document.hidden)flush();else if(today()!==lastDay){if(sel===lastDay){lastDay=today();pick(lastDay)}lastDay=today();soon()}});
 addEventListener('resize',soon);
+document.querySelectorAll('[data-st]').forEach(e=>e.innerHTML=st(e.dataset.st));
 addEventListener('pagehide',flush);
 start();
 if('serviceWorker'in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});

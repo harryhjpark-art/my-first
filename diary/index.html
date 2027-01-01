@@ -113,6 +113,12 @@ li.done .t{text-decoration:line-through;color:var(--sub)}
 dialog{border:0;border-radius:28px;padding:22px;width:min(440px,calc(100vw - 32px));max-height:88vh;color:var(--ink);background:#fff;overflow:auto}
 dialog::backdrop{background:#4a143099}
 dialog form,dialog .stack{display:grid;gap:14px}
+html.locked body>:not(#lock){visibility:hidden}
+#lock{width:100vw;max-width:none;height:100vh;height:100dvh;max-height:none;border-radius:0;margin:0;padding:calc(20px + env(safe-area-inset-top)) 24px calc(16px + env(safe-area-inset-bottom));background:linear-gradient(#ffa6c3,#ffe1e6);text-align:center}
+#lock::backdrop{background:#ffb3cb}#lock[open]{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px}
+#kF{display:flex;justify-content:center}#kF .fc{width:min(92px,12vh);height:min(92px,12vh)}#kT{outline:0}#kD{display:flex;gap:18px;justify-content:center;padding:8px}#kD i{width:18px;height:18px;border-radius:50%;background:#fff;box-shadow:inset 0 0 0 2px var(--hot)}#kD i.on{background:var(--hot)}
+#kK{display:grid;grid-template-columns:repeat(3,76px);gap:10px 18px}#kK button{height:min(68px,9.5vh);min-height:44px;border-radius:26px;background:#fff;font:28px Jua,sans-serif}#kK button:active{background:var(--mid)}#kK .t{background:none;font-size:16px}
+#kM{min-height:1.6em;font-size:15px}
 #view{padding:10px;width:min(900px,calc(100vw - 24px))}#view img{width:100%;max-height:72vh;object-fit:contain;border-radius:18px;display:block;margin-bottom:10px}
 #bar{position:fixed;left:16px;right:16px;bottom:16px;max-width:480px;margin:auto;background:var(--ink);color:#fff;border-radius:20px;padding:8px 8px 8px 18px;z-index:9;display:flex;gap:8px;align-items:center;justify-content:space-between;min-height:52px}
 .code{font:30px/1.3 Jua,sans-serif;letter-spacing:.12em;color:var(--hot);background:var(--bg);border-radius:16px;text-align:center;padding:8px;user-select:all;-webkit-user-select:all}
@@ -189,8 +195,9 @@ dialog form,dialog .stack{display:grid;gap:14px}
  <div class="card stack"><h2>일기 찾기</h2><input id="search" type="search" placeholder="단어나 장소로 찾기" aria-label="일기 검색"><ul id="found"></ul></div>
 </section>
 </main>
+<dialog id="lock" aria-labelledby="kT"><div id="kF" aria-hidden="true"></div><h2 id="kT" tabindex="-1" autofocus></h2><p id="kM" role="status"></p><div id="kD" aria-hidden="true"><i></i><i></i><i></i><i></i></div><div id="kK"></div><button type="button" class="x" id="kX"></button></dialog>
 <dialog id="join" aria-labelledby="jT"><form id="jForm"><h2 id="jT">일기장 시작하기</h2><div id="inv"></div><label>내 애칭<input id="jN" maxlength="12" required placeholder="상대가 부르는 이름"></label><div class="stack" style="gap:10px"><span id="jEl">내 캐릭터</span><div id="jP" aria-hidden="true"></div><div id="jE" role="group" aria-labelledby="jEl"></div></div><label>내 생일 (선택)<input id="jB" type="date"></label><label>우리가 사귄 날<input id="jS" type="date"></label>
-<div class="stack" id="more"><label class="ck"><input type="checkbox" id="hide">이 기기에서 하트 숨기기</label><div id="mine"></div><div id="cut"></div></div>
+<div class="stack" id="more"><label class="ck"><input type="checkbox" id="hide">이 기기에서 하트 숨기기</label><div class="stack" style="gap:8px"><h3>비밀번호 잠금</h3><p class="sub" id="pinS"></p><div class="row"><button type="button" class="btn l" id="pinB"></button></div></div><div id="mine"></div><div id="cut"></div></div>
 <div class="row"><button class="btn" id="jGo">시작하기</button><button type="button" class="btn l" id="jX">닫기</button></div></form></dialog>
 <dialog id="link" aria-labelledby="lT"><form id="lForm"><h2 id="lT">상대 코드로 연결하기</h2><p id="lP">상대가 보내준 코드를 넣어주세요. 지금까지 내가 쓴 기록도 함께 옮겨져요.</p><input id="lC" maxlength="14" placeholder="코드 10자리" aria-label="커플 코드" autocapitalize="characters" autocomplete="off" spellcheck="false"><div class="stack" id="lM"></div><p class="sub" id="lE" role="alert"></p><div class="row"><button class="btn" id="lGo">찾기</button><button type="button" class="btn l" id="lX">닫기</button></div></form></dialog>
 <dialog id="hD" aria-labelledby="hDT"><div class="stack" id="hS1"><div><h2 id="hDT">새로운 습관 만들기</h2><p class="sub">작은 습관부터 가볍게 시작해 보세요!</p></div><div id="hP"></div><button class="btn l" data-close>닫기</button></div>
@@ -414,7 +421,7 @@ function openJoin(){const m=mine();if($('join').open)return;$('jT').textContent=
  const l=love(),ca=list('acts').filter(a=>a.n);put('mine',ca.length?'<h3>직접 만든 활동</h3><ul>'+ca.map(a=>`<li><div>${esc((a.e||'✨')+' '+a.n)}</div><button type="button" class="x" data-x="acts/${a.id}">삭제</button></li>`).join('')+'</ul>':'');
  put('inv',m?`<h3>우리 코드</h3><div class="code">${esc(code)}</div><p class="sub">이 코드를 아는 사람은 일기를 볼 수 있어요. 둘만 알고 있어요. 휴대폰을 바꾸면 이 코드로 다시 들어오세요.</p><div class="row"><button type="button" class="btn l" data-f="share">보내기</button><button type="button" class="btn l" data-f="link"${l?' hidden':''}>상대 코드 입력</button></div>`:'');
  put('cut',m?'<button type="button" class="x" id="cutB">이 휴대폰에서 연결 끊기</button>':'');if(m)$('cutB').onclick=e=>{const b=e.currentTarget;if(!b.dataset.s){b.dataset.s=1;b.textContent='정말 끊을까요? 기록은 남고 코드로 다시 들어올 수 있어요';return}ls.set('coupleDiary.profile','');location.hash='';location.reload()};$('cut')._h='';
- faces();$('join').showModal()}
+ pinUI();faces();$('join').showModal()}
 form('jForm',async()=>{const n=$('jN').value.trim();if(!n)return;const m=mine(),d={nick:n,face,birth:$('jB').value},s=$('jS').value;hideLove=$('hide').checked;ls.set('coupleDiary.hideLove',hideLove?'1':'0');
  if(m){save('members/'+me,d);if(s!==(since()||''))save('couple/main',{since:s});$('join').close();return soon()}
  $('jGo').disabled=true;$('jGo').textContent='만드는 중';try{const{fs}=await load(),c=rnd(10,ALPHA),p=rnd(10,ALPHA.toLowerCase());await limit(fs.setDoc(rootRef(c),{app:'diary',since:s,createdAt:Date.now(),members:{[p]:{...d,joined:Date.now()}}}));enter(c,p);$('join').close()}catch(e){bar(why(e),'닫기',()=>bar());$('join').close()}$('jGo').disabled=false});
@@ -450,11 +457,35 @@ async function start(){render();let p;try{p=JSON.parse(ls.get('coupleDiary.profi
  try{await load();enter(p.code,p.pid);if(j&&j.toUpperCase()!==p.code)openLink(j.toUpperCase())}catch(e){clearTimeout(slow);bar(why(e),'다시 시도',()=>location.reload())}
  const iv=setInterval(()=>{if(ready){clearTimeout(slow);clearInterval(iv);if($('barT').textContent.startsWith('연결이 늦'))bar()}},500)}
 let tx,ty;$('grid').addEventListener('touchstart',e=>{tx=e.touches[0].clientX;ty=e.touches[0].clientY},{passive:true});$('grid').addEventListener('touchend',e=>{const x=e.changedTouches[0].clientX-tx,y=e.changedTouches[0].clientY-ty;if(Math.abs(x)>60&&Math.abs(x)>Math.abs(y)*1.5)move(x<0?1:-1)},{passive:true});
-addEventListener('visibilitychange',()=>{if(document.hidden)flush();else if(today()!==lastDay){if(sel===lastDay){lastDay=today();pick(lastDay)}lastDay=today();soon()}});
+addEventListener('visibilitychange',()=>{if(document.hidden){flush();cover()}else uncover();if(!document.hidden&&today()!==lastDay){if(sel===lastDay){lastDay=today();pick(lastDay)}lastDay=today();soon()}});
 addEventListener('resize',soon);
 document.querySelectorAll('[data-st]').forEach(e=>e.innerHTML=st(e.dataset.st));
 addEventListener('pagehide',flush);
-start();
+/* 비밀번호 잠금: 이 기기에만 저장하는 화면 잠금. 풀기 전에는 기록을 불러오지 않는다 */
+const PK='coupleDiary.pin',TK='coupleDiary.pinTry',hasPin=()=>!!ls.get(PK),hex=b=>[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('');
+const digest=async(pin,salt)=>{const e=new TextEncoder(),k=await crypto.subtle.importKey('raw',e.encode(pin),'PBKDF2',false,['deriveBits']);return hex(await crypto.subtle.deriveBits({name:'PBKDF2',hash:'SHA-256',salt:e.encode(salt),iterations:150000},k,256))};
+const pinOK=async v=>{const[a,h]=ls.get(PK).split(':');return await digest(v,a)===h},tries=()=>{try{return JSON.parse(ls.get(TK))||{n:0,t:0}}catch{return{n:0,t:0}}};
+let km=null,kv='',k1='',started=false,hidAt=0,kBusy=false,kT;
+const KT={unlock:'비밀번호를 눌러주세요',new:'새 비밀번호 4자리',again:'한 번 더 눌러주세요',off:'지금 비밀번호를 눌러주세요'};
+function kShow(m,msg=''){km=m;kv='';kBusy=false;$('kT').textContent=KT[m];$('kM').textContent=msg;$('kX').textContent=m==='unlock'?'비밀번호를 잊었어요':'취소';delete $('kX').dataset.s;dots();document.documentElement.classList.toggle('locked',m==='unlock');if(!$('lock').open)$('lock').showModal();kWait()}
+const dots=()=>{[...$('kD').children].forEach((e,i)=>e.className=i<kv.length?'on':'')};
+function kDone(){km=null;document.documentElement.classList.remove('locked');$('lock').close()}
+function kWait(){clearTimeout(kT);const w=Math.ceil((tries().t-Date.now())/1000);if(km!=='unlock'&&km!=='off')return false;if(w>0){$('kM').textContent=`${w}초 뒤에 다시 눌러주세요`;kT=setTimeout(()=>{if(!kWait()&&km)$('kM').textContent=''},500);return true}return false}
+async function key(k){if(!km||kBusy)return;if(k==='del'){kv=kv.slice(0,-1);return dots()}if(kWait()||kv.length>3)return;kv+=k;dots();$('kM').textContent='';if(kv.length<4)return;kBusy=true;const v=kv,m=km;
+ if(m==='new'){k1=v;return kShow('again')}
+ if(m==='again'){if(v!==k1)return kShow('new','두 번호가 달라요. 처음부터 다시 정해주세요');const a=rnd(16,ALPHA);ls.set(PK,a+':'+await digest(v,a));ls.set(TK,'');const ok=hasPin();kDone();pinUI();return bar(ok?'비밀번호를 걸었어요.':'이 브라우저에는 비밀번호를 저장할 수 없어요.','확인',()=>bar())}
+ if(await pinOK(v)){ls.set(TK,'');if(m==='off'){ls.set(PK,'');kDone();pinUI();return}kDone();if(!started){started=true;start()}return}
+ const n=tries().n+1;ls.set(TK,JSON.stringify({n,t:n%5===0?Date.now()+30000:0}));kShow(m,'비밀번호가 달라요')}
+put('kF',fc('pbunny')+fc('quokka'));put('kK',[1,2,3,4,5,6,7,8,9].map(n=>`<button type="button" data-f="${n}">${n}</button>`).join('')+'<span></span><button type="button" data-f="0">0</button><button type="button" class="t" data-f="del">지우기</button>');
+click('kK',key);$('lock').addEventListener('keydown',e=>{if(/^\d$/.test(e.key))key(e.key);else if(e.key==='Backspace')key('del')});
+$('lock').addEventListener('cancel',e=>{e.preventDefault();if(km!=='unlock')kDone()});$('lock').addEventListener('close',()=>{if(km==='unlock')$('lock').showModal()});
+$('kX').onclick=()=>{if(km!=='unlock')return kDone();if(!$('kX').dataset.s){$('kX').dataset.s=1;$('kX').textContent='이 휴대폰 연결 끊고 다시 들어가기';$('kM').textContent='우리 코드 10자리가 꼭 있어야 일기를 다시 볼 수 있어요. 모르면 상대 앱의 설정에서 확인하세요.';return}for(const k of[PK,TK,'coupleDiary.profile'])ls.set(k,'');location.reload()};
+function pinUI(){const h=hasPin();$('pinS').textContent=h?'앱을 열 때마다 비밀번호를 물어봐요.':'앱을 열 때 숫자 4자리를 물어봐요. 잊었을 때를 위해 위의 우리 코드를 먼저 적어두세요.';$('pinB').textContent=h?'비밀번호 끄기':'비밀번호 걸기'}
+$('pinB').onclick=()=>kShow(hasPin()?'off':'new');
+/* 앱을 벗어나면 바로 가리고, 30초 안에 돌아오면 그냥 열어준다 */
+function cover(){if(!hasPin()||km==='unlock')return;hidAt=Date.now();kShow('unlock')}
+function uncover(){if(km==='unlock'&&started&&hidAt&&Date.now()-hidAt<30000)kDone();hidAt=0}
+if(hasPin())kShow('unlock');else{started=true;start()}
 if('serviceWorker'in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 }
 </script></body></html>

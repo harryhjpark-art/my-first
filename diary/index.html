@@ -77,6 +77,9 @@ label.ck{display:flex;align-items:center;gap:10px;min-height:44px}label.ck input
 .his{background:var(--bg);border-radius:18px;padding:14px;white-space:pre-wrap}
 .pics{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:8px}
 .pics button{aspect-ratio:1;border-radius:16px;overflow:hidden;background:var(--soft);padding:0}.pics img{width:100%;height:100%;object-fit:cover;display:block}
+.past{display:grid;gap:10px;margin-bottom:16px}.past button{display:flex;gap:12px;align-items:center;text-align:left;background:var(--sun);border-radius:20px;padding:10px 16px;min-height:56px;width:100%}.past img{width:48px;height:48px;border-radius:12px;object-fit:cover;flex:none}.past b{display:block;font-weight:400}.past span{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.re{display:flex;gap:8px;align-items:center}.re .chip{font-size:20px;min-width:52px;padding:0 10px}.map{display:inline-flex;align-items:center;justify-self:start;text-decoration:none}
+.won{font:30px/1.3 Jua,sans-serif;text-align:center;background:var(--bg);border-radius:20px;padding:24px 12px}
 /* lists */
 ul{list-style:none;margin:0;padding:0}
 li{display:flex;align-items:center;gap:10px;padding:8px 0}li+li{border-top:1px solid var(--soft)}li>div{flex:1}
@@ -96,6 +99,7 @@ dialog form,dialog .stack{display:grid;gap:14px}
 .code{font:30px/1.3 Jua,sans-serif;letter-spacing:.12em;color:var(--hot);background:var(--bg);border-radius:16px;text-align:center;padding:8px;user-select:all;-webkit-user-select:all}
 .gate .code{background:#fff;margin:10px 0}
 .gate{background:var(--sun);border-radius:22px;padding:16px 18px;margin-bottom:16px}
+@media(max-width:374px){.moods{gap:2px}.moods button{letter-spacing:-.07em;white-space:nowrap}}
 @media(max-width:699px){nav{position:fixed;top:auto;bottom:0;left:0;right:0;padding-bottom:env(safe-area-inset-bottom)}nav button[aria-current=page]{border-radius:14px;margin:4px 0;min-height:44px}main{padding-bottom:calc(96px + env(safe-area-inset-bottom))}html{scroll-padding-top:10px}#bar{bottom:calc(68px + env(safe-area-inset-bottom))}}
 @media(min-width:600px){.notes{grid-template-columns:1fr 1fr}.two{grid-template-columns:1fr 1fr}.day{min-height:92px;font-size:18px}.day .m{height:22px}.day .k{font-size:15px;max-width:64px;max-height:44px;line-height:21px}.hero .wrap{min-height:270px}}
 @media(min-width:940px){.hero .wrap{min-height:350px;justify-content:center}.cal{grid-template-columns:minmax(0,1.25fr) minmax(0,1fr)}.day{min-height:104px}}
@@ -122,6 +126,7 @@ dialog form,dialog .stack{display:grid;gap:14px}
 <div class="gate" id="gate" hidden></div>
 <section id="cal">
  <div class="notes" id="notes" hidden><div class="note"><span class="sub" id="hisN"></span><p id="hisNote"></p></div><label class="note me"><span class="sub" id="myN"></span><input id="myNote" maxlength="80" placeholder="오늘 하고 싶은 한마디"></label></div>
+ <div class="past" id="ago" hidden></div>
  <div class="cols cal">
  <div class="card"><div class="row sp"><button class="ic" id="prev" aria-label="이전 달">◀</button><div class="row"><h2 id="ym"></h2><button class="btn l" id="now">오늘</button></div><button class="ic" id="nextm" aria-label="다음 달">▶</button></div>
   <div class="week" aria-hidden="true"><span>일</span><span>월</span><span>화</span><span>수</span><span>목</span><span>금</span><span>토</span></div><div class="grid" id="grid"></div>
@@ -130,13 +135,15 @@ dialog form,dialog .stack{display:grid;gap:14px}
   <div class="row sp"><h2 id="dTitle"></h2><span class="sub" id="saved" role="status"></span></div>
   <div class="evs" id="evs"></div>
   <div class="big" id="big"></div>
-  <div class="stack" style="gap:8px"><h3 id="actH">같이 한 것</h3><div class="chips" id="acts"></div>
+  <div class="stack" style="gap:8px"><div class="row sp"><h3 id="actH">같이 한 것</h3><button type="button" class="btn l" id="draw">데이트 뽑기 🎲</button></div><div class="chips" id="acts"></div>
    <form class="row" id="actForm" hidden style="flex-wrap:nowrap"><input id="actE" maxlength="4" placeholder="🎳" aria-label="이모티콘" style="width:64px;flex:none"><input id="actN" maxlength="12" placeholder="활동 이름" aria-label="활동 이름"><button class="btn" style="flex:none">추가</button></form></div>
   <input id="place" maxlength="80" placeholder="어디서, 무엇을? (예: 성수동 파스타집)" aria-label="장소와 메모">
+  <a class="btn l map" id="map" target="_blank" rel="noopener" hidden>맛집 앱에서 보기</a>
   <div class="stack" id="past">
    <div class="stack" style="gap:8px"><h3>나의 기분</h3><div class="moods" id="moods"></div></div>
    <label class="j">내가 느낀 점<textarea id="text" maxlength="5000" placeholder="오늘 어땠어요?"></textarea></label>
-   <div class="stack" style="gap:8px"><h3 id="hisH"></h3><div class="his" id="his"></div></div>
+   <p class="sub" id="gotRe" hidden></p>
+   <div class="stack" style="gap:8px"><h3 id="hisH"></h3><div class="his" id="his"></div><div class="re" id="re" role="group" aria-label="상대 일기에 반응하기" hidden></div></div>
    <div class="stack" style="gap:8px"><h3>오늘의 질문</h3><p id="ques"></p><input id="answer" maxlength="300" placeholder="내 대답" aria-label="오늘의 질문 내 대답"><div class="his" id="hisA"></div></div>
    <div class="stack" id="photoBox" style="gap:8px"><div class="row sp"><h3>사진</h3><button class="btn l" id="addPic">사진 추가</button></div><input type="file" id="file" accept="image/*" multiple hidden><div class="pics" id="pics"></div></div>
   </div>
@@ -162,6 +169,7 @@ dialog form,dialog .stack{display:grid;gap:14px}
 <div class="stack" id="more"><label class="ck"><input type="checkbox" id="hide">이 기기에서 하트 숨기기</label><div id="mine"></div><div id="cut"></div></div>
 <div class="row"><button class="btn" id="jGo">시작하기</button><button type="button" class="btn l" id="jX">닫기</button></div></form></dialog>
 <dialog id="link" aria-labelledby="lT"><form id="lForm"><h2 id="lT">상대 코드로 연결하기</h2><p id="lP">상대가 보내준 코드를 넣어주세요. 지금까지 내가 쓴 기록도 함께 옮겨져요.</p><input id="lC" maxlength="14" placeholder="코드 10자리" aria-label="커플 코드" autocapitalize="characters" autocomplete="off" spellcheck="false"><div class="stack" id="lM"></div><p class="sub" id="lE" role="alert"></p><div class="row"><button class="btn" id="lGo">찾기</button><button type="button" class="btn l" id="lX">닫기</button></div></form></dialog>
+<dialog id="dice" aria-labelledby="diT"><div class="stack"><h2 id="diT">오늘은 이거 어때요?</h2><div class="won" id="won" role="status"></div><div class="row"><button class="btn" id="diOk">달력에 넣기</button><button class="btn l" id="diRe">다시 뽑기</button><button class="btn l" id="diX">닫기</button></div></div></dialog>
 <dialog id="view" aria-label="사진 보기"><img id="vI" alt="우리 사진"><div class="row sp"><button class="btn l" id="vX">닫기</button><button class="x" id="vD">사진 삭제</button></div></dialog>
 <div id="bar" role="alert" hidden><span id="barT"></span><button class="btn" id="barB"></button></div>
 <script src="firebase-config.js"></script>
@@ -232,7 +240,7 @@ function render(){
  if(ready){$('names').textContent=m?`${m.face} ${m.nick} ♥ ${l?l.face+' '+l.nick:'?'}`:'콩쥬와 콩순이의';
   const n=a?diff(a,t)+1:0;$('count').textContent=a?(n>0?n.toLocaleString()+'일째':'D-'+(1-n)):m?'첫날은?':'커플 일기장';
   const u=upcoming().find(x=>x.d>=t);$('next').textContent=u?`${u.n} ${dd(u.d)}`:m?'설정에서 사귄 날을 정해주세요':'오늘부터 하나씩 적어봐요'}
- gate(m,l);$('notes').hidden=!m;
+ gate(m,l);$('notes').hidden=!m;drawAgo();
  if(m){$('hisN').textContent=l?`${l.face} ${l.nick}의 한마디`:'상대의 한마디';$('hisNote').textContent=l?.note||(l?'아직 한마디가 없어요':'연결되면 여기에 보여요');$('myN').textContent=`${m.face} 나의 한마디`;val('myNote',m.note)}
  if(tab==='cal'){drawCal(m,l);drawDay(m,l)}else if(tab==='wish')drawWish();else if(tab==='dday')drawDday();else if(tab==='bucket')drawBucket();else drawMemory();
 }
@@ -249,15 +257,23 @@ function drawCal(m,l){const[y,mo]=ym.split('-').map(Number),first=new Date(y,mo-
   const lab=[nice(s),...ev,d.date?(s>t?'데이트 예정':'데이트'):'',d.love&&!hideLove?'사랑':'',d.fight?'다툼':'',...on(d.acts).map(x=>allActs()[x]?.[1])].filter(Boolean).join(', ');
   h+=`<button class="day${d.date?' date':''}${s===t?' today':''}${s===sel?' sel':''}${w===0?' sun':w===6?' sat':''}" data-f="${s}" aria-label="${esc(lab)}"${s===sel?' aria-current="date"':''}><span class="n">${i}</span>${ev.length?'<span class="ev">⭐</span>':''}<span class="m">${mo1}${mo2}</span><span class="k">${k.slice(0,max).join('')}${k.length>max?'+'+(k.length-max):''}</span></button>`}
  put('grid',h)}
+/* 한 달 전과 작년(재작년…) 같은 날 중 기록이 있는 날만 보여준다 */
+function drawAgo(){const t=today(),[y,mo,d]=t.split('-').map(Number),o=[];
+ for(const[n,yy,mm]of[['한 달 전',y,mo-2],...[1,2,3,4,5].map(i=>[i+'년 전',y-i,mo-1])]){const x=new Date(yy,mm,d);if(x.getDate()!==d)continue;const s=iso(x),v=get('days/'+s)||{},e=pair().map(p=>[p,diary(p.id,s)]).find(z=>z[1].text),ph=on(v.photos)[0],A=allActs();
+  const w=e?`${e[0].face} ${e[1].text}`:v.place||on(v.acts).map(k=>A[k]?.join(' ')).filter(Boolean).join(', ')||(ph?'사진을 남긴 날':v.date?'데이트한 날 💑':'');
+  if(w)o.push(`<button type="button" data-f="ago${s}" data-go="${s}">${ph?`<img src="${esc(v.photos[ph])}" alt="">`:''}<div><b class="j">${n} 오늘</b><span>${esc(w)}</span></div></button>`)}
+ $('ago').hidden=!o.length;put('ago',o.join(''))}
+const mapLink=v=>{const q=(v||'').trim();$('map').hidden=!q;$('map').href='https://harryhjpark-art.github.io/matzip-map/public/#q='+encodeURIComponent(q)};
 function drawDay(m,l){const t=today(),fut=sel>t,d=get('days/'+sel)||{},A=allActs(),my=diary(m?.id,sel),hs=diary(l?.id,sel);
  $('panel').inert=!m;$('panel').style.opacity=m?1:.55;
  $('dTitle').textContent=nice(sel);const ev=[...events(sel),...(FIX[sel.slice(5)]?[FIX[sel.slice(5)]]:[]),...(fut?[dd(sel)]:[])];$('evs').hidden=!ev.length;put('evs',ev.map(x=>`<span>${esc(x)}</span>`).join(''));
  put('big',btn('date',d.date,`<b>💑</b>${fut?'데이트 예정':'데이트'}`)+(fut?'':(hideLove?'':btn('love',d.love,'<b>❤️</b>사랑'))+btn('fight',d.fight,'<b>😤</b>싸웠어')+(d.fight?btn('made',d.made,'<b>🤝</b>화해했어'):'')));
  $('actH').textContent=fut?'같이 할 것':'같이 한 것';
  put('acts',Object.entries(A).map(([k,v])=>btn(k,d.acts?.[k],esc(v[0]+' '+v[1]))).join('')+`<button type="button" class="chip" data-f="+" aria-expanded="${adding}">＋ 직접 추가</button>`);$('actForm').hidden=!adding;
- val('place',d.place);$('past').hidden=fut;if(fut)return;
+ val('place',d.place);mapLink($('place').value);$('past').hidden=fut;if(fut)return;
  put('moods',Object.entries(MOODS).map(([k,v])=>btn(k,my.mood===k,`<b>${v[0]}</b>${v[1]}`,'')).join(''));val('text',my.text);
  const nm=l?.nick||'상대';$('hisH').textContent=nm+'의 일기';const hm=MOODS[hs.mood];$('his').textContent=(hm?hm[0]+' '+hm[1]+(hs.text?'\n':''):'')+(hs.text||'')||(l?'아직 적지 않았어요':'상대가 연결되면 여기에 보여요');
+ $('re').hidden=!hs.text&&!hm;put('re',['❤️','😂','🥺'].map(x=>btn(x,my.react===x,x)).join(''));$('gotRe').hidden=!hs.react;$('gotRe').textContent=hs.react?`${nm}의 반응 ${hs.react}`:'';
  $('ques').textContent=Q[((num(sel)%Q.length)+Q.length)%Q.length];val('answer',my.answer);
  $('hisA').textContent=hs.answer?(my.answer?`${nm}: ${hs.answer}`:`${nm}님이 대답했어요. 내 대답을 적으면 보여요`):`${nm}의 대답을 기다리는 중`;
  put('pics',pics(on(d.photos).map(i=>[i,sel,d.photos[i]])))}
@@ -293,6 +309,13 @@ $('prev').onclick=()=>move(-1);$('nextm').onclick=()=>move(1);$('now').onclick=(
 click('big',k=>{const d=get('days/'+sel)||{};save('days/'+sel,{[k]:!d[k],...(k==='fight'&&d.fight?{made:false}:{})})});
 click('acts',k=>{if(k==='+'){adding=!adding;render();if(adding)$('actN').focus();return}save('days/'+sel,{acts:{[k]:!get('days/'+sel)?.acts?.[k]}})});
 click('moods',k=>save(`diary/${me}/days/${sel}`,{mood:diary(me,sel).mood===k?'':k}));
+click('re',k=>save(`diary/${me}/days/${sel}`,{react:diary(me,sel).react===k?'':k}));
+$('place').addEventListener('input',e=>mapLink(e.target.value));
+/* 데이트 뽑기: 활동과 아직 못 이룬 버킷리스트에서 하나. 지난 날짜를 보고 있으면 오늘에 넣는다 */
+let won=null;
+function roll(){const a=[...Object.entries(allActs()).map(([k,v])=>({k,t:v.join(' ')})),...list('bucket').filter(x=>x.text&&!x.done).map(x=>({b:x.text,t:'💗 '+x.text}))].filter(x=>x.t!==won?.t);won=a[Math.floor(Math.random()*a.length)];$('won').textContent=won.t}
+$('draw').onclick=()=>{flush();roll();const s=sel<today()?today():sel;$('diT').textContent=s===today()?'오늘은 이거 어때요?':nice(s)+'엔 이거 어때요?';$('dice').showModal()};$('diRe').onclick=roll;$('diX').onclick=()=>$('dice').close();
+$('diOk').onclick=()=>{const s=sel<today()?today():sel,d=get('days/'+s)||{};$('dice').close();if(s!==sel)pick(s);save('days/'+s,{date:true,...(won.k?{acts:{[won.k]:true}}:{place:[d.place,won.b].filter(Boolean).join(', ')})})};
 const form=(id,f)=>$(id).addEventListener('submit',e=>{e.preventDefault();if(mine()||id==='jForm')f()});
 form('actForm',()=>{const n=$('actN').value.trim();if(!n)return;const i='c'+uid();save('acts/'+i,{n,e:$('actE').value.trim()||'✨'});save('days/'+sel,{acts:{[i]:true}});$('actN').value=$('actE').value='';adding=false;render()});
 click('wishKind',k=>{kind=k;render()});form('wishForm',()=>{const t=$('wishText').value.trim();if(!t)return;save('wishes/'+uid(),{kind,text:t,by:me,at:Date.now()});$('wishText').value=''});

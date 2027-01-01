@@ -27,7 +27,7 @@ button{cursor:pointer;border:0;background:none;touch-action:manipulation}
 .hero .next{margin-top:4px;font-size:15px;max-width:52%}
 .gear{position:absolute;right:16px;top:calc(14px + env(safe-area-inset-top));background:#fff;border-radius:22px;min-height:44px;padding:0 16px;font-size:15px}
 nav{position:sticky;top:0;z-index:5;background:var(--hot)}
-nav .wrap{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:2px;padding-inline:6px}
+nav .wrap{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:2px;padding-inline:6px}
 nav button{min-height:52px;color:#fff;font-size:16px;white-space:nowrap}
 nav button[aria-current=page]{background:var(--bg);color:var(--hot);border-radius:16px 16px 0 0;margin-top:6px;min-height:46px}
 main{padding-block:20px 72px}
@@ -79,6 +79,12 @@ label.ck{display:flex;align-items:center;gap:10px;min-height:44px}label.ck input
 .pics button{aspect-ratio:1;border-radius:16px;overflow:hidden;background:var(--soft);padding:0}.pics img{width:100%;height:100%;object-fit:cover;display:block}
 .past{display:grid;gap:10px;margin-bottom:16px}.past button{display:flex;gap:12px;align-items:center;text-align:left;background:var(--sun);border-radius:20px;padding:10px 16px;min-height:56px;width:100%}.past img{width:48px;height:48px;border-radius:12px;object-fit:cover;flex:none}.past b{display:block;font-weight:400}.past span{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .re{display:flex;gap:8px;align-items:center}.re .chip{font-size:20px;min-width:52px;padding:0 10px}.map{display:inline-flex;align-items:center;justify-self:start;text-decoration:none}
+.hab+.hab{border-top:1px solid var(--soft)}.hab{padding:14px 0}.hab>.row{flex-wrap:nowrap}.hab .nm{flex:1;display:flex;gap:12px;align-items:center;text-align:left;min-height:48px;padding:0}.hab .nm>b{font-size:30px;font-weight:400;line-height:1;flex:none}.hab .nm>span{line-height:1.35}
+.ok{width:52px;height:52px;border-radius:50%;background:var(--soft);font-size:22px;flex:none;padding:0}.ok[aria-pressed=true]{background:var(--hot);color:#fff;font-size:28px;font-weight:700}
+.hb7{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;margin-top:8px}.hb7 button,.hb7 span{min-height:44px;border-radius:12px;background:#fff8fa;font-size:14px;line-height:1.2;padding:4px 0;text-align:center;color:var(--sub)}.hb7 i{display:block;font-style:normal;font-size:15px}.hb7 button[aria-pressed=true],.hb7 .y{background:var(--mid);color:var(--ink)}.hb7 .no{opacity:.45}
+.meter{height:16px;border-radius:8px;background:var(--soft);overflow:hidden}.meter i{display:block;height:100%;background:var(--hot);border-radius:8px}
+#hP{display:grid;gap:8px}#hP button{display:grid;grid-template-columns:44px minmax(0,1fr) 20px;align-items:center;gap:8px;min-height:64px;border-radius:18px;background:var(--bg);padding:8px 14px;font-size:16px}#hP b{font-size:28px;font-weight:400;line-height:1}#hP i{font-style:normal;color:var(--sub)}#hP .own{background:var(--soft)}
+.wd{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}.wd .chip{padding:0}
 .won{font:30px/1.3 Jua,sans-serif;text-align:center;background:var(--bg);border-radius:20px;padding:24px 12px}
 .fc{width:1.4em;height:1.4em;vertical-align:-.32em;display:inline-block}#jP{position:relative;height:168px;border-radius:24px;overflow:hidden;background:linear-gradient(#ffa6c3,#ffd9d6);display:flex;justify-content:center;align-items:flex-end;padding-bottom:22px}
 #jP::before{content:"";position:absolute;width:132px;height:132px;border-radius:50%;background:#ffe9b8;top:10px;left:calc(50% - 66px)}#jP::after{content:"";position:absolute;left:-12%;right:-12%;bottom:-42px;height:84px;border-radius:50%;background:#f57ba4}
@@ -106,7 +112,7 @@ dialog form,dialog .stack{display:grid;gap:14px}
 .code{font:30px/1.3 Jua,sans-serif;letter-spacing:.12em;color:var(--hot);background:var(--bg);border-radius:16px;text-align:center;padding:8px;user-select:all;-webkit-user-select:all}
 .gate .code{background:#fff;margin:10px 0}
 .gate{background:var(--sun);border-radius:22px;padding:16px 18px;margin-bottom:16px}
-@media(max-width:374px){.moods{gap:2px}.moods button{letter-spacing:-.07em;white-space:nowrap}}
+@media(max-width:374px){nav button{font-size:15px;padding:0}.hb7 button{font-size:13px}.moods{gap:2px}.moods button{letter-spacing:-.07em;white-space:nowrap}}
 @media(max-width:699px){nav{position:fixed;top:auto;bottom:0;left:0;right:0;padding-bottom:env(safe-area-inset-bottom)}nav button[aria-current=page]{border-radius:14px;margin:4px 0;min-height:44px}main{padding-bottom:calc(96px + env(safe-area-inset-bottom))}html{scroll-padding-top:10px}#bar{bottom:calc(68px + env(safe-area-inset-bottom))}}
 @media(min-width:600px){.notes{grid-template-columns:1fr 1fr}.two{grid-template-columns:1fr 1fr}.day{min-height:92px;font-size:18px}.day .m{height:22px}.day .k{font-size:15px;max-width:64px;max-height:44px;line-height:21px}.hero .wrap{min-height:270px}}
 @media(min-width:940px){.hero .wrap{min-height:350px;justify-content:center}.cal{grid-template-columns:minmax(0,1.25fr) minmax(0,1fr)}.day{min-height:104px}}
@@ -161,6 +167,10 @@ dialog form,dialog .stack{display:grid;gap:14px}
  <form class="card stack" id="wishForm"><h2>서로에게 하고 싶은 말</h2><div class="chips" id="wishKind"></div><div class="row" style="flex-wrap:nowrap"><input id="wishText" maxlength="120" aria-label="내용"><button class="btn" style="flex:none">추가</button></div></form>
  <div class="cols two"><div class="card"><h2>바라는 것</h2><div id="wishes"></div></div><div class="card dont"><h2>하지 말아야 할 것</h2><div id="donts"></div></div></div>
 </section>
+<section id="habit" class="stack" hidden>
+ <div class="card stack"><div class="row sp"><h2 id="hT">오늘의 습관</h2><span class="d" id="hC"></span></div><div class="meter" aria-hidden="true"><i id="hM"></i></div><button class="btn" id="hNew">습관 만들기</button></div>
+ <div class="cols two"><div class="stack" id="hL"></div><div class="stack" id="hR"></div></div>
+</section>
 <section id="dday" hidden><div class="cols two">
  <div class="card"><h2>다가오는 날</h2><ul id="dlist"></ul></div>
  <form class="card stack" id="ddForm"><h2>디데이 추가</h2><label>이름<input id="ddN" maxlength="30" required placeholder="제주도 여행"></label><label>날짜<input id="ddD" type="date" required></label><label class="ck"><input type="checkbox" id="ddY">매년 반복</label><button class="btn">추가</button><p class="sub">100일 단위와 주년은 사귄 날로, 생일은 설정에 넣은 날짜로 자동 계산돼요.</p></form></div>
@@ -177,6 +187,8 @@ dialog form,dialog .stack{display:grid;gap:14px}
 <div class="stack" id="more"><label class="ck"><input type="checkbox" id="hide">이 기기에서 하트 숨기기</label><div id="mine"></div><div id="cut"></div></div>
 <div class="row"><button class="btn" id="jGo">시작하기</button><button type="button" class="btn l" id="jX">닫기</button></div></form></dialog>
 <dialog id="link" aria-labelledby="lT"><form id="lForm"><h2 id="lT">상대 코드로 연결하기</h2><p id="lP">상대가 보내준 코드를 넣어주세요. 지금까지 내가 쓴 기록도 함께 옮겨져요.</p><input id="lC" maxlength="14" placeholder="코드 10자리" aria-label="커플 코드" autocapitalize="characters" autocomplete="off" spellcheck="false"><div class="stack" id="lM"></div><p class="sub" id="lE" role="alert"></p><div class="row"><button class="btn" id="lGo">찾기</button><button type="button" class="btn l" id="lX">닫기</button></div></form></dialog>
+<dialog id="hD" aria-labelledby="hDT"><div class="stack" id="hS1"><div><h2 id="hDT">새로운 습관 만들기</h2><p class="sub">작은 습관부터 가볍게 시작해 보세요!</p></div><div id="hP"></div><button class="btn l" data-close>닫기</button></div>
+<form id="hF"><h2 id="hFT">습관 정하기</h2><div class="row" style="flex-wrap:nowrap"><input id="hE" maxlength="4" aria-label="이모티콘" placeholder="🌱" style="width:64px;flex:none"><input id="hN" maxlength="24" required aria-label="습관 이름" placeholder="습관 이름"></div><div class="stack" style="gap:6px"><span>누가 하나요?</span><div class="chips" id="hW"></div></div><div class="stack" style="gap:6px"><span>무슨 요일에 하나요?</span><div class="wd" id="hY"></div></div><div class="row"><button class="btn" id="hGo">만들기</button><button type="button" class="btn l" data-close>닫기</button><button type="button" class="x" id="hX">삭제</button></div></form></dialog>
 <dialog id="dice" aria-labelledby="diT"><div class="stack"><h2 id="diT">오늘은 이거 어때요?</h2><div class="won" id="won" role="status"></div><div class="row"><button class="btn" id="diOk">달력에 넣기</button><button class="btn l" id="diRe">다시 뽑기</button><button class="btn l" id="diX">닫기</button></div></div></dialog>
 <dialog id="view" aria-label="사진 보기"><img id="vI" alt="우리 사진"><div class="row sp"><button class="btn l" id="vX">닫기</button><button class="x" id="vD">사진 삭제</button></div></dialog>
 <div id="bar" role="alert" hidden><span id="barT"></span><button class="btn" id="barB"></button></div>
@@ -189,13 +201,13 @@ const D=s=>{const[a,b,c]=s.split('-').map(Number);return new Date(a,b-1,c)},toda
 const num=s=>{const[a,b,c]=s.split('-').map(Number);return Date.UTC(a,b-1,c)/864e5},diff=(a,b)=>num(b)-num(a);
 const add=(s,n)=>{const d=D(s);d.setDate(d.getDate()+n);return iso(d)},valid=s=>/^\d{4}-\d\d-\d\d$/.test(s||'');
 const W='일월화수목금토',nice=s=>{const d=D(s);return `${d.getMonth()+1}월 ${d.getDate()}일 ${W[d.getDay()]}요일`};
-const TABS=[['cal','달력'],['wish','약속'],['dday','디데이'],['bucket','버킷'],['memory','추억']];
+const TABS=[['cal','달력'],['wish','약속'],['habit','습관'],['dday','디데이'],['bucket','버킷'],['memory','추억']];
 const ACTS={drink:['🍻','술'],netflix:['📺','넷플릭스'],golf:['⛳','골프'],pool:['🎱','당구'],sing:['🎤','노래방'],movie:['🎬','영화관'],food:['🍽️','맛집'],cafe:['☕','카페'],trip:['✈️','여행'],drive:['🚗','드라이브'],walk:['🌸','산책'],gym:['💪','운동'],shop:['🛍️','쇼핑'],game:['🎮','게임'],cook:['🍳','요리'],show:['🎨','전시·공연']};
 const MOODS={love:['🥰','설레요'],happy:['😊','행복해요'],fun:['😆','신나요'],calm:['😌','편안해요'],miss:['🥺','보고싶어'],soso:['😐','그저그래'],tired:['😴','피곤해요'],sad:['😢','슬퍼요'],angry:['😡','화나요'],sick:['🤒','아파요']};
 /* 이모티콘에 없는 캐릭터는 직접 그린다 (100x100, 바닥 y=100) */
 const eye=(x,y)=>`<circle cx="${x}" cy="${y}" r="5" fill="#4a1430"/><circle cx="${x+1.6}" cy="${y-1.8}" r="1.7" fill="#fff"/>`,cheek=(y,c)=>`<ellipse cx="21" cy="${y}" rx="7" ry="4.5" fill="${c}"/><ellipse cx="79" cy="${y}" rx="7" ry="4.5" fill="${c}"/>`,smile=(y,w=7)=>`<path d="M${50-w} ${y}q${w} ${w} ${w*2} 0" fill="none" stroke="#4a1430" stroke-width="3" stroke-linecap="round"/>`;
 const bow=(x,y,c)=>`<path d="M${x} ${y}l-13-8v16zM${x} ${y}l13-8v16z" fill="${c}" stroke="${c}" stroke-width="3" stroke-linejoin="round"/><circle cx="${x}" cy="${y}" r="4.5" fill="#fff"/>`;
-const CH={quokka:['쿼카',`<ellipse cx="30" cy="19" rx="11" ry="16" fill="#a8764c" transform="rotate(-14 30 19)"/><ellipse cx="70" cy="19" rx="11" ry="16" fill="#936339" transform="rotate(14 70 19)"/><ellipse cx="30" cy="20" rx="5.5" ry="10" fill="#f4bfae" transform="rotate(-14 30 20)"/><ellipse cx="70" cy="20" rx="5.5" ry="10" fill="#e3a793" transform="rotate(14 70 20)"/><path d="M7 100Q3 72 16 52Q22 22 50 22T84 52Q97 72 93 100z" fill="#c99562"/><path d="M76 33Q82 42 84 52Q97 72 93 100H79Q87 62 76 33z" fill="#b07c4c"/><ellipse cx="50" cy="94" rx="25" ry="17" fill="#f3dcbc"/><path d="M50 40q9 4 13 14 3 12-13 13t-13-13q4-10 13-14z" fill="#f3dcbc"/>${eye(31,46)}${eye(69,46)}<path d="M43 49q7-4 14 0-2 7-7 7t-7-7z" fill="#4a1430"/><path d="M35 58q7 8 15 2 8 6 15-2" fill="none" stroke="#4a1430" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M45 62.500h10q-1 5-5 5t-5-5z" fill="#ff7f9f"/><ellipse cx="23" cy="57" rx="7" ry="4.500" fill="#f79a98"/><ellipse cx="77" cy="57" rx="7" ry="4.500" fill="#f79a98"/><path d="M50 90Q44 74 66 70Q68 88 50 90z" fill="#63b35c"/><path d="M50 90Q56 80 63 74" fill="none" stroke="#3f8a45" stroke-width="2"/><ellipse cx="40" cy="86" rx="8" ry="6" fill="#a8764c" transform="rotate(20 40 86)"/><ellipse cx="60" cy="88" rx="8" ry="6" fill="#936339" transform="rotate(-20 60 88)"/>`],
+const CH={quokka:['쿼카',`<ellipse cx="30" cy="19" rx="11" ry="16" fill="#a8764c" transform="rotate(-14 30 19)"/><ellipse cx="70" cy="19" rx="11" ry="16" fill="#936339" transform="rotate(14 70 19)"/><ellipse cx="30" cy="20" rx="5.5" ry="10" fill="#f4bfae" transform="rotate(-14 30 20)"/><ellipse cx="70" cy="20" rx="5.5" ry="10" fill="#e3a793" transform="rotate(14 70 20)"/><path d="M7 100Q3 72 16 52Q22 22 50 22T84 52Q97 72 93 100z" fill="#c99562"/><path d="M76 33Q82 42 84 52Q97 72 93 100H79Q87 62 76 33z" fill="#b07c4c"/><path d="M25 100Q24 77 50 77T75 100z" fill="#f3dcbc"/><path d="M50 40q9 4 13 14 3 12-13 13t-13-13q4-10 13-14z" fill="#f3dcbc"/>${eye(31,46)}${eye(69,46)}<path d="M43 49q7-4 14 0-2 7-7 7t-7-7z" fill="#4a1430"/><path d="M35 58q7 8 15 2 8 6 15-2" fill="none" stroke="#4a1430" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M45 62.500h10q-1 5-5 5t-5-5z" fill="#ff7f9f"/><ellipse cx="23" cy="57" rx="7" ry="4.500" fill="#f79a98"/><ellipse cx="77" cy="57" rx="7" ry="4.500" fill="#f79a98"/><path d="M50 90Q44 74 66 70Q68 88 50 90z" fill="#63b35c"/><path d="M50 90Q56 80 63 74" fill="none" stroke="#3f8a45" stroke-width="2"/><ellipse cx="40" cy="86" rx="8" ry="6" fill="#a8764c" transform="rotate(20 40 86)"/><ellipse cx="60" cy="88" rx="8" ry="6" fill="#936339" transform="rotate(-20 60 88)"/>`],
 pbunny:['분홍 토끼',`<ellipse cx="35" cy="22" rx="10" ry="22" fill="#ffa9c6"/><ellipse cx="65" cy="22" rx="10" ry="22" fill="#f78db2"/><ellipse cx="35" cy="23" rx="4.5" ry="15" fill="#fff0f5"/><ellipse cx="65" cy="23" rx="4.5" ry="15" fill="#ffe1eb"/><path d="M6 100Q2 33 50 33T94 100z" fill="#ffb9d0"/><path d="M77 41Q95 60 94 100H80Q89 68 77 41z" fill="#f99bbc"/>${eye(33,62)}${eye(67,62)}<path d="M46 68h8l-4 5z" fill="#d42767"/>${smile(75)}${cheek(73,'#ff7fa8')}${bow(68,39,'#d42767')}`],
 pbear:['분홍 곰',`<circle cx="22" cy="29" r="15" fill="#ff9dbd"/><circle cx="78" cy="29" r="15" fill="#f27fa6"/><circle cx="23" cy="30" r="7.5" fill="#ffe1eb"/><circle cx="77" cy="30" r="7.5" fill="#ffd0df"/><path d="M5 100Q1 22 50 22T95 100z" fill="#ff9dbd"/><path d="M76 31Q96 52 95 100H80Q90 64 76 31z" fill="#f27fa6"/><ellipse cx="50" cy="64" rx="19" ry="14" fill="#fff"/>${eye(31,52)}${eye(69,52)}<ellipse cx="50" cy="58" rx="6" ry="4.3" fill="#4a1430"/>${smile(66,6)}${cheek(64,'#f0568c')}<path d="M50 97c-11-7-11-16-4-16 2 0 4 2 4 4 0-2 2-4 4-4 7 0 7 9-4 16z" fill="#d42767"/>`],
 heart:['하트 요정',`<ellipse cx="9" cy="52" rx="10" ry="16" fill="#fff" transform="rotate(-25 9 52)"/><ellipse cx="91" cy="52" rx="10" ry="16" fill="#ffe1eb" transform="rotate(25 91 52)"/><path d="M50 100C0 70 2 24 30 24c11 0 18 7 20 15 2-8 9-15 20-15 28 0 30 46-20 76z" fill="#f0568c"/><path d="M24 33q-9 4-9 15" fill="none" stroke="#ffb9d0" stroke-width="5" stroke-linecap="round"/>${eye(35,55)}${eye(65,55)}${smile(63)}<ellipse cx="26" cy="64" rx="6" ry="4" fill="#ffa9c6"/><ellipse cx="74" cy="64" rx="6" ry="4" fill="#ffa9c6"/><path d="M36 25V6l8 8 6-10 6 10 8-8v19z" fill="#ffd25e" stroke="#ffd25e" stroke-width="3" stroke-linejoin="round"/><circle cx="50" cy="18" r="3.5" fill="#d42767"/>`]};
@@ -260,7 +272,7 @@ function render(){
   const u=upcoming().find(x=>x.d>=t);$('next').textContent=u?`${u.n} ${dd(u.d)}`:m?'설정에서 사귄 날을 정해주세요':'오늘부터 하나씩 적어봐요'}
  gate(m,l);$('notes').hidden=!m;drawAgo();
  if(m){put('hisN',l?who(l)+'의 한마디':'상대의 한마디');$('hisNote').textContent=l?.note||(l?'아직 한마디가 없어요':'연결되면 여기에 보여요');put('myN',fc(m.face)+' 나의 한마디');val('myNote',m.note)}
- if(tab==='cal'){drawCal(m,l);drawDay(m,l)}else if(tab==='wish')drawWish();else if(tab==='dday')drawDday();else if(tab==='bucket')drawBucket();else drawMemory();
+ if(tab==='cal'){drawCal(m,l);drawDay(m,l)}else if(tab==='wish')drawWish();else if(tab==='habit')drawHabit();else if(tab==='dday')drawDday();else if(tab==='bucket')drawBucket();else drawMemory();
 }
 /* 직접 그린 캐릭터를 고르면 맨 위 그림도 그 캐릭터로 바뀐다 */
 const HERO={};function hero(id,m){const e=$(id);HERO[id]??=e.innerHTML;put(id,m&&Object.hasOwn(CH,m.face)?`<g transform="translate(${id==='hl'?546:645} 130) scale(1.1)">${CH[m.face][1]}</g>`:HERO[id])}
@@ -301,6 +313,20 @@ const pics=a=>a.map(([i,s,src])=>`<button data-f="${esc(i)}" data-d="${s}"><img 
 function drawWish(){put('wishKind',btn('wish',kind==='wish','바라는 것')+btn('dont',kind==='dont','하지 말아야 할 것'));$('wishText').placeholder=kind==='wish'?'자기 전에 전화해 주기':'연락 없이 늦지 않기';
  for(const[k,id]of[['wish','wishes'],['dont','donts']])put(id,pair().map(p=>{const w=list('wishes').filter(x=>x.kind===k&&x.by===p.id).sort((a,b)=>b.at-a.at),I=p.id===me;
   return `<h3 style="margin-top:16px">${who(p)}${I?' (나)':''}</h3>${w.length?'<ul>'+w.map(x=>`<li><div class="t">${esc(x.text)}${I&&x.ack?'<br><span class="sub">상대가 약속했어요 💕</span>':''}</div>${I?`<button class="x" data-f="x${x.id}" data-x="wishes/${x.id}">삭제</button>`:btn('k'+x.id,x.ack,x.ack?'약속했어':'약속할게')}</li>`).join('')+'</ul>':'<p class="empty">아직 없어요</p>'}`}).join('')||'<p class="empty">연결하면 적을 수 있어요</p>')}
+/* 습관: habits/{id}에 정의, 체크는 그날 내 일기 문서의 habits에 둔다 */
+const HAB=[['🌅','일찍 일어나기'],['🧘','아침 명상'],['💊','영양제 먹기'],['💧','하루 물 2L 마시기'],['📔','다이어리 쓰기'],['💰','가계부 쓰기'],['🏃','30분 러닝'],['🤸','10분 스트레칭'],['📚','책 읽기'],['🌙','일찍 자기'],['💕','사랑한다고 말하기',1],['💌','칭찬 한마디 하기',1],['📞','자기 전에 전화하기',1]];
+const did=(h,u,d)=>!!diary(u,d).habits?.[h.id],due=(h,d)=>!h.w||h.w.includes(D(d).getDay());
+function streak(h,us){let n=0,d=today();if(!due(h,d)||!us.every(u=>did(h,u,d)))d=add(d,-1);for(let i=0;i<1500;i++,d=add(d,-1)){if(!due(h,d))continue;if(!us.every(u=>did(h,u,d)))break;n++}return n}
+function habCard(h,m,l){const t=today(),us=h.both?[m,l].filter(Boolean):[h.by===m.id?m:l],my=us.includes(m),n=streak(h,us.map(u=>u.id)),wk=[-6,-5,-4,-3,-2,-1,0].map(i=>add(t,i));
+ const sub=[n>1?`🔥 ${n}일 연속`:'',h.w&&h.w.length<7?[...h.w].sort().map(i=>W[i]).join('·'):'매일',h.both&&l&&due(h,t)?`${esc(l.nick)} ${did(h,l.id,t)?'완료 💗':'아직'}`:''].filter(Boolean).join(' · ');
+ const strip=u=>`<div class="hb7">${wk.map(d=>{const y=did(h,u.id,d),o=due(h,d),w=W[D(d).getDay()],c=`${w}<i>${y?'💗':o?'·':'–'}</i>`;return u===m&&o?`<button data-f="h|${esc(h.id)}|${d}" aria-pressed="${y}" aria-label="${nice(d)} ${esc(h.n)}">${c}</button>`:`<span class="${y?'y':''}${o?'':' no'}" aria-label="${nice(d)} ${y?'완료':'안 함'}">${c}</span>`}).join('')}</div>`;
+ const nm=`<b>${esc(h.e||'🌱')}</b><span>${esc(h.n)}<br><span class="sub">${sub}</span></span>`;
+ return `<div class="hab"><div class="row">${my?`<button class="nm" data-f="e|${esc(h.id)}" aria-label="${esc(h.n)} 고치기">${nm}</button>`:`<div class="nm">${nm}</div>`}${my&&due(h,t)?`<button class="ok" data-f="c|${esc(h.id)}|${t}" aria-pressed="${did(h,m.id,t)}" aria-label="${esc(h.n)} 오늘 완료">${did(h,m.id,t)?'✓':'🤍'}</button>`:!my&&due(h,t)?`<span class="ok" style="display:grid;place-items:center;background:none">${did(h,us[0].id,t)?'💗':'🤍'}</span>`:''}</div>${us.map(u=>(h.both&&l?`<p class="sub" style="margin-top:8px">${who(u)}</p>`:'')+strip(u)).join('')}</div>`}
+function drawHabit(){const m=mine(),l=love(),t=today();$('hNew').disabled=!m;if(!m){$('hC').textContent='';$('hM').style.width=0;put('hL','<div class="card empty">일기장을 시작하면 습관을 만들 수 있어요</div>');put('hR','');return}
+ const hs=list('habits').filter(h=>h.n).sort((a,b)=>a.at-b.at),B=hs.filter(h=>h.both),M=hs.filter(h=>!h.both&&h.by===m.id),L=hs.filter(h=>!h.both&&l&&h.by===l.id),td=[...B,...M].filter(h=>due(h,t)),k=td.filter(h=>did(h,m.id,t)).length;
+ $('hT').textContent=td.length&&k===td.length?'오늘 습관 다 했어요! 🎉':'오늘의 습관';$('hC').textContent=td.length?`${k} / ${td.length}`:'';$('hM').style.width=td.length?k/td.length*100+'%':0;
+ const box=(n,a,e)=>a.length||e?`<div class="card"><h2>${n}</h2>${a.map(h=>habCard(h,m,l)).join('')||`<p class="empty">${e}</p>`}</div>`:'';
+ put('hL',box('둘이 같이',B,'같이 지킬 습관을 만들어 보세요'));put('hR',box('나의 습관',M,'작은 것 하나부터 시작해 보세요')+(l?box(who(l)+'의 습관',L,''):''))}
 function drawDday(){put('dlist',upcoming().map(x=>`<li><div><b class="t">${esc(x.n)}</b><br><span class="sub">${x.d.replaceAll('-','.')} ${W[D(x.d).getDay()]}${x.y?' · 매년':''}</span></div><span class="d">${dd(x.d)}</span>${x.id?`<button class="x" data-f="x${x.id}" data-x="ddays/${x.id}">삭제</button>`:''}</li>`).join('')||'<li class="empty">사귄 날이나 디데이를 넣으면 여기에 모여요</li>')}
 function drawBucket(){const b=list('bucket').filter(x=>x.text).sort((a,b)=>!!a.done-!!b.done||b.at-a.at);$('bkC').textContent=b.length?`${b.filter(x=>x.done).length} / ${b.length}`:'';
  put('bk',b.map(x=>`<li class="${x.done?'done':''}"><button class="ic" data-f="k${x.id}" aria-pressed="${!!x.done}" aria-label="이뤘어요">${x.done?'💗':'🤍'}</button><div><span class="t">${esc(x.text)}</span>${x.done?`<br><span class="sub">${esc(x.done.replaceAll('-','.'))}에 이뤘어요</span>`:''}</div><button class="x" data-f="x${x.id}" data-x="bucket/${x.id}">삭제</button></li>`).join('')||'<li class="empty">첫 번째 소원을 적어보세요</li>')}
@@ -331,12 +357,24 @@ click('acts',k=>{if(k==='+'){adding=!adding;render();if(adding)$('actN').focus()
 click('moods',k=>save(`diary/${me}/days/${sel}`,{mood:diary(me,sel).mood===k?'':k}));
 click('re',k=>save(`diary/${me}/days/${sel}`,{react:diary(me,sel).react===k?'':k}));
 $('place').addEventListener('input',e=>mapLink(e.target.value));
+const form=(id,f)=>$(id).addEventListener('submit',e=>{e.preventDefault();if(mine()||id==='jForm')f()});
+/* 습관 만들기와 체크 */
+let hab=null;
+const wday=()=>{put('hW',btn('me',!hab.both,'나만')+btn('both',hab.both,'둘이 같이 💕'));put('hY',[...W].map((w,i)=>btn(''+i,hab.w.includes(i),w)).join(''))};
+function habForm(h){hab={id:h?.id,both:!!h?.both,w:[...(h?.w||[0,1,2,3,4,5,6])]};$('hE').value=h?.e||'';$('hN').value=h?.n||'';$('hFT').textContent=h?.id?'습관 고치기':'습관 정하기';$('hGo').textContent=h?.id?'저장':'만들기';$('hX').hidden=!h?.id;$('hX').textContent='삭제';$('hS1').hidden=true;$('hF').hidden=false;wday();if(!$('hD').open)$('hD').showModal();$('hD').scrollTop=0}
+put('hP','<button class="own" data-f="own"><b>＋</b>습관 직접 만들기<i>›</i></button>'+HAB.map(([e,n],i)=>`<button data-f="${i}"><b>${e}</b>${n}<i>›</i></button>`).join(''));
+$('hNew').onclick=()=>{$('hS1').hidden=false;$('hF').hidden=true;$('hD').showModal();$('hD').scrollTop=0};
+click('hP',k=>{const p=HAB[k];habForm(p&&{e:p[0],n:p[1],both:p[2]});if(!p)$('hN').focus()});
+click('hW',k=>{hab.both=k==='both';wday()});click('hY',k=>{const i=+k,w=hab.w;if(!w.includes(i))w.push(i);else if(w.length>1)w.splice(w.indexOf(i),1);wday()});
+$('hD').querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>$('hD').close());
+form('hF',()=>{const n=$('hN').value.trim();if(!n)return;const o=hab.id&&get('habits/'+hab.id);save('habits/'+(hab.id||'h'+uid()),{n,e:$('hE').value.trim()||'🌱',both:hab.both,w:hab.w,...(o?(hab.both?{}:{by:me}):{by:me,at:Date.now()})});$('hD').close()});
+$('hX').onclick=()=>{if($('hX').textContent==='삭제'){$('hX').textContent='정말 삭제';return}del('habits/'+hab.id);$('hD').close()};
+const habTap=k=>{const[a,id,d]=k.split('|');if(a==='e')habForm({...get('habits/'+id),id});else save(`diary/${me}/days/${d}`,{habits:{[id]:!did({id},me,d)}})};click('hL',(k)=>k&&habTap(k));click('hR',(k)=>k&&habTap(k));
 /* 데이트 뽑기: 활동과 아직 못 이룬 버킷리스트에서 하나. 지난 날짜를 보고 있으면 오늘에 넣는다 */
 let won=null;
 function roll(){const a=[...Object.entries(allActs()).map(([k,v])=>({k,t:v.join(' ')})),...list('bucket').filter(x=>x.text&&!x.done).map(x=>({b:x.text,t:'💗 '+x.text}))].filter(x=>x.t!==won?.t);won=a[Math.floor(Math.random()*a.length)];$('won').textContent=won.t}
 $('draw').onclick=()=>{flush();roll();const s=sel<today()?today():sel;$('diT').textContent=s===today()?'오늘은 이거 어때요?':nice(s)+'엔 이거 어때요?';$('dice').showModal()};$('diRe').onclick=roll;$('diX').onclick=()=>$('dice').close();
 $('diOk').onclick=()=>{const s=sel<today()?today():sel,d=get('days/'+s)||{};$('dice').close();if(s!==sel)pick(s);save('days/'+s,{date:true,...(won.k?{acts:{[won.k]:true}}:{place:[d.place,won.b].filter(Boolean).join(', ')})})};
-const form=(id,f)=>$(id).addEventListener('submit',e=>{e.preventDefault();if(mine()||id==='jForm')f()});
 form('actForm',()=>{const n=$('actN').value.trim();if(!n)return;const i='c'+uid();save('acts/'+i,{n,e:$('actE').value.trim()||'✨'});save('days/'+sel,{acts:{[i]:true}});$('actN').value=$('actE').value='';adding=false;render()});
 click('wishKind',k=>{kind=k;render()});form('wishForm',()=>{const t=$('wishText').value.trim();if(!t)return;save('wishes/'+uid(),{kind,text:t,by:me,at:Date.now()});$('wishText').value=''});
 /* 삭제는 두 번 눌러야 실행 */

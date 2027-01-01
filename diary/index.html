@@ -78,7 +78,7 @@ label.j{font-size:18px}label.ck{display:flex;align-items:center;gap:10px;min-hei
 .pics{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:8px}
 .pics button{aspect-ratio:1;border-radius:16px;overflow:hidden;background:var(--soft);padding:0}.pics img{width:100%;height:100%;object-fit:cover;display:block}
 .past{display:grid;gap:10px;margin-bottom:16px}.past button{display:flex;gap:12px;align-items:center;text-align:left;background:var(--sun);border-radius:20px;padding:10px 16px;min-height:56px;width:100%}.past img{width:48px;height:48px;border-radius:12px;object-fit:cover;flex:none}.past b{display:block;font-weight:400}.past span{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.re{display:flex;gap:8px;align-items:center}.re .chip{font-size:20px;min-width:52px;padding:0 10px}.map{display:inline-flex;align-items:center;justify-self:start;text-decoration:none}
+.re{display:flex;gap:8px;align-items:center}.re .chip{font-size:20px;min-width:52px;padding:0 10px}.map{padding:0 14px;display:inline-flex;align-items:center;justify-self:start;text-decoration:none}
 .hab+.hab{border-top:1px solid var(--soft)}.hab{padding:14px 0}.hab>.row{flex-wrap:nowrap}.hab .nm{flex:1;display:flex;gap:12px;align-items:center;text-align:left;min-height:48px;padding:0}.hab .nm>b{font-size:30px;font-weight:400;line-height:1;flex:none}.hab .nm>span{line-height:1.35}
 .ok{width:52px;height:52px;border-radius:50%;background:var(--soft);font-size:22px;flex:none;padding:0}.ok[aria-pressed=true]{background:var(--hot);color:#fff;font-size:28px;font-weight:700}
 .hb7{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;margin-top:8px}.hb7 button,.hb7 span{min-height:44px;border-radius:12px;background:#fff8fa;font-size:14px;line-height:1.2;padding:4px 0;text-align:center;color:var(--sub)}.hb7 i{display:block;font-style:normal;font-size:15px}.hb7 button[aria-pressed=true],.hb7 .y{background:var(--mid);color:var(--ink)}.hb7 .no{opacity:.45}
@@ -164,7 +164,7 @@ html.locked body>:not(#lock){visibility:hidden}
   <div class="stack" style="gap:8px"><div class="row sp"><h3 id="actH">같이 한 것</h3><button type="button" class="btn l" id="draw">데이트 뽑기 🎲</button></div><div class="chips" id="acts"></div>
    <form class="row" id="actForm" hidden style="flex-wrap:nowrap"><input id="actE" maxlength="4" placeholder="🎳" aria-label="이모티콘" style="width:64px;flex:none"><input id="actN" maxlength="12" placeholder="활동 이름" aria-label="활동 이름"><button class="btn" style="flex:none">추가</button></form></div>
   <input id="place" maxlength="80" placeholder="어디서, 무엇을? (예: 성수동 파스타집)" aria-label="장소와 메모">
-  <a class="btn l map" id="map" target="_blank" rel="noopener" hidden>맛집 앱에서 보기</a>
+  <div class="row"><a class="btn l map" id="map" target="_blank" rel="noopener" href="https://harryhjpark-art.github.io/matzip-map/public/">맛집 앱에서 보기</a><a class="btn l map" id="fit" target="_blank" rel="noopener" href="https://harryhjpark-art.github.io/my-first/">운동 캘린더 열기</a></div>
   <div class="stack" id="past">
    <div class="stack" style="gap:8px"><h3>나의 기분</h3><div class="moods" id="moods"></div></div>
    <label class="j"><span id="textH">오늘의 일기</span><textarea id="text" maxlength="5000" placeholder="오늘 어땠어요? 느낀 점을 편하게 적어보세요"></textarea></label>
@@ -317,7 +317,7 @@ function drawAgo(){const t=today(),[y,mo,d]=t.split('-').map(Number),o=[];
   const w=e?fc(e[0].face)+' '+esc(e[1].text):esc(v.place||on(v.acts).map(k=>A[k]?.join(' ')).filter(Boolean).join(', ')||(ph?'사진을 남긴 날':v.date?'데이트한 날 💑':''));
   if(w)o.push(`<button type="button" data-f="ago${s}" data-go="${s}">${ph?`<img src="${esc(v.photos[ph])}" alt="">`:''}<div><b class="j">${n} 오늘</b><span>${w}</span></div></button>`)}
  $('ago').hidden=!o.length;put('ago',o.join(''))}
-const mapLink=v=>{const q=(v||'').trim();$('map').hidden=!q;$('map').href='https://harryhjpark-art.github.io/matzip-map/public/#q='+encodeURIComponent(q)};
+const mapLink=v=>{const q=(v||'').trim();$('map').href='https://harryhjpark-art.github.io/matzip-map/public/'+(q?'#q='+encodeURIComponent(q):'')};
 function drawDay(m,l){const t=today(),fut=sel>t,d=get('days/'+sel)||{},A=allActs(),my=diary(m?.id,sel),hs=diary(l?.id,sel);
  $('panel').inert=!m;$('panel').style.opacity=m?1:.55;
  $('dTitle').textContent=nice(sel);const ev=[...events(sel),...(FIX[sel.slice(5)]?[FIX[sel.slice(5)]]:[]),...(fut?[dd(sel)]:[])];$('evs').hidden=!ev.length;put('evs',ev.map(x=>`<span>${esc(x)}</span>`).join(''));

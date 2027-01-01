@@ -3,7 +3,7 @@
 <title>커플 일기장</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex"><meta name="theme-color" content="#ffb3cb"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="커플 일기장">
-<link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="icon-180.png"><link rel="icon" href="icon-512.png">
+<link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="icon-180-v2.png"><link rel="icon" href="icon-512-v2.png">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gowun+Dodum&family=Jua&display=swap">
 <style>
 :root{--sky:#ffb3cb;--bg:#fff0f5;--card:#fff;--soft:#ffe1eb;--mid:#ffc4d6;--ink:#4a1430;--sub:#8a4a66;--hot:#d42767;--sun:#ffe08a}
@@ -93,6 +93,10 @@ label.ck{display:flex;align-items:center;gap:10px;min-height:44px}label.ck input
 #jE{display:grid;gap:8px;grid-template-columns:repeat(6,minmax(0,1fr))}#jE button{border-radius:18px;background:var(--soft);padding:0;min-height:48px;font-size:25px;line-height:1}
 #jE .dr{grid-column:span 2;padding:10px 4px 8px;font:14px/1.3 Jua,sans-serif}#jE .dr .fc{display:block;width:60px;height:60px;margin:0 auto 4px}
 #jE button[aria-pressed=true]{background:var(--mid);box-shadow:inset 0 0 0 3px var(--hot)}
+/* 이모티콘을 분홍 톤으로. 진한 버튼 위에서는 밝게 */
+.pk,.big b,.hab .nm>b,#hP b{display:inline-block;filter:grayscale(1) contrast(.85) brightness(.74) sepia(1) hue-rotate(298deg) saturate(3.4) brightness(1.1)}.big b,.hab .nm>b,#hP b{display:block}
+[aria-pressed=true]>.pk,.big [aria-pressed=true] b{filter:grayscale(1) brightness(1.5) sepia(1) hue-rotate(290deg) saturate(1.3) brightness(1.15)}#hP .own b{filter:none}
+.mi{width:1.25em;height:1.25em;vertical-align:-.25em;display:inline-block}.moods .mi{width:42px;height:42px;display:block;margin:0 auto 2px}.day .mi{width:18px;height:18px;vertical-align:top}
 /* lists */
 ul{list-style:none;margin:0;padding:0}
 li{display:flex;align-items:center;gap:10px;padding:8px 0}li+li{border-top:1px solid var(--soft)}li>div{flex:1}
@@ -144,7 +148,7 @@ dialog form,dialog .stack{display:grid;gap:14px}
  <div class="cols cal">
  <div class="card"><div class="row sp"><button class="ic" id="prev" aria-label="이전 달">◀</button><div class="row"><h2 id="ym"></h2><button class="btn l" id="now">오늘</button></div><button class="ic" id="nextm" aria-label="다음 달">▶</button></div>
   <div class="week" aria-hidden="true"><span>일</span><span>월</span><span>화</span><span>수</span><span>목</span><span>금</span><span>토</span></div><div class="grid" id="grid"></div>
-  <div class="key"><span><i></i>데이트한 날</span><span id="keyLove">❤️ 사랑</span><span>😤 다툼</span><span>🤝 화해</span><span>⭐ 기념일</span></div></div>
+  <div class="key"><span><i></i>데이트한 날</span><span id="keyLove"><span class="pk">❤️</span> 사랑</span><span><span class="pk">😤</span> 다툼</span><span><span class="pk">🤝</span> 화해</span><span><span class="pk">⭐</span> 기념일</span></div></div>
  <div class="card stack" id="panel">
   <div class="row sp"><h2 id="dTitle"></h2><span class="sub" id="saved" role="status"></span></div>
   <div class="evs" id="evs"></div>
@@ -214,6 +218,10 @@ heart:['하트 요정',`<ellipse cx="9" cy="52" rx="10" ry="16" fill="#fff" tran
 Object.assign(CH,{pcat:['분홍 고양이',`<path d="M12 46L15 10l27 17z" fill="#ffb9d0" stroke="#ffb9d0" stroke-width="5" stroke-linejoin="round"/><path d="M88 46L85 10 58 27z" fill="#f99bbc" stroke="#f99bbc" stroke-width="5" stroke-linejoin="round"/><path d="M20 34l1-15 12 9z" fill="#fff0f5"/><path d="M80 34l-1-15-12 9z" fill="#ffe1eb"/><path d="M5 100Q1 24 50 24T95 100z" fill="#ffc9da"/><path d="M77 33Q96 54 95 100H81Q90 64 77 33z" fill="#f9a9c5"/><path d="M50 26v11M40 28l2 9M60 28l-2 9" stroke="#f0789f" stroke-width="4" stroke-linecap="round"/>${eye(32,56)}${eye(68,56)}<path d="M46 62h8l-4 5z" fill="#d42767"/><path d="M39 69q6 6 11 0 5 6 11 0" fill="none" stroke="#4a1430" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><path d="M4 62l13 3M4 73l13-2M96 62l-13 3M96 73l-13-2" stroke="#c4567f" stroke-width="2.2" stroke-linecap="round"/>${cheek(68,'#ff8fb1')}<path d="M24 88q26 10 52 0" fill="none" stroke="#d42767" stroke-width="5" stroke-linecap="round"/><circle cx="50" cy="94" r="5.5" fill="#ffd25e"/>`],
 berry:['딸기',`<path d="M50 100C18 96 4 62 12 42 18 27 36 26 50 30c14-4 32-3 38 12 8 20-6 54-38 58z" fill="#f0507f"/><path d="M84 36c14 16 2 58-34 64 24-12 34-40 34-64z" fill="#d42767"/><path d="M50 34L28 40l6-12-14-6 18-3 5-12 7 9 7-9 5 12 18 3-14 6 6 12z" fill="#63b35c" stroke="#63b35c" stroke-width="3" stroke-linejoin="round"/><path d="M50 20V6" stroke="#3f8a45" stroke-width="5" stroke-linecap="round"/><g fill="#ffe08a"><ellipse cx="22" cy="46" rx="2" ry="3"/><ellipse cx="78" cy="46" rx="2" ry="3"/><ellipse cx="50" cy="48" rx="2" ry="3"/><ellipse cx="32" cy="82" rx="2" ry="3"/><ellipse cx="68" cy="82" rx="2" ry="3"/><ellipse cx="50" cy="90" rx="2" ry="3"/></g>${eye(34,60)}${eye(66,60)}${smile(68)}<ellipse cx="25" cy="69" rx="6" ry="4" fill="#ffa9c6"/><ellipse cx="75" cy="69" rx="6" ry="4" fill="#ffa9c6"/>`]});
 const fc=f=>Object.hasOwn(CH,f)?`<svg class="fc" viewBox="0 0 100 100" role="img" aria-label="${CH[f][0]}">${CH[f][1]}</svg>`:esc(f),who=m=>fc(m.face)+' '+esc(m.nick);
+/* 기분: 분홍 얼굴에 표정만 바꿔 그린다 */
+const ln=(d,w=5)=>`<path d="${d}" fill="none" stroke="#4a1430" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`,ht=(x,y)=>`<path d="M${x} ${y+11}c-16-10-14-22-6-22 3 0 5 2 6 5 1-3 3-5 6-5 8 0 10 12-6 22z" fill="#d42767"/>`,dot=(y=48,q=6)=>`<circle cx="32" cy="${y}" r="${q}" fill="#4a1430"/><circle cx="68" cy="${y}" r="${q}" fill="#4a1430"/>`;
+const MF={love:['#ffa3c2',ht(31,45)+ht(69,45)+ln('M37 66q13 13 26 0')],happy:['#ffb0cb',ln('M24 50q8-11 16 0M60 50q8-11 16 0M37 64q13 13 26 0')],fun:['#ff97ba',ln('M24 40l13 8-13 8M76 40l-13 8 13 8')+'<path d="M34 64h32q-2 19-16 19T34 64z" fill="#4a1430"/><path d="M41 77q9-6 18 0-4 6-9 6t-9-6z" fill="#ff5c8f"/>'],calm:['#ffc4d8',ln('M24 47q8 9 16 0M60 47q8 9 16 0M42 67q8 6 16 0')],miss:['#ffb0cb',dot(50,11)+'<circle cx="36" cy="46" r="4" fill="#fff"/><circle cx="72" cy="46" r="4" fill="#fff"/><circle cx="29" cy="55" r="2.5" fill="#fff"/><circle cx="65" cy="55" r="2.5" fill="#fff"/>'+ln('M42 75q8-8 16 0M22 33l12-5M78 33l-12-5')],soso:['#ffcfdf',dot()+ln('M38 69h24')],tired:['#f3bdd3',ln('M24 50h16M60 50h16')+'<ellipse cx="50" cy="71" rx="7" ry="8" fill="#4a1430"/>'+ln('M72 10h16L72 27h16',5)],sad:['#f7a8c6',dot(50)+ln('M39 74q11-11 22 0M22 38l13-5M78 38l-13-5')+'<path d="M70 60q11 15 0 18-11-3 0-18z" fill="#fff" stroke="#e77fa6" stroke-width="2"/>'],angry:['#f0507f',dot(53)+ln('M20 36l18 9M80 36l-18 9M38 74q12-10 24 0',6)],sick:['#f6c9da',ln('M25 42l12 12M37 42L25 54M63 42l12 12M75 42L63 54')+'<path d="M28 63q22-8 44 0v14q-22 16-44 0z" fill="#fff" stroke="#e77fa6" stroke-width="3"/><path d="M36 72h28" stroke="#ffc4d6" stroke-width="3"/>']};
+const mi=k=>Object.hasOwn(MF,k)?`<svg class="mi" viewBox="0 0 100 100" aria-hidden="true"><path d="M50 7C80 7 95 28 95 55S78 95 50 95 5 82 5 55 20 7 50 7z" fill="${MF[k][0]}"/><path d="M22 27q9-11 20-12" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" opacity=".6"/><ellipse cx="17" cy="63" rx="8" ry="5" fill="#f0507f" opacity=".45"/><ellipse cx="83" cy="63" rx="8" ry="5" fill="#f0507f" opacity=".45"/>${MF[k][1]}</svg>`:'',pk=e=>`<span class="pk">${esc(e)}</span>`;
 const FACES=[...Object.keys(CH),'🐰','🐻','🐱','🐶','🦊','🐼','🐥','🐹','🦁','🐸','🐷','🦄'];
 const FIX={'01-01':'새해 첫날','02-14':'밸런타인데이','03-01':'삼일절','03-14':'화이트데이','05-05':'어린이날','05-08':'어버이날','06-06':'현충일','08-15':'광복절','10-03':'개천절','10-09':'한글날','11-11':'빼빼로데이','12-25':'크리스마스'};
 const Q=['오늘 상대에게 가장 고마웠던 순간은?','첫인상은 어땠어요?','우리가 처음 만난 날, 가장 기억나는 장면은?','요즘 나를 가장 웃게 하는 상대의 습관은?','함께 꼭 다시 가고 싶은 곳은?','상대에게 듣고 싶은 말 한마디는?','내가 사랑받는다고 느끼는 순간은?','힘든 날, 어떻게 해주면 좋아요?','상대의 목소리가 가장 좋을 때는?','같이 배워보고 싶은 것은?','1년 뒤 우리는 어떤 모습일까요?','상대를 색깔로 표현한다면?','우리 노래를 하나 고른다면?','하루를 통째로 함께 쓴다면 뭘 할까요?','상대가 해준 음식이나 골라준 메뉴 중 최고는?','싸웠을 때 먼저 듣고 싶은 말은?','상대에게 배운 점은?','함께 살면 꼭 지키고 싶은 규칙은?','몰래 감동받았던 일은?','상대의 옷차림 중 가장 좋아하는 것은?','요즘 내 가장 큰 고민은?','우리만 아는 농담은?','다음 데이트에서 하고 싶은 것은?','상대와 닮아가는 점은?','받았던 선물 중 가장 기억에 남는 것은?','혼자만의 시간이 필요할 때 어떻게 알려줄까요?','어릴 때의 상대를 만난다면 해주고 싶은 말은?','상대가 가장 멋져 보였던 순간은?','같이 보고 싶은 영화나 드라마는?','오늘 하루를 세 단어로 말하면?','우리 여행에서 최고의 순간은?','상대의 가족이나 친구에게 고마웠던 일은?','요즘 상대가 애쓰고 있다고 느끼는 점은?','비 오는 날 같이 하고 싶은 것은?','내가 더 잘해주고 싶은 부분은?','우리 사이에서 절대 변하지 않았으면 하는 것은?'];
@@ -285,9 +293,9 @@ const act=k=>k==='share'?share():k==='link'?openLink():k==='new'&&openJoin();
 function marks(d){const A=allActs();return[...(d.love&&!hideLove?['❤️']:[]),...(d.fight?['😤']:[]),...(d.fight&&d.made?['🤝']:[]),...on(d.acts).map(k=>A[k]?.[0]||'✨')]}
 function drawCal(m,l){const[y,mo]=ym.split('-').map(Number),first=new Date(y,mo-1,1).getDay(),n=new Date(y,mo,0).getDate(),t=today();let h='<span></span>'.repeat(first);
  $('ym').textContent=`${y}년 ${mo}월`;$('keyLove').hidden=hideLove;
- for(let i=1;i<=n;i++){const s=ym+'-'+p2(i),d=get('days/'+s)||{},w=(first+i-1)%7,ev=events(s),k=marks(d),max=k.length>4?3:4,mo1=MOODS[diary(m?.id,s).mood]?.[0]||'',mo2=MOODS[diary(l?.id,s).mood]?.[0]||'';
+ for(let i=1;i<=n;i++){const s=ym+'-'+p2(i),d=get('days/'+s)||{},w=(first+i-1)%7,ev=events(s),k=marks(d),max=k.length>4?3:4,mo1=mi(diary(m?.id,s).mood),mo2=mi(diary(l?.id,s).mood);
   const lab=[nice(s),...ev,d.date?(s>t?'데이트 예정':'데이트'):'',d.love&&!hideLove?'사랑':'',d.fight?'다툼':'',...on(d.acts).map(x=>allActs()[x]?.[1])].filter(Boolean).join(', ');
-  h+=`<button class="day${d.date?' date':''}${s===t?' today':''}${s===sel?' sel':''}${w===0?' sun':w===6?' sat':''}" data-f="${s}" aria-label="${esc(lab)}"${s===sel?' aria-current="date"':''}><span class="n">${i}</span>${ev.length?'<span class="ev">⭐</span>':''}<span class="m">${mo1}${mo2}</span><span class="k">${k.slice(0,max).join('')}${k.length>max?'+'+(k.length-max):''}</span></button>`}
+  h+=`<button class="day${d.date?' date':''}${s===t?' today':''}${s===sel?' sel':''}${w===0?' sun':w===6?' sat':''}" data-f="${s}" aria-label="${esc(lab)}"${s===sel?' aria-current="date"':''}><span class="n">${i}</span>${ev.length?'<span class="ev pk">⭐</span>':''}<span class="m">${mo1}${mo2}</span><span class="k">${k.length?pk(k.slice(0,max).join('')):''}${k.length>max?'+'+(k.length-max):''}</span></button>`}
  put('grid',h)}
 /* 한 달 전과 작년(재작년…) 같은 날 중 기록이 있는 날만 보여준다 */
 function drawAgo(){const t=today(),[y,mo,d]=t.split('-').map(Number),o=[];
@@ -301,11 +309,11 @@ function drawDay(m,l){const t=today(),fut=sel>t,d=get('days/'+sel)||{},A=allActs
  $('dTitle').textContent=nice(sel);const ev=[...events(sel),...(FIX[sel.slice(5)]?[FIX[sel.slice(5)]]:[]),...(fut?[dd(sel)]:[])];$('evs').hidden=!ev.length;put('evs',ev.map(x=>`<span>${esc(x)}</span>`).join(''));
  put('big',btn('date',d.date,`<b>💑</b>${fut?'데이트 예정':'데이트'}`)+(fut?'':(hideLove?'':btn('love',d.love,'<b>❤️</b>사랑'))+btn('fight',d.fight,'<b>😤</b>싸웠어')+(d.fight?btn('made',d.made,'<b>🤝</b>화해했어'):'')));
  $('actH').textContent=fut?'같이 할 것':'같이 한 것';
- put('acts',Object.entries(A).map(([k,v])=>btn(k,d.acts?.[k],esc(v[0]+' '+v[1]))).join('')+`<button type="button" class="chip" data-f="+" aria-expanded="${adding}">＋ 직접 추가</button>`);$('actForm').hidden=!adding;
+ put('acts',Object.entries(A).map(([k,v])=>btn(k,d.acts?.[k],pk(v[0])+' '+esc(v[1]))).join('')+`<button type="button" class="chip" data-f="+" aria-expanded="${adding}">＋ 직접 추가</button>`);$('actForm').hidden=!adding;
  val('place',d.place);mapLink($('place').value);$('past').hidden=fut;if(fut)return;
- put('moods',Object.entries(MOODS).map(([k,v])=>btn(k,my.mood===k,`<b>${v[0]}</b>${v[1]}`,'')).join(''));val('text',my.text);
- const nm=l?.nick||'상대';$('hisH').textContent=nm+'의 일기';const hm=MOODS[hs.mood];$('his').textContent=(hm?hm[0]+' '+hm[1]+(hs.text?'\n':''):'')+(hs.text||'')||(l?'아직 적지 않았어요':'상대가 연결되면 여기에 보여요');
- $('re').hidden=!hs.text&&!hm;put('re',['❤️','😂','🥺'].map(x=>btn(x,my.react===x,x)).join(''));$('gotRe').hidden=!hs.react;$('gotRe').textContent=hs.react?`${nm}의 반응 ${hs.react}`:'';
+ put('moods',Object.entries(MOODS).map(([k,v])=>btn(k,my.mood===k,`${mi(k)}${v[1]}`,'')).join(''));val('text',my.text);
+ const nm=l?.nick||'상대';$('hisH').textContent=nm+'의 일기';const hm=MOODS[hs.mood];put('his',(hm?mi(hs.mood)+' '+hm[1]+(hs.text?'\n':''):'')+esc(hs.text)||(l?'아직 적지 않았어요':'상대가 연결되면 여기에 보여요'));
+ $('re').hidden=!hs.text&&!hm;put('re',['❤️','😂','🥺'].map(x=>btn(x,my.react===x,pk(x))).join(''));$('gotRe').hidden=!hs.react;$('gotRe').textContent=hs.react?`${nm}의 반응 ${hs.react}`:'';
  $('ques').textContent=Q[((num(sel)%Q.length)+Q.length)%Q.length];val('answer',my.answer);
  $('hisA').textContent=hs.answer?(my.answer?`${nm}: ${hs.answer}`:`${nm}님이 대답했어요. 내 대답을 적으면 보여요`):`${nm}의 대답을 기다리는 중`;
  put('pics',pics(on(d.photos).map(i=>[i,sel,d.photos[i]])))}
@@ -329,15 +337,15 @@ function drawHabit(){const m=mine(),l=love(),t=today();$('hNew').disabled=!m;if(
  put('hL',box('둘이 같이',B,'같이 지킬 습관을 만들어 보세요'));put('hR',box('나의 습관',M,'작은 것 하나부터 시작해 보세요')+(l?box(who(l)+'의 습관',L,''):''))}
 function drawDday(){put('dlist',upcoming().map(x=>`<li><div><b class="t">${esc(x.n)}</b><br><span class="sub">${x.d.replaceAll('-','.')} ${W[D(x.d).getDay()]}${x.y?' · 매년':''}</span></div><span class="d">${dd(x.d)}</span>${x.id?`<button class="x" data-f="x${x.id}" data-x="ddays/${x.id}">삭제</button>`:''}</li>`).join('')||'<li class="empty">사귄 날이나 디데이를 넣으면 여기에 모여요</li>')}
 function drawBucket(){const b=list('bucket').filter(x=>x.text).sort((a,b)=>!!a.done-!!b.done||b.at-a.at);$('bkC').textContent=b.length?`${b.filter(x=>x.done).length} / ${b.length}`:'';
- put('bk',b.map(x=>`<li class="${x.done?'done':''}"><button class="ic" data-f="k${x.id}" aria-pressed="${!!x.done}" aria-label="이뤘어요">${x.done?'💗':'🤍'}</button><div><span class="t">${esc(x.text)}</span>${x.done?`<br><span class="sub">${esc(x.done.replaceAll('-','.'))}에 이뤘어요</span>`:''}</div><button class="x" data-f="x${x.id}" data-x="bucket/${x.id}">삭제</button></li>`).join('')||'<li class="empty">첫 번째 소원을 적어보세요</li>')}
+ put('bk',b.map(x=>`<li class="${x.done?'done':''}"><button class="ic" data-f="k${x.id}" aria-pressed="${!!x.done}" aria-label="이뤘어요">${pk(x.done?'💗':'🤍')}</button><div><span class="t">${esc(x.text)}</span>${x.done?`<br><span class="sub">${esc(x.done.replaceAll('-','.'))}에 이뤘어요</span>`:''}</div><button class="x" data-f="x${x.id}" data-x="bucket/${x.id}">삭제</button></li>`).join('')||'<li class="empty">첫 번째 소원을 적어보세요</li>')}
 function drawMemory(){const t=today(),pre=range==='month'?t.slice(0,7):range==='year'?t.slice(0,4):'',inR=x=>x.id.startsWith(pre)&&x.id<=t,ds=list('days').filter(inR),A=allActs(),P=pair();
  put('range',[['month','이번 달'],['year','올해'],['all','전체']].map(([k,n])=>btn(k,range===k,n)).join(''));
  const es=P.flatMap(p=>list(`diary/${p.id}/days`).filter(inR).map(e=>({...e,p})));
  const both=P.length>1?es.filter(e=>e.p===P[0]&&e.text&&diary(P[1].id,e.id).text).length:0;
  put('stats',[['데이트',ds.filter(d=>d.date).length+'일'],...(hideLove?[]:[['사랑',ds.filter(d=>d.love).length+'일']]),['다툼',ds.filter(d=>d.fight).length+'일'],['둘 다 일기 쓴 날',both+'일']].map(([n,v])=>`<div><span class="num">${v}</span>${n}</div>`).join(''));
- const bars=(c,f)=>{const e=Object.entries(c).sort((a,b)=>b[1]-a[1]).slice(0,8),mx=e[0]?.[1];return e.map(([k,v])=>`<div class="bar"><span>${esc(f(k))}</span><i style="width:${v/mx*100}%"></i><span>${v}번</span></div>`).join('')||'<p class="empty">아직 기록이 없어요</p>'};
+ const bars=(c,f)=>{const e=Object.entries(c).sort((a,b)=>b[1]-a[1]).slice(0,8),mx=e[0]?.[1];return e.map(([k,v])=>`<div class="bar"><span>${f(k)}</span><i style="width:${v/mx*100}%"></i><span>${v}번</span></div>`).join('')||'<p class="empty">아직 기록이 없어요</p>'};
  const c={},q={};ds.forEach(d=>on(d.acts).forEach(k=>c[k]=(c[k]||0)+1));es.forEach(e=>{if(MOODS[e.mood])q[e.mood]=(q[e.mood]||0)+1});
- put('rank',bars(c,k=>(A[k]||['✨','지운 활동']).join(' ')));put('mrank',bars(q,k=>MOODS[k].join(' ')));
+ put('rank',bars(c,k=>{const a=A[k]||['✨','지운 활동'];return pk(a[0])+' '+esc(a[1])}));put('mrank',bars(q,k=>mi(k)+' '+MOODS[k][1]));
  const ph=list('days').sort((a,b)=>a.id<b.id?1:-1).flatMap(d=>on(d.photos).map(i=>[i,d.id,d.photos[i]]));$('gal').hidden=!ph.length;put('gallery',pics(ph.slice(0,120)));
  const s=$('search').value.trim().toLowerCase(),r=[];P.forEach(p=>list(`diary/${p.id}/days`).forEach(e=>e.text&&r.push([e.id,who(p),e.text])));list('days').forEach(d=>d.place&&r.push([d.id,'📍 장소',d.place]));
  put('found',r.filter(x=>!s||x[2].toLowerCase().includes(s)).sort((a,b)=>a[0]<b[0]?1:-1).slice(0,s?100:10).map((x,i)=>`<li><div><span class="sub">${x[0].replaceAll('-','.')} ${x[1]}</span><br>${esc(x[2].length>140?x[2].slice(0,140)+'…':x[2])}</div><button class="x" data-f="g${i}" data-go="${x[0]}">보기</button></li>`).join('')||`<li class="empty">${s?'찾는 기록이 없어요':'일기를 쓰면 여기에 모여요'}</li>`)}
@@ -372,7 +380,7 @@ $('hX').onclick=()=>{if($('hX').textContent==='삭제'){$('hX').textContent='정
 const habTap=k=>{const[a,id,d]=k.split('|');if(a==='e')habForm({...get('habits/'+id),id});else save(`diary/${me}/days/${d}`,{habits:{[id]:!did({id},me,d)}})};click('hL',(k)=>k&&habTap(k));click('hR',(k)=>k&&habTap(k));
 /* 데이트 뽑기: 활동과 아직 못 이룬 버킷리스트에서 하나. 지난 날짜를 보고 있으면 오늘에 넣는다 */
 let won=null;
-function roll(){const a=[...Object.entries(allActs()).map(([k,v])=>({k,t:v.join(' ')})),...list('bucket').filter(x=>x.text&&!x.done).map(x=>({b:x.text,t:'💗 '+x.text}))].filter(x=>x.t!==won?.t);won=a[Math.floor(Math.random()*a.length)];$('won').textContent=won.t}
+function roll(){const a=[...Object.entries(allActs()).map(([k,v])=>({k,t:v.join(' ')})),...list('bucket').filter(x=>x.text&&!x.done).map(x=>({b:x.text,t:'💗 '+x.text}))].filter(x=>x.t!==won?.t);won=a[Math.floor(Math.random()*a.length)];$('won').innerHTML=pk(won.t.split(' ')[0])+' '+esc(won.t.split(' ').slice(1).join(' '))}
 $('draw').onclick=()=>{flush();roll();const s=sel<today()?today():sel;$('diT').textContent=s===today()?'오늘은 이거 어때요?':nice(s)+'엔 이거 어때요?';$('dice').showModal()};$('diRe').onclick=roll;$('diX').onclick=()=>$('dice').close();
 $('diOk').onclick=()=>{const s=sel<today()?today():sel,d=get('days/'+s)||{};$('dice').close();if(s!==sel)pick(s);save('days/'+s,{date:true,...(won.k?{acts:{[won.k]:true}}:{place:[d.place,won.b].filter(Boolean).join(', ')})})};
 form('actForm',()=>{const n=$('actN').value.trim();if(!n)return;const i='c'+uid();save('acts/'+i,{n,e:$('actE').value.trim()||'✨'});save('days/'+sel,{acts:{[i]:true}});$('actN').value=$('actE').value='';adding=false;render()});

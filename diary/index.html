@@ -44,7 +44,7 @@ textarea{min-height:104px;font-family:"Gowun Dodum","Apple SD Gothic Neo",sans-s
 input:focus,textarea:focus{border-color:var(--hot);outline:0}
 ::placeholder{color:#a86d86;opacity:1}
 label{display:grid;gap:4px;font-size:15px}
-label.ck{display:flex;align-items:center;gap:10px;min-height:44px}label.ck input{width:22px;height:22px;min-height:0;accent-color:var(--hot);flex:none}
+label.j{font-size:18px}label.ck{display:flex;align-items:center;gap:10px;min-height:44px}label.ck input{width:22px;height:22px;min-height:0;accent-color:var(--hot);flex:none}
 /* notes */
 .notes{display:grid;gap:10px;margin-bottom:16px}
 .note{border-radius:20px 20px 20px 6px;background:#fff;padding:12px 16px}
@@ -161,7 +161,7 @@ dialog form,dialog .stack{display:grid;gap:14px}
   <a class="btn l map" id="map" target="_blank" rel="noopener" hidden>맛집 앱에서 보기</a>
   <div class="stack" id="past">
    <div class="stack" style="gap:8px"><h3>나의 기분</h3><div class="moods" id="moods"></div></div>
-   <label class="j">내가 느낀 점<textarea id="text" maxlength="5000" placeholder="오늘 어땠어요?"></textarea></label>
+   <label class="j"><span id="textH">오늘의 일기</span><textarea id="text" maxlength="5000" placeholder="오늘 어땠어요? 느낀 점을 편하게 적어보세요"></textarea></label>
    <p class="sub" id="gotRe" hidden></p>
    <div class="stack" style="gap:8px"><h3 id="hisH"></h3><div class="his" id="his"></div><div class="re" id="re" role="group" aria-label="상대 일기에 반응하기" hidden></div></div>
    <div class="stack" style="gap:8px"><h3>오늘의 질문</h3><p id="ques"></p><input id="answer" maxlength="300" placeholder="내 대답" aria-label="오늘의 질문 내 대답"><div class="his" id="hisA"></div></div>
@@ -318,7 +318,7 @@ function drawDay(m,l){const t=today(),fut=sel>t,d=get('days/'+sel)||{},A=allActs
  $('actH').textContent=fut?'같이 할 것':'같이 한 것';
  put('acts',Object.entries(A).map(([k,v])=>btn(k,d.acts?.[k],pk(v[0])+' '+esc(v[1]))).join('')+`<button type="button" class="chip" data-f="+" aria-expanded="${adding}">＋ 직접 추가</button>`);$('actForm').hidden=!adding;
  val('place',d.place);mapLink($('place').value);$('past').hidden=fut;if(fut)return;
- put('moods',Object.entries(MOODS).map(([k,v])=>btn(k,my.mood===k,`${mi(k)}${v[1]}`,'')).join(''));val('text',my.text);
+ put('moods',Object.entries(MOODS).map(([k,v])=>btn(k,my.mood===k,`${mi(k)}${v[1]}`,'')).join(''));val('text',my.text);$('textH').textContent=sel===t?'오늘의 일기':'이날의 일기';$('text').placeholder=sel===t?'오늘 어땠어요? 느낀 점을 편하게 적어보세요':'이날 어땠어요? 느낀 점을 편하게 적어보세요';
  const nm=l?.nick||'상대';$('hisH').textContent=nm+'의 일기';const hm=MOODS[hs.mood];put('his',(hm?mi(hs.mood)+' '+hm[1]+(hs.text?'\n':''):'')+esc(hs.text)||(l?'아직 적지 않았어요':'상대가 연결되면 여기에 보여요'));
  $('re').hidden=!hs.text&&!hm;put('re',['❤️','😂','🥺'].map(x=>btn(x,my.react===x,pk(x))).join(''));$('gotRe').hidden=!hs.react;$('gotRe').textContent=hs.react?`${nm}의 반응 ${hs.react}`:'';
  $('ques').textContent=Q[((num(sel)%Q.length)+Q.length)%Q.length];val('answer',my.answer);

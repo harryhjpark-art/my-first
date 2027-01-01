@@ -80,6 +80,7 @@ label.ck{display:flex;align-items:center;gap:10px;min-height:44px}label.ck input
 .past{display:grid;gap:10px;margin-bottom:16px}.past button{display:flex;gap:12px;align-items:center;text-align:left;background:var(--sun);border-radius:20px;padding:10px 16px;min-height:56px;width:100%}.past img{width:48px;height:48px;border-radius:12px;object-fit:cover;flex:none}.past b{display:block;font-weight:400}.past span{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .re{display:flex;gap:8px;align-items:center}.re .chip{font-size:20px;min-width:52px;padding:0 10px}.map{display:inline-flex;align-items:center;justify-self:start;text-decoration:none}
 .won{font:30px/1.3 Jua,sans-serif;text-align:center;background:var(--bg);border-radius:20px;padding:24px 12px}
+.fc{width:1.4em;height:1.4em;vertical-align:-.32em;display:inline-block}#jE .chip{font-size:25px;width:56px;height:56px;padding:0;border-radius:18px;line-height:1}#jE .chip[aria-pressed=true]{background:var(--mid);box-shadow:inset 0 0 0 3px var(--hot)}#jE .fc{width:42px;height:42px;vertical-align:middle}
 /* lists */
 ul{list-style:none;margin:0;padding:0}
 li{display:flex;align-items:center;gap:10px;padding:8px 0}li+li{border-top:1px solid var(--soft)}li>div{flex:1}
@@ -112,12 +113,12 @@ dialog form,dialog .stack{display:grid;gap:14px}
 <g fill="#fff" opacity=".65"><path d="M470 78q4-20 24-18 8-20 30-14 18 4 18 20 20-2 22 12z"/><path d="M250 58q4-14 18-12 8-14 24-8 12 4 12 12 14 0 14 8z"/></g>
 <path d="M0 214Q160 150 340 206T800 168V270H0z" fill="#ff9dbd"/><path d="M0 246Q220 196 470 232T800 214V270H0z" fill="#f57ba4"/>
 <g><ellipse cx="655" cy="240" rx="110" ry="9" fill="#d9548a" opacity=".55"/>
-<path d="M578 172q-10-46 6-48t14 42M612 166q6-44 20-38t-4 48" fill="#fff" stroke="#ffd0df" stroke-width="2"/><path d="M586 160q-4-24 2-26t6 24M618 160q4-22 9-20t-3 22" fill="#ffb0c8"/>
+<g id="hl"><path d="M578 172q-10-46 6-48t14 42M612 166q6-44 20-38t-4 48" fill="#fff" stroke="#ffd0df" stroke-width="2"/><path d="M586 160q-4-24 2-26t6 24M618 160q4-22 9-20t-3 22" fill="#ffb0c8"/>
 <path d="M552 240q-6-78 52-78t52 78z" fill="url(#g2)"/><path d="M632 172q24 18 24 68h-22q12-36-2-68z" fill="#ffd0df"/>
 <circle cx="590" cy="198" r="4.5" fill="#4a1430"/><circle cx="622" cy="198" r="4.5" fill="#4a1430"/><path d="M600 206q6 6 12 0" fill="none" stroke="#4a1430" stroke-width="3" stroke-linecap="round"/><ellipse cx="578" cy="208" rx="8" ry="5" fill="#ff9dbd"/><ellipse cx="634" cy="208" rx="8" ry="5" fill="#ff9dbd"/>
-<circle cx="672" cy="166" r="14" fill="#c97a5a"/><circle cx="730" cy="166" r="14" fill="#b26748"/><path d="M650 240q-6-84 52-84t52 84z" fill="#d98d6b"/><path d="M730 168q24 18 24 72h-22q12-38-2-72z" fill="#c0734f"/>
+</g><g id="hr"><circle cx="672" cy="166" r="14" fill="#c97a5a"/><circle cx="730" cy="166" r="14" fill="#b26748"/><path d="M650 240q-6-84 52-84t52 84z" fill="#d98d6b"/><path d="M730 168q24 18 24 72h-22q12-38-2-72z" fill="#c0734f"/>
 <ellipse cx="700" cy="206" rx="17" ry="12" fill="#ffe3d3"/><circle cx="684" cy="194" r="4.5" fill="#4a1430"/><circle cx="717" cy="194" r="4.5" fill="#4a1430"/><ellipse cx="700" cy="201" rx="5" ry="3.5" fill="#4a1430"/><path d="M694 208q6 6 12 0" fill="none" stroke="#4a1430" stroke-width="2.5" stroke-linecap="round"/>
-<path class="hb" d="M654 128c-26-18-28-36-14-42 8-3 13 3 14 8 1-5 6-11 14-8 14 6 12 24-14 42z" fill="#d42767"/></g>
+</g><path class="hb" d="M654 128c-26-18-28-36-14-42 8-3 13 3 14 8 1-5 6-11 14-8 14 6 12 24-14 42z" fill="#d42767"/></g>
 </svg>
 <div class="wrap"><button class="names j" id="names">콩쥬와 콩순이의</button><h1 id="count">커플 일기장</h1><p class="next" id="next">불러오는 중이에요</p><button class="gear j" id="gear" hidden>설정</button></div>
 </header>
@@ -184,7 +185,15 @@ const W='일월화수목금토',nice=s=>{const d=D(s);return `${d.getMonth()+1}�
 const TABS=[['cal','달력'],['wish','약속'],['dday','디데이'],['bucket','버킷'],['memory','추억']];
 const ACTS={drink:['🍻','술'],netflix:['📺','넷플릭스'],golf:['⛳','골프'],pool:['🎱','당구'],sing:['🎤','노래방'],movie:['🎬','영화관'],food:['🍽️','맛집'],cafe:['☕','카페'],trip:['✈️','여행'],drive:['🚗','드라이브'],walk:['🌸','산책'],gym:['💪','운동'],shop:['🛍️','쇼핑'],game:['🎮','게임'],cook:['🍳','요리'],show:['🎨','전시·공연']};
 const MOODS={love:['🥰','설레요'],happy:['😊','행복해요'],fun:['😆','신나요'],calm:['😌','편안해요'],miss:['🥺','보고싶어'],soso:['😐','그저그래'],tired:['😴','피곤해요'],sad:['😢','슬퍼요'],angry:['😡','화나요'],sick:['🤒','아파요']};
-const FACES=['🐰','🐻','🐱','🐶','🦊','🐼','🐥','🐹','🦁','🐸'];
+/* 이모티콘에 없는 캐릭터는 직접 그린다 (100x100, 바닥 y=100) */
+const eye=(x,y)=>`<circle cx="${x}" cy="${y}" r="5" fill="#4a1430"/><circle cx="${x+1.6}" cy="${y-1.8}" r="1.7" fill="#fff"/>`,cheek=(y,c)=>`<ellipse cx="21" cy="${y}" rx="7" ry="4.5" fill="${c}"/><ellipse cx="79" cy="${y}" rx="7" ry="4.5" fill="${c}"/>`,smile=(y,w=7)=>`<path d="M${50-w} ${y}q${w} ${w} ${w*2} 0" fill="none" stroke="#4a1430" stroke-width="3" stroke-linecap="round"/>`;
+const bow=(x,y,c)=>`<path d="M${x} ${y}l-13-8v16zM${x} ${y}l13-8v16z" fill="${c}" stroke="${c}" stroke-width="3" stroke-linejoin="round"/><circle cx="${x}" cy="${y}" r="4.5" fill="#fff"/>`;
+const CH={quokka:['쿼카',`<ellipse cx="30" cy="19" rx="11" ry="16" fill="#a8764c" transform="rotate(-14 30 19)"/><ellipse cx="70" cy="19" rx="11" ry="16" fill="#936339" transform="rotate(14 70 19)"/><ellipse cx="30" cy="20" rx="5.5" ry="10" fill="#f4bfae" transform="rotate(-14 30 20)"/><ellipse cx="70" cy="20" rx="5.5" ry="10" fill="#e3a793" transform="rotate(14 70 20)"/><path d="M7 100Q3 72 16 52Q22 22 50 22T84 52Q97 72 93 100z" fill="#c99562"/><path d="M76 33Q82 42 84 52Q97 72 93 100H79Q87 62 76 33z" fill="#b07c4c"/><ellipse cx="50" cy="94" rx="25" ry="17" fill="#f3dcbc"/><path d="M50 40q9 4 13 14 3 12-13 13t-13-13q4-10 13-14z" fill="#f3dcbc"/>${eye(31,46)}${eye(69,46)}<path d="M43 49q7-4 14 0-2 7-7 7t-7-7z" fill="#4a1430"/><path d="M35 58q7 8 15 2 8 6 15-2" fill="none" stroke="#4a1430" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M45 62.500h10q-1 5-5 5t-5-5z" fill="#ff7f9f"/><ellipse cx="23" cy="57" rx="7" ry="4.500" fill="#f79a98"/><ellipse cx="77" cy="57" rx="7" ry="4.500" fill="#f79a98"/><path d="M50 90Q44 74 66 70Q68 88 50 90z" fill="#63b35c"/><path d="M50 90Q56 80 63 74" fill="none" stroke="#3f8a45" stroke-width="2"/><ellipse cx="40" cy="86" rx="8" ry="6" fill="#a8764c" transform="rotate(20 40 86)"/><ellipse cx="60" cy="88" rx="8" ry="6" fill="#936339" transform="rotate(-20 60 88)"/>`],
+pbunny:['분홍 토끼',`<ellipse cx="35" cy="22" rx="10" ry="22" fill="#ffa9c6"/><ellipse cx="65" cy="22" rx="10" ry="22" fill="#f78db2"/><ellipse cx="35" cy="23" rx="4.5" ry="15" fill="#fff0f5"/><ellipse cx="65" cy="23" rx="4.5" ry="15" fill="#ffe1eb"/><path d="M6 100Q2 33 50 33T94 100z" fill="#ffb9d0"/><path d="M77 41Q95 60 94 100H80Q89 68 77 41z" fill="#f99bbc"/>${eye(33,62)}${eye(67,62)}<path d="M46 68h8l-4 5z" fill="#d42767"/>${smile(75)}${cheek(73,'#ff7fa8')}${bow(68,39,'#d42767')}`],
+pbear:['분홍 곰',`<circle cx="22" cy="29" r="15" fill="#ff9dbd"/><circle cx="78" cy="29" r="15" fill="#f27fa6"/><circle cx="23" cy="30" r="7.5" fill="#ffe1eb"/><circle cx="77" cy="30" r="7.5" fill="#ffd0df"/><path d="M5 100Q1 22 50 22T95 100z" fill="#ff9dbd"/><path d="M76 31Q96 52 95 100H80Q90 64 76 31z" fill="#f27fa6"/><ellipse cx="50" cy="64" rx="19" ry="14" fill="#fff"/>${eye(31,52)}${eye(69,52)}<ellipse cx="50" cy="58" rx="6" ry="4.3" fill="#4a1430"/>${smile(66,6)}${cheek(64,'#f0568c')}<path d="M50 97c-11-7-11-16-4-16 2 0 4 2 4 4 0-2 2-4 4-4 7 0 7 9-4 16z" fill="#d42767"/>`],
+heart:['하트 요정',`<ellipse cx="9" cy="52" rx="10" ry="16" fill="#fff" transform="rotate(-25 9 52)"/><ellipse cx="91" cy="52" rx="10" ry="16" fill="#ffe1eb" transform="rotate(25 91 52)"/><path d="M50 100C0 70 2 24 30 24c11 0 18 7 20 15 2-8 9-15 20-15 28 0 30 46-20 76z" fill="#f0568c"/><path d="M24 33q-9 4-9 15" fill="none" stroke="#ffb9d0" stroke-width="5" stroke-linecap="round"/>${eye(35,55)}${eye(65,55)}${smile(63)}<ellipse cx="26" cy="64" rx="6" ry="4" fill="#ffa9c6"/><ellipse cx="74" cy="64" rx="6" ry="4" fill="#ffa9c6"/><path d="M36 25V6l8 8 6-10 6 10 8-8v19z" fill="#ffd25e" stroke="#ffd25e" stroke-width="3" stroke-linejoin="round"/><circle cx="50" cy="18" r="3.5" fill="#d42767"/>`]};
+const fc=f=>Object.hasOwn(CH,f)?`<svg class="fc" viewBox="0 0 100 100" role="img" aria-label="${CH[f][0]}">${CH[f][1]}</svg>`:esc(f),who=m=>fc(m.face)+' '+esc(m.nick);
+const FACES=[...Object.keys(CH),'🐰','🐻','🐱','🐶','🦊','🐼','🐥','🐹','🦁','🐸','🐷','🦄','🌸'];
 const FIX={'01-01':'새해 첫날','02-14':'밸런타인데이','03-01':'삼일절','03-14':'화이트데이','05-05':'어린이날','05-08':'어버이날','06-06':'현충일','08-15':'광복절','10-03':'개천절','10-09':'한글날','11-11':'빼빼로데이','12-25':'크리스마스'};
 const Q=['오늘 상대에게 가장 고마웠던 순간은?','첫인상은 어땠어요?','우리가 처음 만난 날, 가장 기억나는 장면은?','요즘 나를 가장 웃게 하는 상대의 습관은?','함께 꼭 다시 가고 싶은 곳은?','상대에게 듣고 싶은 말 한마디는?','내가 사랑받는다고 느끼는 순간은?','힘든 날, 어떻게 해주면 좋아요?','상대의 목소리가 가장 좋을 때는?','같이 배워보고 싶은 것은?','1년 뒤 우리는 어떤 모습일까요?','상대를 색깔로 표현한다면?','우리 노래를 하나 고른다면?','하루를 통째로 함께 쓴다면 뭘 할까요?','상대가 해준 음식이나 골라준 메뉴 중 최고는?','싸웠을 때 먼저 듣고 싶은 말은?','상대에게 배운 점은?','함께 살면 꼭 지키고 싶은 규칙은?','몰래 감동받았던 일은?','상대의 옷차림 중 가장 좋아하는 것은?','요즘 내 가장 큰 고민은?','우리만 아는 농담은?','다음 데이트에서 하고 싶은 것은?','상대와 닮아가는 점은?','받았던 선물 중 가장 기억에 남는 것은?','혼자만의 시간이 필요할 때 어떻게 알려줄까요?','어릴 때의 상대를 만난다면 해주고 싶은 말은?','상대가 가장 멋져 보였던 순간은?','같이 보고 싶은 영화나 드라마는?','오늘 하루를 세 단어로 말하면?','우리 여행에서 최고의 순간은?','상대의 가족이나 친구에게 고마웠던 일은?','요즘 상대가 애쓰고 있다고 느끼는 점은?','비 오는 날 같이 하고 싶은 것은?','내가 더 잘해주고 싶은 부분은?','우리 사이에서 절대 변하지 않았으면 하는 것은?'];
 const ls={get:k=>{try{return localStorage.getItem(k)}catch{return null}},set:(k,v)=>{try{localStorage.setItem(k,v)}catch{}}};
@@ -237,13 +246,15 @@ function render(){
  put('tabs',TABS.map(([k,n])=>`<button data-f="${k}"${k===tab?' aria-current="page"':''}>${n}</button>`).join(''));
  TABS.forEach(([k])=>$(k).hidden=k!==tab);
  $('gear').hidden=!m;
- if(ready){$('names').textContent=m?`${m.face} ${m.nick} ♥ ${l?l.face+' '+l.nick:'?'}`:'콩쥬와 콩순이의';
+ if(ready){put('names',m?`${who(m)} ♥ ${l?who(l):'?'}`:'콩쥬와 콩순이의');hero('hl',m);hero('hr',l);
   const n=a?diff(a,t)+1:0;$('count').textContent=a?(n>0?n.toLocaleString()+'일째':'D-'+(1-n)):m?'첫날은?':'커플 일기장';
   const u=upcoming().find(x=>x.d>=t);$('next').textContent=u?`${u.n} ${dd(u.d)}`:m?'설정에서 사귄 날을 정해주세요':'오늘부터 하나씩 적어봐요'}
  gate(m,l);$('notes').hidden=!m;drawAgo();
- if(m){$('hisN').textContent=l?`${l.face} ${l.nick}의 한마디`:'상대의 한마디';$('hisNote').textContent=l?.note||(l?'아직 한마디가 없어요':'연결되면 여기에 보여요');$('myN').textContent=`${m.face} 나의 한마디`;val('myNote',m.note)}
+ if(m){put('hisN',l?who(l)+'의 한마디':'상대의 한마디');$('hisNote').textContent=l?.note||(l?'아직 한마디가 없어요':'연결되면 여기에 보여요');put('myN',fc(m.face)+' 나의 한마디');val('myNote',m.note)}
  if(tab==='cal'){drawCal(m,l);drawDay(m,l)}else if(tab==='wish')drawWish();else if(tab==='dday')drawDday();else if(tab==='bucket')drawBucket();else drawMemory();
 }
+/* 직접 그린 캐릭터를 고르면 맨 위 그림도 그 캐릭터로 바뀐다 */
+const HERO={};function hero(id,m){const e=$(id);HERO[id]??=e.innerHTML;put(id,m&&Object.hasOwn(CH,m.face)?`<g transform="translate(${id==='hl'?546:645} 130) scale(1.1)">${CH[m.face][1]}</g>`:HERO[id])}
 function gate(m,l){$('gate').hidden=!ready||!!(m&&l);if($('gate').hidden)return;
  put('gate',m?`<h3>지금은 혼자 쓰는 중이에요</h3><p>먼저 편하게 적어두세요. 상대가 이 코드로 들어오면 그동안 쓴 기록까지 함께 보여요.</p><div class="code">${esc(code)}</div><div class="row"><button class="btn" data-f="share">상대에게 보내기</button><button class="btn l" data-f="link">상대 코드 입력</button></div>`
  :`<h3>둘만의 일기장을 시작해요</h3><p>혼자 먼저 쓰기 시작하고, 상대는 나중에 연결해도 돼요.</p><div class="row" style="margin-top:10px"><button class="btn" data-f="new">시작하기</button><button class="btn l" data-f="link">받은 코드로 연결</button></div>`)}
@@ -260,8 +271,8 @@ function drawCal(m,l){const[y,mo]=ym.split('-').map(Number),first=new Date(y,mo-
 /* 한 달 전과 작년(재작년…) 같은 날 중 기록이 있는 날만 보여준다 */
 function drawAgo(){const t=today(),[y,mo,d]=t.split('-').map(Number),o=[];
  for(const[n,yy,mm]of[['한 달 전',y,mo-2],...[1,2,3,4,5].map(i=>[i+'년 전',y-i,mo-1])]){const x=new Date(yy,mm,d);if(x.getDate()!==d)continue;const s=iso(x),v=get('days/'+s)||{},e=pair().map(p=>[p,diary(p.id,s)]).find(z=>z[1].text),ph=on(v.photos)[0],A=allActs();
-  const w=e?`${e[0].face} ${e[1].text}`:v.place||on(v.acts).map(k=>A[k]?.join(' ')).filter(Boolean).join(', ')||(ph?'사진을 남긴 날':v.date?'데이트한 날 💑':'');
-  if(w)o.push(`<button type="button" data-f="ago${s}" data-go="${s}">${ph?`<img src="${esc(v.photos[ph])}" alt="">`:''}<div><b class="j">${n} 오늘</b><span>${esc(w)}</span></div></button>`)}
+  const w=e?fc(e[0].face)+' '+esc(e[1].text):esc(v.place||on(v.acts).map(k=>A[k]?.join(' ')).filter(Boolean).join(', ')||(ph?'사진을 남긴 날':v.date?'데이트한 날 💑':''));
+  if(w)o.push(`<button type="button" data-f="ago${s}" data-go="${s}">${ph?`<img src="${esc(v.photos[ph])}" alt="">`:''}<div><b class="j">${n} 오늘</b><span>${w}</span></div></button>`)}
  $('ago').hidden=!o.length;put('ago',o.join(''))}
 const mapLink=v=>{const q=(v||'').trim();$('map').hidden=!q;$('map').href='https://harryhjpark-art.github.io/matzip-map/public/#q='+encodeURIComponent(q)};
 function drawDay(m,l){const t=today(),fut=sel>t,d=get('days/'+sel)||{},A=allActs(),my=diary(m?.id,sel),hs=diary(l?.id,sel);
@@ -280,7 +291,7 @@ function drawDay(m,l){const t=today(),fut=sel>t,d=get('days/'+sel)||{},A=allActs
 const pics=a=>a.map(([i,s,src])=>`<button data-f="${esc(i)}" data-d="${s}"><img loading="lazy" src="${esc(src)}" alt="${nice(s)} 사진"></button>`).join('');
 function drawWish(){put('wishKind',btn('wish',kind==='wish','바라는 것')+btn('dont',kind==='dont','하지 말아야 할 것'));$('wishText').placeholder=kind==='wish'?'자기 전에 전화해 주기':'연락 없이 늦지 않기';
  for(const[k,id]of[['wish','wishes'],['dont','donts']])put(id,pair().map(p=>{const w=list('wishes').filter(x=>x.kind===k&&x.by===p.id).sort((a,b)=>b.at-a.at),I=p.id===me;
-  return `<h3 style="margin-top:16px">${esc(p.face+' '+p.nick)}${I?' (나)':''}</h3>${w.length?'<ul>'+w.map(x=>`<li><div class="t">${esc(x.text)}${I&&x.ack?'<br><span class="sub">상대가 약속했어요 💕</span>':''}</div>${I?`<button class="x" data-f="x${x.id}" data-x="wishes/${x.id}">삭제</button>`:btn('k'+x.id,x.ack,x.ack?'약속했어':'약속할게')}</li>`).join('')+'</ul>':'<p class="empty">아직 없어요</p>'}`}).join('')||'<p class="empty">연결하면 적을 수 있어요</p>')}
+  return `<h3 style="margin-top:16px">${who(p)}${I?' (나)':''}</h3>${w.length?'<ul>'+w.map(x=>`<li><div class="t">${esc(x.text)}${I&&x.ack?'<br><span class="sub">상대가 약속했어요 💕</span>':''}</div>${I?`<button class="x" data-f="x${x.id}" data-x="wishes/${x.id}">삭제</button>`:btn('k'+x.id,x.ack,x.ack?'약속했어':'약속할게')}</li>`).join('')+'</ul>':'<p class="empty">아직 없어요</p>'}`}).join('')||'<p class="empty">연결하면 적을 수 있어요</p>')}
 function drawDday(){put('dlist',upcoming().map(x=>`<li><div><b class="t">${esc(x.n)}</b><br><span class="sub">${x.d.replaceAll('-','.')} ${W[D(x.d).getDay()]}${x.y?' · 매년':''}</span></div><span class="d">${dd(x.d)}</span>${x.id?`<button class="x" data-f="x${x.id}" data-x="ddays/${x.id}">삭제</button>`:''}</li>`).join('')||'<li class="empty">사귄 날이나 디데이를 넣으면 여기에 모여요</li>')}
 function drawBucket(){const b=list('bucket').filter(x=>x.text).sort((a,b)=>!!a.done-!!b.done||b.at-a.at);$('bkC').textContent=b.length?`${b.filter(x=>x.done).length} / ${b.length}`:'';
  put('bk',b.map(x=>`<li class="${x.done?'done':''}"><button class="ic" data-f="k${x.id}" aria-pressed="${!!x.done}" aria-label="이뤘어요">${x.done?'💗':'🤍'}</button><div><span class="t">${esc(x.text)}</span>${x.done?`<br><span class="sub">${esc(x.done.replaceAll('-','.'))}에 이뤘어요</span>`:''}</div><button class="x" data-f="x${x.id}" data-x="bucket/${x.id}">삭제</button></li>`).join('')||'<li class="empty">첫 번째 소원을 적어보세요</li>')}
@@ -293,8 +304,8 @@ function drawMemory(){const t=today(),pre=range==='month'?t.slice(0,7):range==='
  const c={},q={};ds.forEach(d=>on(d.acts).forEach(k=>c[k]=(c[k]||0)+1));es.forEach(e=>{if(MOODS[e.mood])q[e.mood]=(q[e.mood]||0)+1});
  put('rank',bars(c,k=>(A[k]||['✨','지운 활동']).join(' ')));put('mrank',bars(q,k=>MOODS[k].join(' ')));
  const ph=list('days').sort((a,b)=>a.id<b.id?1:-1).flatMap(d=>on(d.photos).map(i=>[i,d.id,d.photos[i]]));$('gal').hidden=!ph.length;put('gallery',pics(ph.slice(0,120)));
- const s=$('search').value.trim().toLowerCase(),r=[];P.forEach(p=>list(`diary/${p.id}/days`).forEach(e=>e.text&&r.push([e.id,p.face+' '+p.nick,e.text])));list('days').forEach(d=>d.place&&r.push([d.id,'📍 장소',d.place]));
- put('found',r.filter(x=>!s||x[2].toLowerCase().includes(s)).sort((a,b)=>a[0]<b[0]?1:-1).slice(0,s?100:10).map((x,i)=>`<li><div><span class="sub">${x[0].replaceAll('-','.')} ${esc(x[1])}</span><br>${esc(x[2].length>140?x[2].slice(0,140)+'…':x[2])}</div><button class="x" data-f="g${i}" data-go="${x[0]}">보기</button></li>`).join('')||`<li class="empty">${s?'찾는 기록이 없어요':'일기를 쓰면 여기에 모여요'}</li>`)}
+ const s=$('search').value.trim().toLowerCase(),r=[];P.forEach(p=>list(`diary/${p.id}/days`).forEach(e=>e.text&&r.push([e.id,who(p),e.text])));list('days').forEach(d=>d.place&&r.push([d.id,'📍 장소',d.place]));
+ put('found',r.filter(x=>!s||x[2].toLowerCase().includes(s)).sort((a,b)=>a[0]<b[0]?1:-1).slice(0,s?100:10).map((x,i)=>`<li><div><span class="sub">${x[0].replaceAll('-','.')} ${x[1]}</span><br>${esc(x[2].length>140?x[2].slice(0,140)+'…':x[2])}</div><button class="x" data-f="g${i}" data-go="${x[0]}">보기</button></li>`).join('')||`<li class="empty">${s?'찾는 기록이 없어요':'일기를 쓰면 여기에 모여요'}</li>`)}
 /* 입력 */
 const timers={};
 function text(id,path){const e=$(id);e.addEventListener('input',()=>{const[p,k]=path(),v=e.value;clearTimeout(timers[id]?.t);const go=()=>{clearTimeout(timers[id]?.t);delete timers[id];save(p,{[k]:v})};timers[id]={t:setTimeout(go,800),go};$('saved').textContent='쓰는 중'});e.addEventListener('blur',()=>timers[id]?.go())}
@@ -334,7 +345,7 @@ const show=async(i,b)=>{viewing=[i,b.dataset.d];$('vI').src=b.querySelector('img
 $('vX').onclick=()=>$('view').close();
 $('vD').onclick=()=>{if($('vD').textContent==='사진 삭제'){$('vD').textContent='정말 삭제할까요?';return}const[i,d]=viewing;$('view').close();save('days/'+d,{photos:{[i]:false}});del('photo/'+i)};
 /* 시작, 설정 */
-const faces=()=>put('jE',FACES.map(f=>btn(f,f===face,f)).join(''));
+const faces=()=>put('jE',FACES.map(f=>btn(f,f===face,fc(f))).join(''));
 click('jE',k=>{face=k;faces()});
 function openJoin(){const m=mine();if($('join').open)return;$('jT').textContent=m?'설정':'일기장 시작하기';$('jGo').textContent=m?'저장':'시작하기';$('jN').value=m?.nick||'';face=m?.face||FACES[0];$('jB').value=m?.birth||'';$('jS').value=since()||'';$('jB').max=today();$('hide').checked=hideLove;$('more').hidden=!m;
  const l=love(),ca=list('acts').filter(a=>a.n);put('mine',ca.length?'<h3>직접 만든 활동</h3><ul>'+ca.map(a=>`<li><div>${esc((a.e||'✨')+' '+a.n)}</div><button type="button" class="x" data-x="acts/${a.id}">삭제</button></li>`).join('')+'</ul>':'');
@@ -352,7 +363,7 @@ $('lX').onclick=()=>$('link').close();
 $('lForm').addEventListener('submit',async e=>{e.preventDefault();const c=$('lC').value.toUpperCase().replace(/[^A-Z0-9]/g,'');if(!c)return;$('lE').textContent='찾는 중이에요';
  try{const{fs}=await load(),s=await limit(fs.getDocFromServer(rootRef(c)));if(!s.exists())return $('lE').textContent='그런 코드가 없어요. 다시 확인해 주세요.';const d=s.data();if(d.app!=='diary')return $('lE').textContent='이 코드는 다른 앱의 코드예요. 일기장에서 만든 코드를 넣어주세요.';if(c===code)return $('lE').textContent='내 코드예요. 상대에게 이 코드를 보내주세요.';
   found={c,d};$('lE').textContent='';$('lC').hidden=true;$('lGo').hidden=true;const ms=Object.entries(d.members||{}),me0=mine();
-  put('lM',(ms.length<2?`<h3>${esc(ms[0]?.[1].nick||'상대')}님의 일기장이에요</h3>${me0?'':'<label>내 애칭<input id="lN" maxlength="12" placeholder="예: 콩쥬"></label>'}<button type="button" class="btn" data-f="new">${esc(ms[0]?.[1].nick||'상대')}님과 연결하기</button>`:'<h3>이미 두 사람이 연결돼 있어요</h3>')+'<p class="sub">휴대폰을 바꿨거나 다시 들어왔다면 나를 골라주세요.</p>'+ms.map(([p,m])=>`<button type="button" class="btn l" data-f="p${esc(p)}">나는 ${esc(m.face+' '+m.nick)}</button>`).join(''))}
+  put('lM',(ms.length<2?`<h3>${esc(ms[0]?.[1].nick||'상대')}님의 일기장이에요</h3>${me0?'':'<label>내 애칭<input id="lN" maxlength="12" placeholder="예: 콩쥬"></label>'}<button type="button" class="btn" data-f="new">${esc(ms[0]?.[1].nick||'상대')}님과 연결하기</button>`:'<h3>이미 두 사람이 연결돼 있어요</h3>')+'<p class="sub">휴대폰을 바꿨거나 다시 들어왔다면 나를 골라주세요.</p>'+ms.map(([p,m])=>`<button type="button" class="btn l" data-f="p${esc(p)}">나는 ${who(m)}</button>`).join(''))}
  catch(x){$('lE').textContent=why(x)}});
 click('lM',async k=>{const old=mine(),{c,d}=found;let p,m;if(k==='new'){const n=old?.nick||$('lN').value.trim();if(!n){$('lE').textContent='내 애칭을 적어주세요.';return $('lN').focus()}
   p=old?me:rnd(10,ALPHA.toLowerCase());const o=Object.values(d.members||{})[0];m={nick:n,face:old?.face||FACES.find(f=>f!==o?.face),birth:old?.birth||'',note:old?.note||'',joined:Date.now()}}else p=k.slice(1);

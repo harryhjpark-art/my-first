@@ -115,7 +115,7 @@ dialog form,dialog .stack{display:grid;gap:14px}
 <ellipse cx="700" cy="206" rx="17" ry="12" fill="#ffe3d3"/><circle cx="684" cy="194" r="4.5" fill="#4a1430"/><circle cx="717" cy="194" r="4.5" fill="#4a1430"/><ellipse cx="700" cy="201" rx="5" ry="3.5" fill="#4a1430"/><path d="M694 208q6 6 12 0" fill="none" stroke="#4a1430" stroke-width="2.5" stroke-linecap="round"/>
 <path class="hb" d="M654 128c-26-18-28-36-14-42 8-3 13 3 14 8 1-5 6-11 14-8 14 6 12 24-14 42z" fill="#d42767"/></g>
 </svg>
-<div class="wrap"><button class="names j" id="names">우리 둘</button><h1 id="count">커플 일기장</h1><p class="next" id="next">불러오는 중이에요</p><button class="gear j" id="gear" hidden>설정</button></div>
+<div class="wrap"><button class="names j" id="names">콩쥬와 콩순이의</button><h1 id="count">커플 일기장</h1><p class="next" id="next">불러오는 중이에요</p><button class="gear j" id="gear" hidden>설정</button></div>
 </header>
 <nav aria-label="메뉴"><div class="wrap" id="tabs"></div></nav>
 <main class="wrap">
@@ -229,7 +229,7 @@ function render(){
  put('tabs',TABS.map(([k,n])=>`<button data-f="${k}"${k===tab?' aria-current="page"':''}>${n}</button>`).join(''));
  TABS.forEach(([k])=>$(k).hidden=k!==tab);
  $('gear').hidden=!m;
- if(ready){$('names').textContent=m?`${m.face} ${m.nick} ♥ ${l?l.face+' '+l.nick:'?'}`:'우리 둘';
+ if(ready){$('names').textContent=m?`${m.face} ${m.nick} ♥ ${l?l.face+' '+l.nick:'?'}`:'콩쥬와 콩순이의';
   const n=a?diff(a,t)+1:0;$('count').textContent=a?(n>0?n.toLocaleString()+'일째':'D-'+(1-n)):m?'첫날은?':'커플 일기장';
   const u=upcoming().find(x=>x.d>=t);$('next').textContent=u?`${u.n} ${dd(u.d)}`:m?'설정에서 사귄 날을 정해주세요':'오늘부터 하나씩 적어봐요'}
  gate(m,l);$('notes').hidden=!m;

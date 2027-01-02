@@ -253,6 +253,54 @@
   .tabs button.on { color: var(--text); font-weight: 700; }
   .tabs button.on .ti { filter: none; opacity: 1; }
 
+  /* 홈트 */
+  .fig { display: block; color: var(--text); }
+  .fig .far { opacity: .38; }
+  .fig.front .far { opacity: 1; }
+  .fig polyline, .fig line { fill: none; stroke: currentColor; stroke-linecap: round; stroke-linejoin: round; }
+  .fig .floor { stroke: var(--line); stroke-width: 2; }
+  .ht-lv { display: flex; gap: 6px; margin: 8px 0 4px; }
+  .ht-lv button { flex: 1; border: 1px solid var(--line); border-radius: 10px; padding: 8px 0; font-size: 13px; }
+  .ht-lv button.on { background: var(--green); border-color: var(--green); color: #fff; font-weight: 700; }
+  .rt { background: var(--bg2); border-radius: 14px; padding: 14px; margin: 12px 0; }
+  .rt h4 { margin: 0; font-size: 17px; display: flex; justify-content: space-between; align-items: center; }
+  .rt .meta { font-size: 12px; color: var(--sub); margin: 3px 0 10px; }
+  .rt-figs { display: flex; gap: 4px; overflow-x: auto; scrollbar-width: none; margin-bottom: 10px; }
+  .rt-figs::-webkit-scrollbar { display: none; }
+  .rt-figs div { flex: none; width: 58px; text-align: center; font-size: 10px; color: var(--sub); }
+  .rt-figs .fig { background: var(--bg); border-radius: 10px; margin-bottom: 2px; }
+  .rt .go { width: 100%; background: var(--green); color: #fff; font-weight: 700; font-size: 16px; border-radius: 12px; padding: 12px 0; }
+  .dict { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .dict > div { background: var(--bg2); border-radius: 12px; padding: 8px; text-align: center; }
+  .dict .fig { background: var(--bg); border-radius: 10px; margin: 0 auto 6px; }
+  .dict b { font-size: 14px; }
+  .dict p { font-size: 11px; color: var(--sub); margin: 3px 0 0; line-height: 1.45; word-break: keep-all; }
+  .ht-h { font-size: 15px; font-weight: 700; margin: 22px 0 8px; }
+  .ht { position: fixed; inset: 0; z-index: 30; background: var(--bg); display: flex; flex-direction: column; align-items: center;
+    padding: calc(10px + env(safe-area-inset-top)) 20px calc(16px + env(safe-area-inset-bottom)); max-width: 640px; margin: 0 auto; }
+  .ht-top { width: 100%; display: flex; align-items: center; justify-content: space-between; font-size: 14px; color: var(--sub); }
+  .ht-top button { font-size: 20px; width: 44px; height: 44px; }
+  .ht-bar { width: 100%; height: 5px; background: var(--bg2); border-radius: 3px; overflow: hidden; margin: 4px 0 10px; }
+  .ht-bar div { height: 100%; background: var(--green); width: 0; transition: width .3s; }
+  .ht-phase { font-size: 14px; font-weight: 700; padding: 4px 14px; border-radius: 14px; background: var(--green); color: #fff; }
+  .ht-phase.rest { background: var(--bg2); color: var(--sub); }
+  .ht-phase.ready { background: #f08a24; }
+  .ht-fig { flex: 1; min-height: 0; width: 100%; display: flex; align-items: center; justify-content: center; }
+  .ht-fig .fig { width: min(78vw, 46vh, 340px); height: auto; }
+  .ht.rest .ht-fig .fig { opacity: .55; }
+  .ht-name { font-size: 30px; font-weight: 800; }
+  .ht-cue { font-size: 14px; color: var(--sub); text-align: center; line-height: 1.5; margin: 4px 0 2px; word-break: keep-all; min-height: 42px; }
+  .ht-time { font-size: 64px; font-weight: 800; font-variant-numeric: tabular-nums; line-height: 1.1; }
+  .ht-time.last { color: #e8553f; }
+  .ht-next { font-size: 13px; color: var(--sub); min-height: 20px; }
+  .ht-ctrl { display: flex; gap: 22px; margin-top: 10px; }
+  .ht-ctrl button { width: 60px; height: 60px; border-radius: 50%; background: var(--bg2); font-size: 22px; }
+  .ht-ctrl #htPlay { width: 76px; height: 76px; background: var(--green); color: #fff; font-size: 28px; }
+  .ht-done { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: 10px; width: 100%; }
+  .ht-done .big { font-size: 56px; }
+  .ht-done h2 { margin: 0; font-size: 24px; }
+  .ht-done .btn { width: 100%; }
+
   /* 운동 상세 */
   .ex-wrap { margin-bottom: 10px; }
   .ex-wrap .ex-item { margin-bottom: 4px; }
@@ -331,6 +379,7 @@
   <button data-tab="ex"><span class="ti">🏋️</span>운동</button>
   <button data-tab="food"><span class="ti">🍚</span>식단</button>
   <button data-tab="drink"><span class="ti">🍺</span>술</button>
+  <button data-tab="home"><span class="ti">🤸</span>홈트</button>
 </nav>
 
 <button class="fab" id="fab" aria-label="내 기록하기">+</button>
@@ -382,6 +431,22 @@
   <button class="danger" id="deleteDay">이 날 기록 전체 삭제</button>
 </div>
 
+<!-- 홈트 따라하기 화면 -->
+<div class="ht" id="ht" hidden>
+  <div class="ht-top"><button id="htClose" aria-label="그만하기">✕</button><span id="htProg"></span><button id="htVoice" aria-label="음성 안내">🔊</button></div>
+  <div class="ht-bar"><div id="htBar"></div></div>
+  <div id="htRun" style="display:contents">
+    <div class="ht-phase" id="htPhase"></div>
+    <div class="ht-fig" id="htFig"></div>
+    <div class="ht-name" id="htName"></div>
+    <div class="ht-cue" id="htCue"></div>
+    <div class="ht-time" id="htTime"></div>
+    <div class="ht-next" id="htNext"></div>
+    <div class="ht-ctrl"><button id="htPrev" aria-label="이전">⏮</button><button id="htPlay" aria-label="멈춤">⏸</button><button id="htSkip" aria-label="다음">⏭</button></div>
+  </div>
+  <div class="ht-done" id="htDone" hidden></div>
+</div>
+
 <!-- 운동 상세 시트 (기록 시트 위에 한 겹 더) -->
 <div class="sheet sheet2" id="detailSheet">
   <div class="sheet-head">
@@ -408,7 +473,7 @@
   <p class="hint" id="storageHint"></p>
 </div>
 
-<script src="firebase-config.js?v=12"></script>
+<script src="firebase-config.js?v=13"></script>
 <script type="module">
   const FB_VER = '10.12.2';
   const LS_SOLO = 'exercise-calendar-v1';        // 혼자 쓸 때 기록 (예전 버전과 같은 자리)
@@ -423,6 +488,7 @@
     { name: '요가', color: '#e05fa8' },
     { name: '필라테스', color: '#f08a24' },
     { name: '등산', color: '#6b8e23' },
+    { name: '홈트', color: '#00a0a0' },
     { name: '기타', color: '#888888' },
   ];
   const DRINKS = [
@@ -1305,7 +1371,8 @@
   }
 
   function renderLog() {
-    $('title').textContent = { ex: '운동 기록', food: '식단 · 몸무게', drink: '술 기록' }[tab];
+    $('title').textContent = { ex: '운동 기록', food: '식단 · 몸무게', drink: '술 기록', home: '홈트레이닝' }[tab];
+    if (tab === 'home') { $('filter').classList.remove('show'); $('logView').innerHTML = renderHome(); startFigLoop(); return; }
     $('logView').innerHTML = tab === 'ex' ? renderExLog() : tab === 'food' ? renderFoodLog() : renderDrinkLog();
   }
   $('tabs').addEventListener('click', e => {
@@ -1334,6 +1401,235 @@
     const g = e.target.closest('[data-go]'); if (!g) return;
     selected = g.dataset.go; render();
     setTimeout(() => $('detail').scrollIntoView({ behavior: 'smooth' }), 50);
+  });
+
+  // ---------- 홈트 ----------
+  // 동작 그림: 옆에서 본 사람 모양. 관절 좌표(100×100)를 A↔B 두 자세 사이로 부드럽게 움직임
+  // h 머리, s 어깨, p 엉덩이, k1/f1 가까운 다리 무릎/발, k2/f2 먼 다리, e1/w1 가까운 팔 팔꿈치/손, e2/w2 먼 팔
+  const STAND = { h: [50, 15], s: [50, 25], p: [50, 52], k1: [51, 71], f1: [51, 90], k2: [49, 71], f2: [49, 90], e1: [51, 38], w1: [52, 50], e2: [49, 38], w2: [48, 50] };
+  const MOVES = {
+    squat: { name: '스쿼트', sec: 2.4, cue: '발은 어깨너비, 엉덩이를 뒤로 빼며 앉기\n무릎은 발끝 방향으로',
+      A: { ...STAND, e1: [60, 27], w1: [70, 28], e2: [59, 27], w2: [69, 28] },
+      B: { h: [54, 36], s: [50, 44], p: [34, 66], k1: [54, 68], f1: [50, 90], k2: [52, 68], f2: [48, 90], e1: [62, 46], w1: [72, 46], e2: [61, 46], w2: [71, 46] } },
+    pushup: { name: '푸시업', sec: 2.4, cue: '머리부터 발끝까지 일직선\n힘들면 무릎을 바닥에 대고',
+      A: { h: [81, 51], s: [73, 56], p: [46, 71], k1: [32, 79], f1: [16, 88], k2: [32, 79], f2: [16, 88], e1: [73, 72], w1: [73, 88], e2: [72, 72], w2: [71, 88] },
+      B: { h: [79, 73], s: [70, 76], p: [44, 82], k1: [30, 85], f1: [16, 88], k2: [30, 85], f2: [16, 88], e1: [61, 83], w1: [73, 88], e2: [60, 83], w2: [71, 88] } },
+    lunge: { name: '런지', sec: 2.6, cue: '한 발 앞으로, 뒷무릎이 바닥에 닿기 직전까지\n양발 번갈아',
+      A: { ...STAND, e1: [43, 40], w1: [49, 51], e2: [43, 40], w2: [49, 51] },
+      B: { h: [50, 27], s: [49, 37], p: [48, 64], k1: [66, 68], f1: [66, 90], k2: [38, 84], f2: [22, 87], e1: [42, 52], w1: [48, 63], e2: [42, 52], w2: [48, 63] } },
+    plank: { name: '플랭크', sec: 3, cue: '팔꿈치는 어깨 바로 아래\n엉덩이가 처지지 않게 배에 힘',
+      A: { h: [82, 62], s: [73, 68], p: [46, 74], k1: [31, 80], f1: [15, 87], k2: [31, 80], f2: [15, 87], e1: [73, 86], w1: [86, 87], e2: [72, 86], w2: [85, 87] },
+      B: { h: [82, 61], s: [73, 67], p: [46, 72], k1: [31, 79], f1: [15, 87], k2: [31, 79], f2: [15, 87], e1: [73, 86], w1: [86, 87], e2: [72, 86], w2: [85, 87] } },
+    jack: { name: '점핑잭', sec: 1, front: true, cue: '뛰면서 팔다리를 벌렸다 모으기\n가볍게 착지',
+      A: { h: [50, 14], s: [50, 25], p: [50, 52], k1: [46, 71], f1: [45, 90], k2: [54, 71], f2: [55, 90], e1: [43, 37], w1: [41, 49], e2: [57, 37], w2: [59, 49] },
+      B: { h: [50, 12], s: [50, 23], p: [50, 50], k1: [41, 69], f1: [33, 88], k2: [59, 69], f2: [67, 88], e1: [38, 15], w1: [34, 4], e2: [62, 15], w2: [66, 4] } },
+    crunch: { name: '크런치', sec: 2.2, cue: '무릎 세우고 누워 배 힘으로 어깨만 들기\n목은 당기지 않기',
+      A: { h: [20, 80], s: [29, 84], p: [54, 86], k1: [66, 68], f1: [80, 88], k2: [65, 68], f2: [79, 88], e1: [24, 74], w1: [17, 78], e2: [24, 74], w2: [17, 78] },
+      B: { h: [27, 69], s: [34, 76], p: [54, 86], k1: [66, 68], f1: [80, 88], k2: [65, 68], f2: [79, 88], e1: [37, 66], w1: [27, 65], e2: [37, 66], w2: [27, 65] } },
+    bridge: { name: '브릿지', sec: 2.6, cue: '누워서 무릎 세우고 엉덩이 들기\n어깨~무릎 일직선, 엉덩이 꽉',
+      A: { h: [16, 83], s: [26, 86], p: [50, 86], k1: [63, 70], f1: [74, 88], k2: [62, 70], f2: [73, 88], e1: [36, 88], w1: [46, 88], e2: [36, 88], w2: [46, 88] },
+      B: { h: [16, 83], s: [26, 85], p: [48, 70], k1: [64, 66], f1: [74, 88], k2: [63, 66], f2: [73, 88], e1: [36, 88], w1: [46, 88], e2: [36, 88], w2: [46, 88] } },
+    climber: { name: '마운틴 클라이머', sec: 0.8, cue: '팔 펴고 엎드려\n무릎을 가슴 쪽으로 번갈아 빠르게',
+      A: { h: [82, 51], s: [73, 57], p: [47, 64], k1: [62, 74], f1: [52, 84], k2: [32, 74], f2: [16, 87], e1: [73, 72], w1: [73, 88], e2: [72, 72], w2: [71, 88] },
+      B: { h: [82, 51], s: [73, 57], p: [47, 64], k1: [32, 74], f1: [16, 87], k2: [62, 74], f2: [52, 84], e1: [73, 72], w1: [73, 88], e2: [72, 72], w2: [71, 88] } },
+    knees: { name: '제자리 뛰기', sec: 0.7, cue: '무릎을 허리 높이까지 번갈아 올리기\n팔도 함께 흔들기',
+      A: { h: [50, 14], s: [50, 24], p: [50, 51], k1: [62, 58], f1: [60, 76], k2: [50, 70], f2: [50, 89], e1: [43, 35], w1: [46, 46], e2: [57, 33], w2: [63, 26] },
+      B: { h: [50, 14], s: [50, 24], p: [50, 51], k1: [50, 70], f1: [50, 89], k2: [62, 58], f2: [60, 76], e1: [57, 33], w1: [63, 26], e2: [43, 35], w2: [46, 46] } },
+    superman: { name: '슈퍼맨', sec: 2.6, cue: '엎드려 팔다리를 쭉 펴고\n팔과 다리를 동시에 들었다 내리기',
+      A: { h: [80, 80], s: [72, 85], p: [46, 87], k1: [30, 87], f1: [14, 87], k2: [30, 87], f2: [14, 87], e1: [83, 85], w1: [94, 85], e2: [83, 85], w2: [94, 85] },
+      B: { h: [81, 75], s: [72, 81], p: [46, 87], k1: [30, 84], f1: [15, 78], k2: [30, 84], f2: [15, 78], e1: [83, 77], w1: [94, 72], e2: [83, 77], w2: [94, 72] } },
+  };
+  const ROUTINES = [
+    { id: 'start', icon: '🌱', name: '입문 4분', work: 30, rest: 30, moves: ['jack', 'squat', 'bridge', 'crunch'] },
+    { id: 'full', icon: '🔥', name: '전신 10분', work: 40, rest: 20, moves: ['jack', 'squat', 'pushup', 'lunge', 'climber', 'crunch', 'bridge', 'knees', 'superman', 'plank'] },
+    { id: 'legs', icon: '🍑', name: '하체 7분', work: 45, rest: 15, moves: ['squat', 'lunge', 'bridge', 'knees', 'squat', 'lunge', 'bridge'] },
+    { id: 'core', icon: '💪', name: '코어 6분', work: 40, rest: 20, moves: ['plank', 'crunch', 'climber', 'superman', 'bridge', 'plank'] },
+  ];
+  const LEVELS = [['easy', '쉽게', -10], ['normal', '보통', 0], ['hard', '힘들게', 10]];
+  const LS_HT = 'exercise-calendar-hometrain';
+  let htLevel = (lsGet(LS_HT, {}).level) || 'normal';
+  const levelAdd = () => LEVELS.find(l => l[0] === htLevel)[2];
+
+  function figSVG(ex, size) {
+    const w = size || 64;
+    return `<svg class="fig${MOVES[ex].front ? ' front' : ''}" data-ex="${ex}" viewBox="0 0 100 100" width="${w}" height="${w}" aria-label="${MOVES[ex].name}">
+      <line class="floor" x1="4" y1="92" x2="96" y2="92"/>
+      <polyline class="far" data-j="p,k2,f2" stroke-width="5"/><polyline class="far" data-j="s,e2,w2" stroke-width="4.5"/>
+      <polyline data-j="s,p" stroke-width="6.5"/><polyline data-j="p,k1,f1" stroke-width="5.5"/><polyline data-j="s,e1,w1" stroke-width="4.5"/>
+      <circle data-h r="6.5" fill="currentColor"/></svg>`;
+  }
+  let figLoop = false;
+  function drawFigs(now) {
+    document.querySelectorAll('svg.fig').forEach(svg => {
+      if (!svg.isConnected || svg.closest('[hidden]')) return;
+      const m = MOVES[svg.dataset.ex]; if (!m) return;
+      const paused = svg.closest('.ht') && !ht.running;
+      const t = paused ? 0 : (now / 1000 / m.sec) % 1;
+      const f = (1 - Math.cos(t * Math.PI * 2)) / 2;
+      const J = k => { const a = m.A[k], b = m.B[k]; return [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f]; };
+      svg.querySelectorAll('polyline[data-j]').forEach(pl => pl.setAttribute('points', pl.dataset.j.split(',').map(k => J(k).map(v => v.toFixed(1)).join(',')).join(' ')));
+      const h = J('h'), c = svg.querySelector('[data-h]'); c.setAttribute('cx', h[0].toFixed(1)); c.setAttribute('cy', h[1].toFixed(1));
+    });
+  }
+  function startFigLoop() {
+    drawFigs(performance.now());
+    if (figLoop) return;
+    figLoop = true;
+    const step = now => {
+      if (tab !== 'home' && $('ht').hidden) { figLoop = false; return; }
+      drawFigs(now); requestAnimationFrame(step);
+    };
+    requestAnimationFrame(step);
+  }
+
+  function renderHome() {
+    const add = levelAdd();
+    const mine = entries[myPid] || {};
+    const ym = keyOf(new Date()).slice(0, 7);
+    let cnt = 0, min = 0;
+    Object.entries(mine).forEach(([k, r]) => { if (k.startsWith(ym)) (r.exercises || []).forEach(e => { if (e.type === '홈트') { cnt++; min += Number(e.minutes) || 0; } }); });
+    let html = `<div class="log-card" style="margin-top:10px">🤸 이번 달 홈트 <b>${cnt}번</b>${min ? ` · <b>${min}분</b>` : ''}<br><span style="font-size:12px;color:var(--sub)">루틴을 끝내면 오늘 달력에 자동으로 적을 수 있어요</span></div>
+      <div class="ht-h" style="margin-top:16px">강도 <span style="font-size:12px;color:var(--sub);font-weight:400">(동작마다 운동 시간)</span></div>
+      <div class="ht-lv">${LEVELS.map(([id, l, d]) => `<button data-lv="${id}" class="${htLevel === id ? 'on' : ''}">${l}${d ? ` ${d > 0 ? '+' : ''}${d}초` : ''}</button>`).join('')}</div>
+      <div class="ht-h">루틴 고르기</div>`;
+    html += ROUTINES.map(r => {
+      const work = r.work + add, total = r.moves.length * work + (r.moves.length - 1) * r.rest;
+      return `<div class="rt"><h4>${r.icon} ${r.name}</h4>
+        <div class="meta">${r.moves.length}동작 · 약 ${Math.round(total / 60)}분 · 운동 ${work}초 / 쉬기 ${r.rest}초</div>
+        <div class="rt-figs">${r.moves.map((m, i) => `<div>${figSVG(m, 58)}${i + 1}. ${MOVES[m].name}</div>`).join('')}</div>
+        <button class="go" data-start="${r.id}">▶ 시작하기</button></div>`;
+    }).join('');
+    html += `<div class="ht-h">📖 동작 모양 미리 보기</div><div class="dict">${Object.keys(MOVES).map(k =>
+      `<div>${figSVG(k, 110)}<b>${MOVES[k].name}</b><p>${MOVES[k].cue.replace('\n', '<br>')}</p></div>`).join('')}</div>`;
+    return html;
+  }
+
+  // 따라하기
+  const ht = { steps: [], i: 0, left: 0, running: false, last: 0, timer: null, r: null, voice: true, done: 0, lastSec: -1, wake: null };
+  let actx = null;
+  function beep(freq, dur) {
+    try {
+      actx = actx || new (window.AudioContext || window.webkitAudioContext)();
+      const o = actx.createOscillator(), g = actx.createGain();
+      o.frequency.value = freq; o.connect(g); g.connect(actx.destination);
+      g.gain.setValueAtTime(.25, actx.currentTime); g.gain.exponentialRampToValueAtTime(.001, actx.currentTime + dur);
+      o.start(); o.stop(actx.currentTime + dur);
+    } catch (e) {}
+  }
+  function say(t) {
+    if (!ht.voice || !window.speechSynthesis) return;
+    try { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(t); u.lang = 'ko-KR'; u.rate = 1.05; speechSynthesis.speak(u); } catch (e) {}
+  }
+  function startRoutine(id) {
+    const r = ROUTINES.find(x => x.id === id), work = r.work + levelAdd();
+    const steps = [{ kind: 'ready', sec: 5, ex: r.moves[0] }];
+    r.moves.forEach((m, i) => {
+      steps.push({ kind: 'work', sec: work, ex: m, n: i + 1 });
+      if (i < r.moves.length - 1) steps.push({ kind: 'rest', sec: r.rest, ex: r.moves[i + 1] });
+    });
+    Object.assign(ht, { steps, r, i: 0, done: 0, running: true, last: performance.now() });
+    beep(660, .05); // iOS: 소리는 버튼을 누를 때 켜 둬야 나중에 남
+    $('ht').hidden = false; $('htDone').hidden = true; $('htRun').style.display = 'contents';
+    document.body.style.overflow = 'hidden';
+    try { navigator.wakeLock && navigator.wakeLock.request('screen').then(w => ht.wake = w).catch(() => {}); } catch (e) {}
+    enterStep(0);
+    clearInterval(ht.timer); ht.timer = setInterval(tick, 200);
+    startFigLoop();
+  }
+  function enterStep(i) {
+    ht.i = i; const st = ht.steps[i]; ht.left = st.sec * 1000; ht.lastSec = -1;
+    const m = MOVES[st.ex], total = ht.r.moves.length;
+    $('ht').className = 'ht ' + st.kind;
+    $('htPhase').className = 'ht-phase ' + st.kind;
+    $('htPhase').textContent = st.kind === 'work' ? '운동' : st.kind === 'rest' ? '쉬는 시간' : '준비';
+    $('htFig').innerHTML = figSVG(st.ex, 300);
+    $('htName').textContent = (st.kind === 'rest' ? '다음: ' : '') + m.name;
+    $('htCue').innerHTML = esc(m.cue).replace('\n', '<br>');
+    const n = st.kind === 'work' ? st.n : st.kind === 'rest' ? ht.steps[i - 1].n : 0;
+    $('htProg').textContent = `${ht.r.icon} ${ht.r.name} · ${n}/${total}`;
+    const nx = ht.steps.slice(i + 1).find(x => x.kind === 'work');
+    $('htNext').textContent = st.kind === 'work' ? (nx ? `다음 동작: ${MOVES[nx.ex].name}` : '마지막 동작이에요! 💪') : '';
+    $('htBar').style.width = (n / total * 100) + '%';
+    if (st.kind === 'work') { beep(880, .35); say(`${m.name} 시작`); }
+    else if (st.kind === 'rest') { beep(520, .3); say(`쉬는 시간. 다음은 ${m.name}`); }
+    else say(`${m.name} 준비`);
+    showTime();
+  }
+  function showTime() {
+    const sec = Math.ceil(ht.left / 1000);
+    $('htTime').textContent = sec;
+    $('htTime').classList.toggle('last', sec <= 3 && ht.steps[ht.i].kind !== 'rest');
+    $('htPlay').textContent = ht.running ? '⏸' : '▶';
+  }
+  function tick() {
+    const now = performance.now();
+    if (ht.running) {
+      const dt = now - ht.last;
+      ht.left -= dt;
+      if (ht.steps[ht.i].kind !== 'ready') ht.done += dt;
+    }
+    ht.last = now;
+    const sec = Math.ceil(ht.left / 1000);
+    if (ht.running && sec !== ht.lastSec && sec >= 1 && sec <= 3) beep(600, .08);
+    ht.lastSec = sec;
+    if (ht.left <= 0) {
+      if (ht.i + 1 < ht.steps.length) enterStep(ht.i + 1); else finishRoutine(true);
+      return;
+    }
+    showTime();
+  }
+  function stopRun() {
+    clearInterval(ht.timer); ht.running = false;
+    try { ht.wake && ht.wake.release(); } catch (e) {}
+    try { window.speechSynthesis && speechSynthesis.cancel(); } catch (e) {}
+  }
+  function finishRoutine(full) {
+    stopRun();
+    const min = Math.max(1, Math.round(ht.done / 60000));
+    if (full) { beep(880, .2); setTimeout(() => beep(1175, .4), 220); say('수고했어요. 운동 끝!'); }
+    $('htRun').style.display = 'none'; $('htDone').hidden = false;
+    $('htBar').style.width = full ? '100%' : $('htBar').style.width;
+    const n = ht.steps.slice(0, ht.i + 1).filter(s => s.kind === 'work').length;
+    $('htDone').innerHTML = `<div class="big">${full ? '🎉' : '👏'}</div><h2>${full ? '수고했어요!' : '여기까지 했어요'}</h2>
+      <div style="color:var(--sub)">${ht.r.icon} ${ht.r.name} · ${full ? ht.r.moves.length : n}동작 · ${min}분</div>
+      <button class="btn primary" id="htSave" style="margin-top:14px;padding:15px">📅 오늘 달력에 기록하기</button>
+      <button class="btn line" id="htExit">기록 안 하고 닫기</button>`;
+    $('htSave').onclick = () => {
+      const k = keyOf(new Date()), pid = myPid;
+      const rec = JSON.parse(JSON.stringify((entries[pid] || {})[k] || {}));
+      rec.exercises = [...(rec.exercises || []), { type: '홈트', minutes: min, memo: ht.r.name + (full ? '' : ` (${n}동작)`) }];
+      saveRecord(pid, k, rec);
+      closeHT();
+      toast(`오늘 달력에 홈트 ${min}분 기록했어요`);
+      render();
+    };
+    $('htExit').onclick = closeHT;
+  }
+  function closeHT() {
+    stopRun();
+    $('ht').hidden = true; document.body.style.overflow = '';
+    render();
+  }
+  $('htPlay').onclick = () => { ht.running = !ht.running; ht.last = performance.now(); if (!ht.running) { try { speechSynthesis.cancel(); } catch (e) {} } showTime(); };
+  $('htSkip').onclick = () => { if (ht.i + 1 < ht.steps.length) enterStep(ht.i + 1); else finishRoutine(true); };
+  $('htPrev').onclick = () => {
+    // 지금 동작 처음으로, 이미 처음이면 이전 동작으로
+    const back = ht.steps[ht.i].sec * 1000 - ht.left < 2000;
+    let j = ht.i;
+    if (back) { j--; while (j > 0 && ht.steps[j].kind !== 'work') j--; }
+    enterStep(Math.max(0, j));
+  };
+  $('htVoice').onclick = () => { ht.voice = !ht.voice; $('htVoice').textContent = ht.voice ? '🔊' : '🔇'; if (!ht.voice) try { speechSynthesis.cancel(); } catch (e) {} };
+  $('htClose').onclick = () => {
+    if (!$('htDone').hidden) { closeHT(); return; }
+    if (ht.done >= 60000) { ht.running = false; finishRoutine(false); return; }
+    closeHT();
+  };
+  $('logView').addEventListener('click', e => {
+    const lv = e.target.closest('[data-lv]');
+    if (lv) { htLevel = lv.dataset.lv; lsSet(LS_HT, { level: htLevel }); render(); return; }
+    const st = e.target.closest('[data-start]');
+    if (st) startRoutine(st.dataset.start);
   });
 
   // ---------- 달력 조작 ----------
